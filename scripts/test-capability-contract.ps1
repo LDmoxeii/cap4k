@@ -5,7 +5,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$pwsh = (Get-Command pwsh -ErrorAction Stop).Source
 $validator = Join-Path $PSScriptRoot 'validate-capability-contract.ps1'
 $ownsFactsFile = $false
 if ([string]::IsNullOrWhiteSpace($FactsFile)) {
@@ -18,13 +17,18 @@ $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-capability-contr
 
 function Invoke-Validator {
     param([string] $Root, [int] $ExpectedExitCode, [string[]] $ExpectedPatterns)
-    $output = & $pwsh -NoProfile -ExecutionPolicy Bypass -File $validator -FactsFile $resolvedFactsFile -RepoRoot $Root 2>&1
-    $exitCode = $LASTEXITCODE
+    $output = @()
+    $exitCode = 0
+    try {
+        $output = @(& $validator -FactsFile $resolvedFactsFile -RepoRoot $Root 2>&1)
+    } catch {
+        $exitCode = 1
+        $output += $_
+    }
     $text = (@($output | ForEach-Object {
         if ($_ -is [System.Management.Automation.ErrorRecord] -and $_.Exception) { $_.Exception.Message }
         else { [string]$_ }
-    }) -join "`n")
-    $text = [regex]::Replace($text, '\x1B\[[0-?]*[ -/]*[@-~]', '').Trim()
+    }) -join "`n").Trim()
     if ($exitCode -ne $ExpectedExitCode) {
         throw "Expected validator exit code $ExpectedExitCode but got $exitCode.`n$text"
     }
