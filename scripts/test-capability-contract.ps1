@@ -23,7 +23,8 @@ function Invoke-Validator {
     $text = (@($output | ForEach-Object {
         if ($_ -is [System.Management.Automation.ErrorRecord] -and $_.Exception) { $_.Exception.Message }
         else { [string]$_ }
-    }) -join "`n").Trim()
+    }) -join "`n")
+    $text = [regex]::Replace($text, '\x1B\[[0-?]*[ -/]*[@-~]', '').Trim()
     if ($exitCode -ne $ExpectedExitCode) {
         throw "Expected validator exit code $ExpectedExitCode but got $exitCode.`n$text"
     }
