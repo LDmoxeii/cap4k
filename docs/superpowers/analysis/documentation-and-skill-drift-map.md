@@ -28,7 +28,7 @@
 - `skills/cap4k-authoring/SKILL.md`：agent 操作边界。
 - `skills/cap4k-authoring/routing.yaml`：唯一 route source。
 - `skills/scripts/validate-cap4k-skills.ps1`：薄 skill 的可执行结构与漂移检查。
-- `docs/comet/changes/complete-ddd-authoring-workflow/specs/complete-ddd-authoring-workflow/spec.md`：当前 change 的已确认边界。
+- `docs/comet/specs/complete-ddd-authoring-workflow/spec.md`：已归档的完整 DDD authoring workflow 当前有效合同。
 
 ## Contracts
 

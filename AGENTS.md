@@ -128,9 +128,8 @@ Pull request policy:
 - the head must be an unqualified same-repository short-lived branch, not `master` or another long-lived branch
 - release workflow and governance changes follow the same working-branch -> `master` path as other changes
 - before opening a pull request, use `scripts/create-pr.ps1` so tracked PR templates are discovered case-insensitively, the completed body is validated against the template headings, and the created PR body is checked after creation
-- after Verify passes and Archive permits a PR, choosing `finish=pull-request` authorizes the current Agent to generate the repository-owned Native PR authoring artifact from accepted artifacts, the diff, capability facts, and the tracked template during PR finish before provider invocation; do not ask again for title or body
-- this Git-management, untracked authoring artifact does not depend on `cap4k-authoring` or any external Skill; it binds both the accepted pre-Archive commit and a complete Git tree snapshot of the accepted working tree, the provider permits only Runtime-owned Archive progression between that snapshot and the final Archive head, retries with the same accepted evidence reuse the artifact, and changed evidence requires regeneration
-- do not bypass the Native provider or `scripts/create-pr.ps1` with direct `gh pr create`
+- when the user explicitly selects PR delivery, create the pull request through `scripts/create-pr.ps1` so the tracked template, capability facts, and PR-body policy are enforced
+- do not bypass `scripts/create-pr.ps1` with direct `gh pr create`
 
 CI and branch protection contract:
 
