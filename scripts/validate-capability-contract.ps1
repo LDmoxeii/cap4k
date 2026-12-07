@@ -234,7 +234,7 @@ try {
         }
     }
     if ($currentSurfaceViolations.Count -gt 0) {
-        throw (New-ContractDriftMessage -Problem 'Current public/skill surfaces contain history or internal-process wording' -AuthoritativeCodeSource 'docs/comet/changes/public-surface-contract/specs/capability-contract-governance/spec.md#Current-only 内容规则' -ProjectionLocation 'README.md, README.en.md, docs/public/**, skills/cap4k-authoring/**' -RecommendedRemediation 'Rewrite the current surface in present-tense terms; preserve history only in release, migration, archive, Issue, or internal historical material.' -Details "actual-violations=[$($currentSurfaceViolations -join '; ')]")
+        throw (New-ContractDriftMessage -Problem 'Current public/skill surfaces contain history or internal-process wording' -AuthoritativeCodeSource 'docs/comet/specs/capability-contract-governance/spec.md#Current-only 内容规则' -ProjectionLocation 'README.md, README.en.md, docs/public/**, skills/cap4k-authoring/**' -RecommendedRemediation 'Rewrite the current surface in present-tense terms; preserve history only in release, migration, archive, Issue, or internal historical material.' -Details "actual-violations=[$($currentSurfaceViolations -join '; ')]")
     }
 
     $matrixPath = Join-Path $repoRoot 'docs/superpowers/capability-matrix.md'
