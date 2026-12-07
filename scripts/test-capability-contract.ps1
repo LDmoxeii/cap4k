@@ -20,7 +20,10 @@ function Invoke-Validator {
     param([string] $Root, [int] $ExpectedExitCode, [string[]] $ExpectedPatterns)
     $output = & $pwsh -NoProfile -ExecutionPolicy Bypass -File $validator -FactsFile $resolvedFactsFile -RepoRoot $Root 2>&1
     $exitCode = $LASTEXITCODE
-    $text = ($output | Out-String).Trim()
+    $text = (@($output | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord] -and $_.Exception) { $_.Exception.Message }
+        else { [string]$_ }
+    }) -join "`n").Trim()
     if ($exitCode -ne $ExpectedExitCode) {
         throw "Expected validator exit code $ExpectedExitCode but got $exitCode.`n$text"
     }
