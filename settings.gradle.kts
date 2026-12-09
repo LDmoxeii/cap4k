@@ -16,51 +16,60 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "0.8.0"
 }
 
-include("cap4k-analysis-metadata")
-include("cap4k-contract-api")
-include("ddd-core")
-include("ddd-endpoint-http")
-include("ddd-endpoint-rpc")
-include("ddd-endpoint-rpc-http")
-include("ddd-application-command-jpa")
-include("ddd-domain-event-jpa", "ddd-domain-repo-jpa")
 include(
-    "ddd-integration-event-http",
-    "ddd-integration-event-rabbitmq",
-    "ddd-integration-event-rocketmq"
+    "runtime:keel-runtime-core",
+    "runtime:keel-runtime-endpoint-http",
+    "runtime:keel-runtime-endpoint-rpc",
+    "runtime:keel-runtime-endpoint-rpc-http",
+    "runtime:keel-runtime-application-command-jpa",
+    "runtime:keel-runtime-domain-event-jpa",
+    "runtime:keel-runtime-domain-repo-jpa",
+    "runtime:keel-runtime-integration-event-http",
+    "runtime:keel-runtime-integration-event-rabbitmq",
+    "runtime:keel-runtime-integration-event-rocketmq",
 )
 include(
-    "cap4k-ddd-core-starter",
-    "cap4k-ddd-endpoint-http-starter",
-    "cap4k-ddd-endpoint-rpc-http-starter",
-    "cap4k-ddd-jpa-starter",
-    "cap4k-ddd-command-jpa-starter",
-    "cap4k-ddd-domain-event-jpa-starter",
-    "cap4k-ddd-integration-event-http-starter",
-    "cap4k-ddd-integration-event-rabbitmq-starter",
-    "cap4k-ddd-integration-event-rocketmq-starter",
+    "runtime:starters:keel-runtime-core-starter",
+    "runtime:starters:keel-runtime-endpoint-http-starter",
+    "runtime:starters:keel-runtime-endpoint-rpc-http-starter",
+    "runtime:starters:keel-runtime-jpa-starter",
+    "runtime:starters:keel-runtime-command-jpa-starter",
+    "runtime:starters:keel-runtime-domain-event-jpa-starter",
+    "runtime:starters:keel-runtime-integration-event-http-starter",
+    "runtime:starters:keel-runtime-integration-event-rabbitmq-starter",
+    "runtime:starters:keel-runtime-integration-event-rocketmq-starter",
 )
-include("cap4k-plugin-code-analysis-core")
-include("cap4k-plugin-code-analysis-compiler")
+include("contract:keel-contract-api")
 include(
-    "cap4k-plugin-pipeline-api",
-    "cap4k-plugin-pipeline-json",
-    "cap4k-plugin-pipeline-agent",
-    "cap4k-plugin-pipeline-core",
-    "cap4k-plugin-pipeline-renderer-api",
-    "cap4k-plugin-pipeline-renderer-pebble",
-    "cap4k-plugin-pipeline-source-design-json",
-    "cap4k-plugin-pipeline-source-db",
-    "cap4k-plugin-pipeline-source-enum-manifest",
-    "cap4k-plugin-pipeline-source-value-object-manifest",
-    "cap4k-plugin-pipeline-source-ir-analysis",
-    "cap4k-plugin-pipeline-generator-common",
-    "cap4k-plugin-pipeline-generator-design",
-    "cap4k-plugin-pipeline-generator-types",
-    "cap4k-plugin-pipeline-generator-aggregate",
-    "cap4k-plugin-pipeline-generator-flow",
-    "cap4k-plugin-pipeline-generator-drawing-board",
-    "cap4k-plugin-pipeline-gradle"
+    "analyzer:keel-analyzer-metadata",
+    "analyzer:keel-analyzer-core",
+    "analyzer:keel-analyzer-compiler",
+)
+include(
+    "generator:keel-generator-api",
+    "generator:keel-generator-core",
+    "generator:keel-generator-json",
+    "generator:keel-generator-agent",
+    "generator:keel-generator-renderer-api",
+    "generator:keel-generator-renderer-pebble",
+    "generator:keel-generator-gradle-plugin",
+)
+include(
+    "generator:source:keel-generator-source-design-json",
+    "generator:source:keel-generator-source-db",
+    "generator:source:keel-generator-source-enum-manifest",
+    "generator:source:keel-generator-source-value-object-manifest",
+    "generator:source:keel-generator-source-ir-analysis",
+)
+include(
+    "generator:plan:keel-generator-plan-common",
+    "generator:plan:keel-generator-plan-design",
+    "generator:plan:keel-generator-plan-types",
+    "generator:plan:keel-generator-plan-aggregate",
+)
+include(
+    "generator:diagram:keel-generator-diagram",
+    "generator:diagram:keel-generator-drawing-board",
 )
 
-rootProject.name = "cap4k"
+rootProject.name = "keel"

@@ -27,13 +27,13 @@ Reading, searching, and review-only commands may run on `master`. Any repository
 
 Use the repo-local thin authoring skill only when the target is a downstream business project that consumes cap4k:
 
-- [skills/cap4k-authoring/SKILL.md](skills/cap4k-authoring/SKILL.md)
-- [skills/cap4k-authoring/routing.yaml](skills/cap4k-authoring/routing.yaml)
+- [skill/keel-authoring/SKILL.md](skill/keel-authoring/SKILL.md)
+- [skill/keel-authoring/routing.yaml](skill/keel-authoring/routing.yaml)
 
 Select the smallest operation route, read its `required_reads`, and load only the listed Agent API sections after reading `build/cap4k/agent/manifest.json`.
 Do not recreate phase skills, mandatory DDD artifacts, approval gates, or duplicate route rows in this shell.
 
-Do not load `cap4k-authoring` for development or governance of the cap4k framework repository itself. Runtime, Generator, Analyzer, Pipeline plugin, build logic, AgentFacts, public-doc, release, and repository-governance work follows this file plus the relevant repository design assets. Load `issue-governance` only when an Issue is actually being created, split, linked, updated, audited, or closed. Use Comet Native when starting or resuming a formal change.
+Do not load `keel-authoring` for development or governance of the cap4k framework repository itself. Runtime, Generator, Analyzer, Pipeline plugin, build logic, AgentFacts, public-doc, release, and repository-governance work follows this file plus the relevant repository design assets. Load `issue-governance` only when an Issue is actually being created, split, linked, updated, audited, or closed. Use Comet Native when starting or resuming a formal change.
 
 Keep this file as a routing shell. Do not duplicate focused skill rules here.
 
@@ -139,7 +139,7 @@ CI and branch protection contract:
 - documentation and governance/Skill-only PRs into `master` skip Gradle but still complete the required `check` job
 - PR workflow guard tests run in the required `check` job for normal and lightweight pull requests so PR template, PR creation scripts, and CI path classification stay aligned
 - documentation-only includes `docs/**`, `README*`, root Markdown files except `AGENTS.md`, `.github/ISSUE_TEMPLATE/**`, and `.github/PULL_REQUEST_TEMPLATE.md`
-- governance/Skill-only includes `AGENTS.md`, `.agents/skills/**`, `skills/**`, and `.comet/config.yaml`; focused capability, Skill, Runtime, PR-template, and workflow guards remain mandatory
+- governance/Skill-only includes `AGENTS.md`, `.agents/skills/**`, `skill/**`, and `.comet/config.yaml`; focused capability, Skill, Runtime, PR-template, and workflow guards remain mandatory
 - `.github/workflows/**`, root `scripts/**`, `buildSrc/**`, `gradle/**`, Gradle files, source files, test files, fixtures, and template resources are Gradle-impacting even when mixed with lightweight paths
 - renames and copies classify both the source and destination path; crossing from a lightweight path to a Gradle-impacting path, or the reverse, requires Gradle
 

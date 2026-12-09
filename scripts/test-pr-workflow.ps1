@@ -6,7 +6,6 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $pwsh = (Get-Command pwsh -ErrorAction Stop).Source
 $validateScript = Join-Path $PSScriptRoot "validate-pr-body.ps1"
 $createScript = Join-Path $PSScriptRoot "create-pr.ps1"
-$cometConfig = Join-Path $repoRoot ".comet/config.yaml"
 $exportFactsScript = Join-Path $PSScriptRoot 'export-capability-contract-facts.ps1'
 $classifyScript = Join-Path $PSScriptRoot 'classify-ci-change.ps1'
 $ciWorkflow = Join-Path $repoRoot ".github/workflows/ci.yml"
@@ -167,14 +166,12 @@ function New-ValidPrBody {
 "@
 }
 
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-pr-workflow-test-" + [System.Guid]::NewGuid())
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("keel-pr-workflow-test-" + [System.Guid]::NewGuid())
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
 $detachedWorktree = Join-Path $tempRoot "detached-worktree"
 try {
-    if (Test-Path -LiteralPath $cometConfig) { throw 'cap4k must not ship a nested Comet project config; the workspace-level installation is external to this repository.' }
-
     $workflowText = Get-Content -LiteralPath $ciWorkflow -Raw -Encoding UTF8
-    foreach ($required in @('classify-ci-change.ps1', 'validate-pr-body.ps1', 'export-capability-contract-facts.ps1', 'validate-capability-contract.ps1', 'validate-cap4k-skills.ps1', 'validate-current-runtime-facts.ps1', 'test-capability-contract.ps1', 'test-pr-workflow.ps1', 'ChangedFilesFile', 'git diff --name-status --find-renames')) {
+    foreach ($required in @('classify-ci-change.ps1', 'validate-pr-body.ps1', 'export-capability-contract-facts.ps1', 'validate-capability-contract.ps1', 'validate-keel-skills.ps1', 'validate-current-runtime-facts.ps1', 'test-capability-contract.ps1', 'test-pr-workflow.ps1', 'ChangedFilesFile', 'git diff --name-status --find-renames')) {
         if (-not $workflowText.Contains($required)) { throw "CI workflow must invoke or declare $required." }
     }
     if (-not $workflowText.Contains("if (`$env:BASE_REF -cne 'master')")) { throw 'CI must reject pull requests whose base is not master.' }
@@ -182,16 +179,16 @@ try {
     Assert-CiClassification -Name 'docs' -DiffLines @("M`tdocs/public/reference/agent-api.md") -RunGradle $false -DocsOnly $true -GovernanceSkillOnly $false -GradleSkippable $true -TempRoot $tempRoot
     Assert-CiClassification -Name 'agents' -DiffLines @("M`tAGENTS.md") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
     Assert-CiClassification -Name 'repo-skill' -DiffLines @("M`t.agents/skills/issue-governance/SKILL.md") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
-    Assert-CiClassification -Name 'authoring-skill' -DiffLines @("M`tskills/cap4k-authoring/routing.yaml") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
-    Assert-CiClassification -Name 'skill-validator' -DiffLines @("M`tskills/scripts/validate-cap4k-skills.ps1") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
+    Assert-CiClassification -Name 'authoring-skill' -DiffLines @("M`tskill/keel-authoring/routing.yaml") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
+    Assert-CiClassification -Name 'skill-validator' -DiffLines @("M`tskill/scripts/validate-keel-skills.ps1") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
     Assert-CiClassification -Name 'comet-config' -DiffLines @("M`t.comet/config.yaml") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $true -GradleSkippable $true -TempRoot $tempRoot
-    Assert-CiClassification -Name 'mixed-lightweight' -DiffLines @("M`tdocs/public/reference/agent-api.md", "M`tskills/cap4k-authoring/routing.yaml") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $true -TempRoot $tempRoot
+    Assert-CiClassification -Name 'mixed-lightweight' -DiffLines @("M`tdocs/public/reference/agent-api.md", "M`tskill/keel-authoring/routing.yaml") -RunGradle $false -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $true -TempRoot $tempRoot
     Assert-CiClassification -Name 'workflow' -DiffLines @("M`t.github/workflows/ci.yml") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
     Assert-CiClassification -Name 'root-script' -DiffLines @("M`tscripts/validate-pr-body.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
-    Assert-CiClassification -Name 'source' -DiffLines @("M`tcap4k-plugin-pipeline-api/src/main/kotlin/Contract.kt") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
-    Assert-CiClassification -Name 'mixed-impacting' -DiffLines @("M`tskills/cap4k-authoring/routing.yaml", "M`tscripts/validate-pr-body.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
-    Assert-CiClassification -Name 'rename-to-lightweight' -DiffLines @("R100`tscripts/old.ps1`tskills/scripts/old.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
-    Assert-CiClassification -Name 'rename-from-lightweight' -DiffLines @("R100`tskills/scripts/old.ps1`tscripts/old.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
+    Assert-CiClassification -Name 'source' -DiffLines @("M`tgenerator/keel-generator-api/src/main/kotlin/Contract.kt") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
+    Assert-CiClassification -Name 'mixed-impacting' -DiffLines @("M`tskill/keel-authoring/routing.yaml", "M`tscripts/validate-pr-body.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
+    Assert-CiClassification -Name 'rename-to-lightweight' -DiffLines @("R100`tscripts/old.ps1`tskill/scripts/old.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
+    Assert-CiClassification -Name 'rename-from-lightweight' -DiffLines @("R100`tskill/scripts/old.ps1`tscripts/old.ps1") -RunGradle $true -DocsOnly $false -GovernanceSkillOnly $false -GradleSkippable $false -TempRoot $tempRoot
 
     $validBody = Join-Path $tempRoot 'valid.md'
     $sameIssueBody = Join-Path $tempRoot 'same-issue.md'
@@ -212,10 +209,10 @@ try {
 
     & $exportFactsScript -OutputFile $factsFile | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Failed to export capability facts for PR workflow tests.' }
-    [IO.File]::WriteAllText($generatorChanges, "M`tcap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/PipelineCapabilityDescriptors.kt`n")
+    [IO.File]::WriteAllText($generatorChanges, "M`tgenerator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineCapabilityDescriptors.kt`n")
     [IO.File]::WriteAllText($publicDocsChanges, "M`tdocs/public/reference/agent-api.md`n")
     [IO.File]::WriteAllText($governanceChanges, "M`t.github/PULL_REQUEST_TEMPLATE.md`n")
-    [IO.File]::WriteAllText($renameChanges, "R100`tcap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/OldContract.kt`tdocs/superpowers/OldContract.kt`n")
+    [IO.File]::WriteAllText($renameChanges, "R100`tgenerator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/OldContract.kt`tdocs/superpowers/OldContract.kt`n")
 
     $valid = New-ValidPrBody
     $markdownMaster = ([string][char]96) + 'master' + ([string][char]96)

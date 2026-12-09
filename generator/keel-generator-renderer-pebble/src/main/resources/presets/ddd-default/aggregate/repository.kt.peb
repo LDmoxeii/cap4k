@@ -1,0 +1,35 @@
+package {{ packageName }}
+
+{{ use("jakarta.persistence.EntityManager") -}}
+{{ use("org.springframework.stereotype.Repository") -}}
+{% if aggregateElement is defined -%}
+{{ use("com.only4.keel.analysis.metadata.AggregateElementMetadata") -}}
+{% endif -%}
+{{ use("com.only4.keel.ddd.domain.repo.AbstractJpaRepository") -}}
+{%- if entityTypeFqn %}
+{{ use(entityTypeFqn) -}}
+{%- endif %}
+{%- if idTypeFqn %}
+{{ use(idTypeFqn) -}}
+{%- endif %}
+{% for import in imports(imports) -%}
+import {{ import }}
+{% endfor %}
+
+@Repository
+{% if aggregateElement is defined -%}
+@AggregateElementMetadata(
+    aggregate = {{ aggregateElement.aggregateKotlinStringLiteral | raw }},
+    name = {{ aggregateElement.nameKotlinStringLiteral | raw }},
+    packageName = {{ aggregateElement.packageNameKotlinStringLiteral | raw }},
+    description = {{ aggregateElement.descriptionKotlinStringLiteral | raw }},
+    type = {{ aggregateElement.typeKotlinStringLiteral | raw }},
+    root = {{ aggregateElement.root }}
+)
+{% endif -%}
+internal open class {{ carrierTypeName }}(
+    entityManager: EntityManager,
+) : AbstractJpaRepository<{{ entityName }}, {{ idType }}>(
+    {{ entityName }}::class.java,
+    entityManager,
+)

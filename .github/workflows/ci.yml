@@ -21,20 +21,20 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: cap4k_test
-          POSTGRES_USER: cap4k
-          POSTGRES_PASSWORD: cap4k
+          POSTGRES_DB: keel_test
+          POSTGRES_USER: keel
+          POSTGRES_PASSWORD: keel
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U cap4k -d cap4k_test"
+          --health-cmd="pg_isready -U keel -d keel_test"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
     env:
-      CAP4K_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/cap4k_test
-      CAP4K_TEST_POSTGRES_USER: cap4k
-      CAP4K_TEST_POSTGRES_PASSWORD: cap4k
+      KEEL_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/keel_test
+      KEEL_TEST_POSTGRES_USER: keel
+      KEEL_TEST_POSTGRES_PASSWORD: keel
 
     steps:
       - name: Checkout
@@ -69,7 +69,7 @@ jobs:
             & git fetch --no-tags --prune origin "+refs/heads/$($env:BASE_REF):refs/remotes/origin/$($env:BASE_REF)"
             if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch the pull request base branch.' }
 
-            $changedFilesFile = Join-Path $env:RUNNER_TEMP 'cap4k-changed-files.txt'
+            $changedFilesFile = Join-Path $env:RUNNER_TEMP 'keel-changed-files.txt'
             $diffLines = @(& git diff --name-status --find-renames "origin/$($env:BASE_REF)...HEAD")
             if ($LASTEXITCODE -ne 0) { throw 'Failed to inspect changed paths.' }
             [System.IO.File]::WriteAllLines($changedFilesFile, $diffLines, $encoding)
@@ -102,9 +102,9 @@ jobs:
         shell: pwsh
         run: ./scripts/validate-capability-contract.ps1 -FactsFile build/cap4k/capability-contract-facts.json
 
-      - name: Validate cap4k skill
+      - name: Validate keel skill
         shell: pwsh
-        run: ./skills/scripts/validate-cap4k-skills.ps1 -FactsFile build/cap4k/capability-contract-facts.json
+        run: ./skill/scripts/validate-keel-skills.ps1 -FactsFile build/cap4k/capability-contract-facts.json
 
       - name: Validate current runtime facts
         shell: pwsh

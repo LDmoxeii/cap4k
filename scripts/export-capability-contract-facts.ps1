@@ -22,7 +22,7 @@ if (-not (Test-Path -LiteralPath $gradle -PathType Leaf)) {
 
 Push-Location -LiteralPath $repoRoot
 try {
-    & $gradle ':cap4k-plugin-pipeline-gradle:exportCapabilityContractFacts' "-PcapabilityContractFactsOutput=$outputPath" '--console=plain' '-q'
+    & $gradle ':generator:keel-generator-gradle-plugin:exportCapabilityContractFacts' "-PcapabilityContractFactsOutput=$outputPath" '--console=plain' '-q'
     if ($LASTEXITCODE -ne 0) {
         throw "Capability contract facts export failed with exit code $LASTEXITCODE."
     }

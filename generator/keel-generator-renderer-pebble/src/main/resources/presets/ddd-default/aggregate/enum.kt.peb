@@ -1,0 +1,48 @@
+package {{ packageName }}
+
+{% if buildingBlock is defined -%}
+{{ use("com.only4.keel.analysis.metadata.DesignBlockMetadata") -}}
+{% endif -%}
+{{ use("jakarta.persistence.AttributeConverter") -}}
+{% for import in imports(imports) -%}
+import {{ import }}
+{% endfor %}
+
+{% if buildingBlock is defined -%}
+@DesignBlockMetadata(
+    tag = {{ buildingBlock.tagKotlinStringLiteral | raw }},
+    name = {{ buildingBlock.nameKotlinStringLiteral | raw }},
+    packageName = {{ buildingBlock.packageNameKotlinStringLiteral | raw }},
+    description = {{ buildingBlock.descriptionKotlinStringLiteral | raw }},
+    aggregates = [{% for aggregate in buildingBlock.aggregateKotlinStringLiterals %}{{ aggregate | raw }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if buildingBlock.eventName is not empty %},
+    eventName = {{ buildingBlock.eventNameKotlinStringLiteral | raw }}{% endif %},
+    family = {{ buildingBlock.familyKotlinStringLiteral | raw }}{% if buildingBlock.variant is not empty %},
+    variant = {{ buildingBlock.variantKotlinStringLiteral | raw }}{% endif %}
+)
+{% endif -%}
+enum class {{ typeName }}(
+    val value: Int,
+    val description: String{% for property in properties | default([]) %},
+    val {{ property.name }}: {{ property.renderedType }}{% endfor %}
+) {
+{% for item in items %}
+    {{ item.name }}({{ item.value }}, {% if item.descriptionKotlinExpression is defined %}{{ item.descriptionKotlinExpression | raw }}{% else %}"{{ item.description }}"{% endif %}{% for expression in item.propertyExpressions | default([]) %}, {{ expression | raw }}{% endfor %}){% if not loop.last %},{% else %};{% endif %}
+{% endfor %}
+
+    companion object {
+        private val enumMap: Map<Int, {{ typeName }}> = entries.associateBy { it.value }
+
+        fun valueOfOrNull(value: Int?): {{ typeName }}? = enumMap[value]
+    }
+
+    @jakarta.persistence.Converter(autoApply = false)
+    class Converter : AttributeConverter<{{ typeName }}, Int> {
+        override fun convertToDatabaseColumn(attribute: {{ typeName }}?): Int? {
+            return attribute?.value
+        }
+
+        override fun convertToEntityAttribute(dbData: Int?): {{ typeName }}? {
+            return valueOfOrNull(dbData)
+        }
+    }
+}

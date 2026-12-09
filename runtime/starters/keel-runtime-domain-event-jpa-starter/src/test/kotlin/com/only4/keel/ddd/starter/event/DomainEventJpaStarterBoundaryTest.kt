@@ -1,0 +1,44 @@
+package com.only4.keel.ddd.starter.event
+
+import com.only4.keel.ddd.domain.event.DomainEventJpaAutoConfiguration
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class DomainEventJpaStarterBoundaryTest {
+    @Test
+    fun `imports only domain event JPA auto configuration`() {
+        assertEquals(
+            setOf("com.only4.keel.ddd.domain.event.DomainEventJpaAutoConfiguration"),
+            ownAutoConfigurationImports("DomainEventJpaAutoConfiguration"),
+        )
+    }
+
+    @Test
+    fun `reliable event infrastructure keeps the coordinator provider boundary`() {
+        val parameterTypes = DomainEventJpaAutoConfiguration::class.java
+            .getDeclaredMethod(
+                "reliableEventInfrastructure",
+                List::class.java,
+                List::class.java,
+            )
+            .parameterTypes
+
+        assertEquals(2, parameterTypes.size)
+    }
+
+    @Test
+    fun `domain event starter does not select command persistence`() {
+        assertThrows(ClassNotFoundException::class.java) {
+            Class.forName("com.only4.keel.ddd.application.command.JpaCommandRecordRepository")
+        }
+    }
+
+    private fun ownAutoConfigurationImports(marker: String): Set<String> =
+        javaClass.classLoader
+            .getResources("META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports")
+            .toList()
+            .map { resource -> resource.readText().lineSequence().filter(String::isNotBlank).toSet() }
+            .single { imports -> imports.any { it.contains(marker) } }
+}

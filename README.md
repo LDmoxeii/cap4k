@@ -1,22 +1,22 @@
-# cap4k
+# Keel
 
 [![CI](https://github.com/LDmoxeii/cap4k/actions/workflows/ci.yml/badge.svg)](https://github.com/LDmoxeii/cap4k/actions/workflows/ci.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.ldmoxeii/ddd-core)](https://central.sonatype.com/artifact/io.github.ldmoxeii/ddd-core)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.ldmoxeii/keel-runtime-core)](https://central.sonatype.com/artifact/io.github.ldmoxeii/keel-runtime-core)
 [![GitHub Release](https://img.shields.io/github/v/release/LDmoxeii/cap4k)](https://github.com/LDmoxeii/cap4k/releases)
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/LDmoxeii/cap4k/blob/master/LICENSE)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/LDmoxeii/cap4k)
 
 [![使用官方模板](https://img.shields.io/badge/%E4%BD%BF%E7%94%A8%E5%AE%98%E6%96%B9%E6%A8%A1%E6%9D%BF-2ea44f?style=for-the-badge&logo=github)](https://github.com/LDmoxeii/cap4k-template/generate)
 
-点击上方按钮，基于 cap4k 官方模板创建你自己的项目仓库。创建完成后，将新仓库克隆到本地，就可以开始设计领域模型。
+点击上方按钮，基于 Keel 官方模板创建你自己的项目仓库。创建完成后，将新仓库克隆到本地，就可以开始设计领域模型。
 
-cap4k 是面向后端业务系统的 DDD 战术框架与生成器协作工具，用 Clean Architecture、明确的生成/手写边界和可审阅证据帮助团队把业务模型落成代码。
+Keel 是面向后端业务系统的 DDD 战术框架与生成器协作工具，用 Clean Architecture、明确的生成/手写边界和可审阅证据帮助团队把业务模型落成代码。
 
 ## 它解决什么问题
 
-很多后端项目知道自己需要 DDD、分层架构和可维护边界，但真正落地时容易退回到“一个 service 包办写入、读取、外部调用和事务”的结构。cap4k 解决的是这个落差：让聚合、命令、查询、事件、仓储、Unit of Work、Mediator、外部能力防腐层等战术概念在项目结构、生成结果和审阅证据中保持可见。
+很多后端项目知道自己需要 DDD、分层架构和可维护边界，但真正落地时容易退回到“一个 service 包办写入、读取、外部调用和事务”的结构。Keel 解决的是这个落差：让聚合、命令、查询、事件、仓储、Unit of Work、Mediator、外部能力防腐层等战术概念在项目结构、生成结果和审阅证据中保持可见。
 
-cap4k 的生成器不替代业务判断。它把已建模的业务意图、设计输入和类型清单投影成稳定代码槽位，并通过 `plan.json`、生成输出和分析证据帮助团队审阅“哪些由生成器管理，哪些必须由人写”。
+Keel 的生成器不替代业务判断。它把已建模的业务意图、设计输入和类型清单投影成稳定代码槽位，并通过 `plan.json`、生成输出和分析证据帮助团队审阅“哪些由生成器管理，哪些必须由人写”。
 
 ## 核心亮点
 
@@ -29,7 +29,7 @@ cap4k 的生成器不替代业务判断。它把已建模的业务意图、设�
 
 ## 两条最短路径
 
-Learning cap4k:
+Learning Keel:
 
 ```text
 mental model -> docs/public/index.md -> concepts -> architecture -> cap4k-reference-content-studio
