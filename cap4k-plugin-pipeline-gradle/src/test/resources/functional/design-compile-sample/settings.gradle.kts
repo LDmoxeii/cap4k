@@ -7,12 +7,11 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven { url = uri("__CAP4K_FUNCTIONAL_REPO__") }
+
         mavenCentral()
     }
 }
-
-includeBuild("__CAP4K_REPO_ROOT__")
-
 rootProject.name = "design-compile-sample"
 include("demo-application")
 include("demo-adapter")

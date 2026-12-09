@@ -7,11 +7,10 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven { url = uri("__CAP4K_FUNCTIONAL_REPO__") }
+
         mavenCentral()
     }
 }
-
-includeBuild("__CAP4K_REPO_ROOT__")
-
 rootProject.name = "aggregate-persistence-compile-sample"
 include("demo-domain", "demo-application", "demo-adapter")

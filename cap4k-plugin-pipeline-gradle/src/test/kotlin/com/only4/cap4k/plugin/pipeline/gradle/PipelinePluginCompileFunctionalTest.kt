@@ -49,8 +49,8 @@ class PipelinePluginCompileFunctionalTest {
         FunctionalFixtureSupport.copyCompileFixture(projectDir, "design-compile-sample")
 
         val settingsContent = projectDir.resolve("settings.gradle.kts").readText()
-        assertFalse(settingsContent.contains("__CAP4K_REPO_ROOT__"))
-        assertTrue(settingsContent.contains("includeBuild(\""))
+        assertFalse(settingsContent.contains("__CAP4K_FUNCTIONAL_REPO__"))
+        assertTrue(settingsContent.contains("build/functional-repo"))
 
         val beforeGenerateCompileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-application:compileKotlin")
