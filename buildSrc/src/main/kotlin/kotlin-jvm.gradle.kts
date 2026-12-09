@@ -77,6 +77,10 @@ publishing {
     }
     repositories {
         maven {
+            name = "FunctionalRepo"
+            url = uri(rootProject.layout.buildDirectory.dir("functional-repo").get().asFile)
+        }
+        maven {
             name = "CentralPortal"
             url = uri("https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/")
             credentials {
@@ -98,6 +102,26 @@ afterEvaluate {
         }
     }
 
+    // TestKit fixtures resolve cap4k runtime modules from this repository instead of
+    // including the whole repository as a composite build.
+    val functionalPublication = publishing.publications.create<MavenPublication>("functional") {
+        from(components["java"])
+    }
+    functionalPublication.version = CentralReleaseVersion.baselineVersion
+
+    // TestKit runs the plugin from the classes directory, so the plugin manifest has no
+    // Implementation-Version and generated metadata dependencies fall back to "development".
+    if (project.name == "cap4k-analysis-metadata") {
+        publishing {
+            publications {
+                create<MavenPublication>("functionalAlias") {
+                    from(components["java"])
+                    version = "development"
+                }
+            }
+        }
+    }
+
     signing {
         setRequired {
             isCentralRelease && gradle.taskGraph.allTasks.any { task ->
@@ -112,7 +136,11 @@ afterEvaluate {
         if (!signingKey.isNullOrBlank()) {
             useInMemoryPgpKeys(signingKey, signingPassword)
         }
-        sign(publishing.publications)
+        sign(
+            *publishing.publications
+                .filter { it.name != "functional" && it.name != "functionalAlias" }
+                .toTypedArray()
+        )
     }
     tasks.withType<PublishToMavenRepository>().configureEach {
         if (CentralPublishTaskPolicy.isPluginMarkerCentralPortalPublishTask(name)) {

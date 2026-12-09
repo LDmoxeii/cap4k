@@ -11,6 +11,8 @@ import kotlin.io.path.writeText
 
 object FunctionalFixtureSupport {
 
+    private const val FUNCTIONAL_REPO_PLACEHOLDER = "__CAP4K_FUNCTIONAL_REPO__"
+
     @OptIn(ExperimentalPathApi::class)
     fun copyFixture(targetDir: Path, fixtureName: String = "design-sample") {
         val sourceDir = Path.of(
@@ -19,18 +21,26 @@ object FunctionalFixtureSupport {
             }.toURI()
         )
         sourceDir.copyToRecursively(targetDir, followLinks = false)
+        rewriteFunctionalRepoPlaceholder(targetDir)
     }
 
-    @OptIn(ExperimentalPathApi::class)
     fun copyCompileFixture(targetDir: Path, fixtureName: String) {
         copyFixture(targetDir, fixtureName)
+    }
 
-        val repoRoot = repositoryRoot()
-        val settingsFile = targetDir.resolve("settings.gradle.kts")
-        val repoPath = repoRoot.toString()
-            .replace("\\", "/")
-            .replace("$", "\\$")
-        settingsFile.writeText(settingsFile.readText().replace("__CAP4K_REPO_ROOT__", repoPath))
+    fun functionalRepoRoot(): Path = repositoryRoot().resolve("build").resolve("functional-repo")
+
+    private fun rewriteFunctionalRepoPlaceholder(projectDir: Path) {
+        val repoPath = functionalRepoRoot().toString().replace("\\", "/")
+        Files.walk(projectDir).use { paths ->
+            paths.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".kts") }
+                .forEach { file ->
+                    val content = file.readText()
+                    if (content.contains(FUNCTIONAL_REPO_PLACEHOLDER)) {
+                        file.writeText(content.replace(FUNCTIONAL_REPO_PLACEHOLDER, repoPath))
+                    }
+                }
+        }
     }
 
     fun runner(projectDir: Path, vararg arguments: String): GradleRunner = GradleRunner.create()

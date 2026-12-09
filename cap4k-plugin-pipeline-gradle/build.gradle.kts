@@ -69,21 +69,24 @@ tasks.withType<Test>().configureEach {
     timeout.set(Duration.ofMinutes(60))
 }
 
+val functionalRepoDir = rootProject.layout.buildDirectory.dir("functional-repo")
+
 tasks.named<Test>("test") {
-    // Functional fixtures include this repository as a composite build. Build the
-    // runtime artifacts they consume before TestKit starts another Gradle process,
-    // otherwise both builds can write the same Kotlin incremental-cache directory.
-    dependsOn(
-        ":ddd-core:jar",
-        ":ddd-endpoint-rpc:jar",
-        ":ddd-domain-repo-jpa:jar",
-        ":cap4k-ddd-core-starter:jar",
-        ":cap4k-ddd-jpa-starter:jar",
-        ":cap4k-plugin-code-analysis-compiler:jar",
-        ":cap4k-plugin-code-analysis-core:jar",
+    // Functional fixtures resolve cap4k runtime modules from build/functional-repo,
+    // so the published repository is a real input of the test task.
+    dependsOn(rootProject.tasks.named("prepareFunctionalRepo"))
+    // Most fixtures run nested Gradle builds; a few forks use the machine without
+    // starving the nested daemons on smaller hosts.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(2, 4)
+    // maven-metadata.xml carries publish timestamps; it is not part of what tests read.
+    inputs.files(
+        fileTree(functionalRepoDir.get().asFile) {
+            exclude("**/maven-metadata.xml", "**/maven-metadata.xml.*")
+        }
     )
-    outputs.upToDateWhen { false }
-    outputs.cacheIf { false }
+    inputs.property("testPostgresUrl", providers.environmentVariable("CAP4K_TEST_POSTGRES_URL").orElse(""))
+    inputs.property("testPostgresUser", providers.environmentVariable("CAP4K_TEST_POSTGRES_USER").orElse(""))
+    inputs.property("testPostgresPassword", providers.environmentVariable("CAP4K_TEST_POSTGRES_PASSWORD").orElse(""))
 }
 
 tasks.named<Jar>("jar") {

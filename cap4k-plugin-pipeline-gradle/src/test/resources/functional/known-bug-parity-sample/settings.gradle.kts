@@ -7,11 +7,10 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven { url = uri("__CAP4K_FUNCTIONAL_REPO__") }
+
         mavenCentral()
     }
 }
-
-includeBuild("__CAP4K_REPO_ROOT__")
-
 rootProject.name = "known-bug-parity-sample"
 include("demo-contract", "demo-domain", "demo-application", "demo-adapter")
