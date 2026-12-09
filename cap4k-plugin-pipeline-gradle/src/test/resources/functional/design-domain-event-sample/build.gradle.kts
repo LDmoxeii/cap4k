@@ -18,7 +18,7 @@ cap4k {
         db {
             enabled.set(true)
             url.set(
-                "jdbc:h2:file:$dbFilePath;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;INIT=RUNSCRIPT FROM '$schemaScriptPath'"
+                "jdbc:h2:file:$dbFilePath;MODE=MySQL;DB_CLOSE_DELAY=0;DATABASE_TO_UPPER=false;INIT=RUNSCRIPT FROM '$schemaScriptPath'"
             )
             username.set("sa")
             password.set("secret")
