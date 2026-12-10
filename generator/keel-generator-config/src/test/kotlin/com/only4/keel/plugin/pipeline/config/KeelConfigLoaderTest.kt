@@ -439,6 +439,24 @@ class KeelConfigLoaderTest {
         assertEquals(0.5, options["ratio"])
     }
 
+    @Test
+    fun mergeKeyIsNotImplicitlyResolvedOutsideYaml12Core(@TempDir projectDir: Path) {
+        writeConfig(
+            projectDir,
+            """
+            project:
+              <<:
+                basePackage: com.acme.demo
+                layout: single-module
+            """.trimIndent(),
+        )
+
+        val failure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
+
+        assertTrue(failure.message.orEmpty().startsWith("[keel.yaml] project.<<:"), failure.message)
+        assertTrue(failure.message.orEmpty().contains("未知键 <<"), failure.message)
+    }
+
     private fun writeConfig(projectDir: Path, content: String) {
         Files.writeString(projectDir.resolve("keel.yaml"), content + "\n")
     }

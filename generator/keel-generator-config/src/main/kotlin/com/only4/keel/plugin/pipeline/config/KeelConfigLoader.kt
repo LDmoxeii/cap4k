@@ -879,7 +879,6 @@ private class Yaml12CoreResolver : Resolver() {
         addImplicitResolver(Tag.BOOL, BOOL, "tTfF", 10)
         addImplicitResolver(Tag.INT, INT, "-+0123456789", 50)
         addImplicitResolver(Tag.FLOAT, FLOAT, "-+0123456789.", 60)
-        addImplicitResolver(Tag.MERGE, MERGE, "<", 10)
         addImplicitResolver(Tag.NULL, NULL, "~nN\u0000", 10)
         addImplicitResolver(Tag.NULL, EMPTY, null, 10)
     }
@@ -891,7 +890,6 @@ private class Yaml12CoreResolver : Resolver() {
             "^(?:[-+]?(?:\\.[0-9]+|[0-9]+(?:\\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?" +
                 "|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$",
         )
-        private val MERGE = Pattern.compile("^(?:<<)$")
         private val NULL = Pattern.compile("^(?:~|null|Null|NULL| )$")
         private val EMPTY = Pattern.compile("^$")
     }
