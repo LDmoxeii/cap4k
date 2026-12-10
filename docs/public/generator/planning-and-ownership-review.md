@@ -1,12 +1,12 @@
 # Planning And Ownership Review
 
-planning and ownership review 是 generation 前必须完成的人工审查。`cap4kPlan` 与 `cap4kAnalysisPlan` 写出的 plan evidence 说明 generator 准备写什么、写到哪里、谁拥有、遇到已有文件如何处理。它们不说明业务规则已经正确。
+planning and ownership review 是 generation 前必须完成的人工审查。`keelPlan` 与 `keelAnalysisPlan` 写出的 plan evidence 说明 generator 准备写什么、写到哪里、谁拥有、遇到已有文件如何处理。它们不说明业务规则已经正确。
 
-source generation plan 的本地产物是 `build/cap4k/plan.json`。analysis plan 的本地产物是 `build/cap4k/analysis-plan.json`，它属于 [Analysis Evidence](analysis-evidence.md) 范围。这些 `build/` 下的 plan files 都是本地 generated outputs，不是 committed source truth。
+source generation plan 的本地产物是 `build/keel/plan.json`。analysis plan 的本地产物是 `build/keel/analysis-plan.json`，它属于 [Analysis Evidence](analysis-evidence.md) 范围。这些 `build/` 下的 plan files 都是本地 generated outputs，不是 committed source truth。
 
-## cap4kPlan
+## keelPlan
 
-`cap4kPlan` 使用 source generation config。它根据 schema、`design/design.json`、`types.valueObjectManifest`、`types.enumManifest`、module layout 和 generator configuration 生成 `build/cap4k/plan.json`。
+`keelPlan` 使用 source generation config。它根据 schema、`design/design.json`、`types.valueObjectManifests`、`types.enumManifests`、module layout 和 generator configuration 生成 `build/keel/plan.json`。
 
 阅读 `plan.json` 时，重点看每个 item 的：
 
@@ -18,7 +18,7 @@ source generation plan 的本地产物是 `build/cap4k/plan.json`。analysis pla
 - `outputPath`
 - context 中的 aggregate、building block、module 和 package 信息
 
-这些字段共同回答 ownership 问题。比如 Command skeleton 如果是 `CHECKED_IN_SOURCE`，通常会落到 `<module>/src/main/kotlin`；build-owned generated Kotlin source 如果是 `GENERATED_SOURCE`，通常会落到 `<module>/build/generated/cap4k/main/kotlin`；build-owned metadata 如果是 `GENERATED_RESOURCE`，通常会落到 `<module>/build/generated/cap4k/main/resources`。
+这些字段共同回答 ownership 问题。比如 Command skeleton 如果是 `CHECKED_IN_SOURCE`，通常会落到 `<module>/src/main/kotlin`；build-owned generated Kotlin source 如果是 `GENERATED_SOURCE`，通常会落到 `<module>/build/generated/keel/main/kotlin`；build-owned metadata 如果是 `GENERATED_RESOURCE`，通常会落到 `<module>/build/generated/keel/main/resources`。
 
 ## Ownership Fields
 
@@ -29,8 +29,8 @@ source generation plan 的本地产物是 `build/cap4k/plan.json`。analysis pla
 `outputKind` 表示输出归属。常见值包括：
 
 - `CHECKED_IN_SOURCE`：仓库内的稳定 skeleton 或 type source，通常在 `<module>/src/main/kotlin`。
-- `GENERATED_SOURCE`：build-owned generated source，通常在 `<module>/build/generated/cap4k/main/kotlin`。
-- `GENERATED_RESOURCE`：build-owned generated resource，通常在 `<module>/build/generated/cap4k/main/resources`。
+- `GENERATED_SOURCE`：build-owned generated source，通常在 `<module>/build/generated/keel/main/kotlin`。
+- `GENERATED_RESOURCE`：build-owned generated resource，通常在 `<module>/build/generated/keel/main/resources`。
 - `OUTPUT_ARTIFACT`：非源码 evidence output；内置 flow 与 drawing-board planner 使用该类型。
 
 `resolvedOutputRoot` 表示实际输出根。它可以帮助作者检查 source root 是否落在预期 module，而不是只看文件名。
@@ -61,7 +61,7 @@ checked-in source 不是 generator 与作者长期共享维护的文件。作者
 
 ## Review Before Generation
 
-进入 `cap4kGenerate` 或 `cap4kGenerateSources` 前，至少确认：
+进入 `keelGenerate` 或 `keelGenerateSources` 前，至少确认：
 
 - `generatorId` 和输入来源能被 schema、design JSON 或 manifest 解释。
 - `templateId` 与预期 output family 一致。

@@ -1,12 +1,12 @@
 # Plan Review And Generation
 
-plan review 是进入 generation 前的 ownership 审查。作者已经有了业务意图、模型、技术设计和 generator inputs，但还不能直接假设输出会安全落位。`cap4kAgentSnapshot`、`cap4kPlan`、`cap4kGenerate` 和 `cap4kGenerateSources` 这些任务名背后，真正需要阅读的是当前项目状态、plan evidence、ownership、module placement、template choice 和 conflict behavior。
+plan review 是进入 generation 前的 ownership 审查。作者已经有了业务意图、模型、技术设计和 generator inputs，但还不能直接假设输出会安全落位。`keelAgentSnapshot`、`keelPlan`、`keelGenerate` 和 `keelGenerateSources` 这些任务名背后，真正需要阅读的是当前项目状态、plan evidence、ownership、module placement、template choice 和 conflict behavior。
 
-[Generation And Analysis Evidence](../examples/generation-and-analysis-evidence.md) 说明了参考项目中的 evidence surfaces。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`；`build/cap4k/plan.json` 与 `build/cap4k/analysis-plan.json` 是运行 README 中 generation / analysis 入口后的本地 generated evidence。
+[Generation And Analysis Evidence](../examples/generation-and-analysis-evidence.md) 说明了参考项目中的 evidence surfaces。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`；`build/keel/plan.json` 与 `build/keel/analysis-plan.json` 是运行 README 中 generation / analysis 入口后的本地 generated evidence。
 
-## cap4kPlan
+## keelPlan
 
-`cap4kPlan` 的核心产物是本地 `build/cap4k/plan.json`。它不替代 source truth，但它是生成前最重要的 ownership 审查文件。
+`keelPlan` 的核心产物是本地 `build/keel/plan.json`。它不替代 source truth，但它是生成前最重要的 ownership 审查文件。
 
 阅读 plan 时，重点看每个 item 的：
 
@@ -20,17 +20,17 @@ plan review 是进入 generation 前的 ownership 审查。作者已经有了业
 
 这些字段回答的是“generator 计划写什么、写到哪里、用哪个模板、归属哪一层、遇到已有文件如何处理”。它们不回答“业务规则是否正确”。业务规则仍要回到 model、technical design、source 和 tests。
 
-## cap4kAgentSnapshot
+## keelAgentSnapshot
 
-`cap4kAgentSnapshot` 是只读项目检查入口。它一次生成 `build/cap4k/agent/` 下的 manifest 与分区文件；agent 默认先读 `manifest.json`，再按任务加载 capabilities、inputs、ownership、runtime、analysis 或 diagnostics。它不会隐式运行 plan、generation、analysis、compile，也不会连接 live DB source。
+`keelAgentSnapshot` 是只读项目检查入口。它一次生成 `build/keel/agent/` 下的 manifest 与分区文件；agent 默认先读 `manifest.json`，再按任务加载 capabilities、inputs、ownership、runtime、analysis 或 diagnostics。它不会隐式运行 plan、generation、analysis、compile，也不会连接 live DB source。
 
 官方 GitHub Template 或团队按官方四层合同建立项目结构。Agent snapshot 只观察现状，不创建或修补项目骨架。
 
-## cap4kGenerate
+## keelGenerate
 
-`cap4kGenerate` 根据已经审查过的输入和计划应用 generation。它可以首次写出 checked-in skeleton、adapter surface、application entry、domain type、payload、capability-handler、repository adapter 等输出；已有 `CHECKED_IN_SOURCE` 固定 SKIP，不会更新、merge 或 patch。
+`keelGenerate` 根据已经审查过的输入和计划应用 generation。它可以首次写出 checked-in skeleton、adapter surface、application entry、domain type、payload、capability-handler、repository adapter 等输出；已有 `CHECKED_IN_SOURCE` 固定 SKIP，不会更新、merge 或 patch。
 
-进入 `cap4kGenerate` 前，作者应确认：
+进入 `keelGenerate` 前，作者应确认：
 
 - plan 中的 module placement 和 Clean Architecture 一致。
 - `templateId` 与预期 output family 一致。
@@ -40,11 +40,11 @@ plan review 是进入 generation 前的 ownership 审查。作者已经有了业
 
 generation 的作用是维护结构和合同，不是完成业务实现。生成后仍要在 intended handwritten surface 中实现业务判断。
 
-## cap4kGenerateSources
+## keelGenerateSources
 
-`cap4kGenerateSources` 表达 build-owned generated source 面。它适合被理解为构建期生成源输出，而不是长期手写业务逻辑入口。public authoring 不应把它写成“提交 generated snapshots 后再读”的学习路径。
+`keelGenerateSources` 表达 build-owned generated source 面。它适合被理解为构建期生成源输出，而不是长期手写业务逻辑入口。public authoring 不应把它写成“提交 generated snapshots 后再读”的学习路径。
 
-参考项目 README 已经把主要 generation ownership 入口收敛到 `cap4kPlan`、`cap4kGenerate` 和本地 `build/cap4k/plan.json`。如果某个项目仍然使用 `cap4kGenerateSources`，审查重点是确认这些生成源不被当成手写业务代码区，也不被当成已提交的业务判断证据。
+参考项目 README 已经把主要 generation ownership 入口收敛到 `keelPlan`、`keelGenerate` 和本地 `build/keel/plan.json`。如果某个项目仍然使用 `keelGenerateSources`，审查重点是确认这些生成源不被当成手写业务代码区，也不被当成已提交的业务判断证据。
 
 ## Ownership Review
 

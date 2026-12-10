@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
     kotlin("jvm") version "2.2.20"
-    id("io.github.ldmoxeii.cap4k.pipeline")
+    id("io.github.ldmoxeii.keel.pipeline")
 }
 kotlin { jvmToolchain(17) }
 val cap4kAnalysisCompiler by configurations.creating
@@ -17,10 +17,3 @@ tasks.withType<KotlinCompile>().configureEach {
     })
 }
 val analysisOutputDir = layout.buildDirectory.dir("cap4k-code-analysis")
-cap4k {
-    project { basePackage.set("demo") }
-    sources { irAnalysis { inputDirs.from(analysisOutputDir) } }
-    layout { flow { outputRoot.set("flows") } }
-    generators { flow {} }
-    templates { overrideDirs.from("template-overrides") }
-}

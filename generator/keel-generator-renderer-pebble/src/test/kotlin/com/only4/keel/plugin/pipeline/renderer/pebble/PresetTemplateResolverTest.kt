@@ -51,8 +51,8 @@ class PresetTemplateResolverTest {
         overrideDir.resolve(templateId).writeText("override addon template")
 
         val addonResourceDir = Files.createTempDirectory("addon-resource")
-        addonResourceDir.resolve("cap4k/$templateId").parent.createDirectories()
-        addonResourceDir.resolve("cap4k/$templateId").writeText("jar addon template")
+        addonResourceDir.resolve("keel/$templateId").parent.createDirectories()
+        addonResourceDir.resolve("keel/$templateId").writeText("jar addon template")
 
         URLClassLoader(arrayOf(addonResourceDir.toUri().toURL()), null).use { addonClassLoader ->
             val resolver = PresetTemplateResolver(
@@ -71,8 +71,8 @@ class PresetTemplateResolverTest {
     fun `resolve uses addon classloader resource when addon template has no override`() {
         val templateId = "addons/sample-addon/sample.kt.peb"
         val addonResourceDir = Files.createTempDirectory("addon-resource")
-        addonResourceDir.resolve("cap4k/$templateId").parent.createDirectories()
-        addonResourceDir.resolve("cap4k/$templateId").writeText("jar addon template")
+        addonResourceDir.resolve("keel/$templateId").parent.createDirectories()
+        addonResourceDir.resolve("keel/$templateId").writeText("jar addon template")
 
         URLClassLoader(arrayOf(addonResourceDir.toUri().toURL()), null).use { addonClassLoader ->
             val resolver = PresetTemplateResolver(
@@ -106,8 +106,8 @@ class PresetTemplateResolverTest {
     fun `resolve rejects addon template for different registered addon namespace`() {
         val templateId = "addons/missing-addon/sample.kt.peb"
         val addonResourceDir = Files.createTempDirectory("addon-resource")
-        addonResourceDir.resolve("cap4k/$templateId").parent.createDirectories()
-        addonResourceDir.resolve("cap4k/$templateId").writeText("jar addon template")
+        addonResourceDir.resolve("keel/$templateId").parent.createDirectories()
+        addonResourceDir.resolve("keel/$templateId").writeText("jar addon template")
 
         URLClassLoader(arrayOf(addonResourceDir.toUri().toURL()), null).use { addonClassLoader ->
             val resolver = PresetTemplateResolver(
@@ -140,7 +140,7 @@ class PresetTemplateResolverTest {
             resolver.resolve(templateId)
         }
 
-        assertEquals("Addon template not found: cap4k/$templateId", exception.message)
+        assertEquals("Addon template not found: keel/$templateId", exception.message)
     }
 
     @Test

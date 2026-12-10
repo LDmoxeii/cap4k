@@ -87,7 +87,10 @@ class ArtifactLayoutResolver(
         joinPath(moduleRoot, "src/main/kotlin")
 
     fun generatedKotlinSourceRoot(moduleRoot: String): String =
-        joinPath(moduleRoot, "build/generated/cap4k/main/kotlin")
+        joinPath(moduleRoot, "build/generated/keel/main/kotlin")
+
+    fun generatedResourceRoot(moduleRoot: String): String =
+        joinPath(moduleRoot, "build/generated/keel/main/resources")
 
     fun generatedKotlinSourcePath(moduleRoot: String, packageName: String, typeName: String): String =
         joinPath(

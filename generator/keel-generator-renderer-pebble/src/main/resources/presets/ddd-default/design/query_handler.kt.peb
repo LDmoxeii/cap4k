@@ -12,7 +12,7 @@ import {{ import }}
 /**
  * {{ description }}
  *
- * 本文件由 cap4k pipeline 生成
+ * 本文件由 keel pipeline 生成
  */
 @Service
 {% if buildingBlock is defined -%}

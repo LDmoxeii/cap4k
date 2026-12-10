@@ -99,7 +99,7 @@ class ArtifactLayoutResolverTest {
     fun `resolves source and resource paths`() {
         assertEquals("demo-domain/src/main/kotlin", resolver.kotlinSourceRoot("demo-domain"))
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin",
+            "demo-domain/build/generated/keel/main/kotlin",
             resolver.generatedKotlinSourceRoot("demo-domain"),
         )
         assertEquals(
@@ -111,7 +111,7 @@ class ArtifactLayoutResolverTest {
             ),
         )
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/user_message/UserMessage.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/user_message/UserMessage.kt",
             resolver.generatedKotlinSourcePath(
                 moduleRoot = "demo-domain",
                 packageName = "com.acme.demo.domain.aggregates.user_message",

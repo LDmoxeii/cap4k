@@ -18,6 +18,12 @@ data class ProjectConfig(
     val pipelineExtensions: Map<String, PipelineExtensionConfig> = emptyMap(),
 ) {
     fun typeRegistryFqns(): Map<String, String> = typeRegistry.entries.mapValues { it.value.fqn }
+
+    /**
+     * 模块角色对应的仓库相对路径。single-module 布局里所有角色都落在项目根，返回空字符串。
+     */
+    fun moduleRootOrNull(role: String): String? =
+        modules[role] ?: if (layout == ProjectLayout.SINGLE_MODULE) "" else null
 }
 
 data class ManagedFieldDefaultsConfig(

@@ -10,6 +10,7 @@ import com.only4.keel.plugin.pipeline.api.ManagedFieldPolicyProvider
 import com.only4.keel.plugin.pipeline.api.PipelineContribution
 import com.only4.keel.plugin.pipeline.api.PipelineExtensionDescriptor
 import com.only4.keel.plugin.pipeline.api.PipelineExtensionProvider
+import com.only4.keel.plugin.pipeline.core.PipelineExtensionLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

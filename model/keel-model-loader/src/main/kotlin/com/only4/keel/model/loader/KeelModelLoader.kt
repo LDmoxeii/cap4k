@@ -31,6 +31,12 @@ object KeelModelLoader {
 
     fun load(projectDir: Path): KeelModel = load(readConfig(projectDir), CONFIG_FILE)
 
+    /**
+     * 复用调用方已经读取并解析的 `keel.yaml` 树，只解释 `model:` 子树。
+     */
+    fun load(configTree: JsonNode, projectDir: Path): KeelModel =
+        load(readConfigFromTree(configTree, projectDir), CONFIG_FILE)
+
     fun load(paths: ModelPaths): KeelModel = load(paths, "model")
 
     private fun load(paths: ModelPaths, origin: String): KeelModel {
@@ -64,7 +70,10 @@ object KeelModelLoader {
                 "期望 存在 $CONFIG_FILE；实际 未找到 $configPath",
             )
         }
-        val root = parseYaml(configPath, CONFIG_FILE)
+        return readConfigFromTree(parseYaml(configPath, CONFIG_FILE), projectDir)
+    }
+
+    private fun readConfigFromTree(root: JsonNode, projectDir: Path): ModelPaths {
         if (!root.isObject) {
             throw ModelException(
                 ErrorCode.CONFIG, CONFIG_FILE, "",

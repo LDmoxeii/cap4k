@@ -11,8 +11,8 @@ cap4k authoring 的核心不是“先建模、再生成、最后测试”的单�
 1. `intent`：说明业务要解决什么问题，哪些词必须被统一，哪些行为会改变事实。
 2. `model`：决定 Aggregate、Entity、Value Object、Domain Event、Integration Event、Domain Service、external capability 和持久化编排的边界。
 3. `technical design`：决定 module、Command、Query、Subscriber、Scheduled Reaction、adapter、persistence 和 testing responsibility。
-4. `generator inputs`：把设计投影到 schema、`design/design.json`、`design/value-objects.json`、`design/enums.json`、`types.enumManifest`、`types.valueObjectManifest` 和 Gradle extension configuration。
-5. `plan review`：阅读本地 `build/cap4k/plan.json`，确认 output path、`moduleRole`、`templateId`、`generatorId`、`outputKind` 和 `conflictPolicy`；需要项目现状时先读取 `build/cap4k/agent/manifest.json` 并按需加载分区。
+4. `generator inputs`：把设计投影到 schema、`design/design.json`、`design/value-objects.json`、`design/enums.json`、`types.enumManifests`、`types.valueObjectManifests` 和 Gradle extension configuration。
+5. `plan review`：阅读本地 `build/keel/plan.json`，确认 output path、`moduleRole`、`templateId`、`generatorId`、`outputKind` 和 `conflictPolicy`；需要项目现状时先读取 `build/keel/agent/manifest.json` 并按需加载分区。
 6. `generation`：让 generator 写出或更新稳定骨架，保持命名、目录、接口和 wiring 一致。
 7. `handwritten implementation`：在生成骨架暴露的 intended surface 中写业务判断、状态推进、幂等、补偿、协议转换和错误处理。
 8. `verification`：用静态审查、focused tests、HTTP examples、generation evidence 和 analysis evidence 检查设计与实现是否一致。
@@ -48,9 +48,9 @@ generator 只消费已经表达出来的事实，并输出结构、命名、入�
 - concepts 链接：该模型是否使用了合适 building block。
 - architecture 链接：代码责任是否落在正确层。
 - design inputs 和 schema：generator 是否获得了正确事实。
-- `build/cap4k/plan.json`：本地生成计划是否保护 ownership。
+- `build/keel/plan.json`：本地生成计划是否保护 ownership。
 - Kotlin source：生成骨架与手写逻辑是否清楚分工。
 - tests 和 `.http` examples：行为与运行路径是否可观察。
-- `analysis/flows`、`analysis/drawing-board` 和本地 `build/cap4k/analysis-plan.json`：结构证据是否和设计叙述一致。
+- `analysis/flows`、`analysis/drawing-board` 和本地 `build/keel/analysis-plan.json`：结构证据是否和设计叙述一致。
 
 每次读到不一致，都把它当成下一轮 authoring 的入口，而不是在这一层硬补。

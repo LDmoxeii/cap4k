@@ -20,6 +20,10 @@ import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryEntry
+import com.only4.keel.plugin.pipeline.core.CloseablePipelineRunner
+import com.only4.keel.plugin.pipeline.core.PipelineExtensionLoadException
+import com.only4.keel.plugin.pipeline.core.PipelineExtensionLoader
+import com.only4.keel.plugin.pipeline.core.loadPipelineExtensionRuntime
 import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventSubscriberArtifactPlanner
@@ -31,7 +35,6 @@ import org.gradle.work.DisableCachingByDefault
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -47,26 +50,24 @@ import java.util.jar.JarOutputStream
 class PipelinePluginTest {
 
     @Test
-    fun `plugin registers cap4k extension`() {
+    fun `plugin does not register cap4k extension`() {
         val project = ProjectBuilder.builder().build()
 
         project.pluginManager.apply(PipelinePlugin::class.java)
 
-        val extension = project.extensions.findByName("cap4k")
-
-        assertNotNull(extension)
-        assertInstanceOf(Cap4kExtension::class.java, extension)
-        assertNull(project.extensions.findByName("cap4kPipeline"))
+        // 配置只来自 keel.yaml，插件不再注册任何 DSL 扩展。
+        assertNull(project.extensions.findByName("cap4k"))
+        assertNull(project.extensions.findByName("keelPipeline"))
     }
 
     @Test
-    fun `plugin registers exactly the public cap4k task contract`() {
+    fun `plugin registers exactly the public keel task contract`() {
         val project = ProjectBuilder.builder().build()
 
         project.pluginManager.apply(PipelinePlugin::class.java)
 
         val registered = project.tasks
-            .filter { it.group == "cap4k" }
+            .filter { it.group == "keel" }
             .map { it.name }
             .sorted()
 
@@ -85,20 +86,20 @@ class PipelinePluginTest {
     }
 
     @Test
-    fun `plugin registers cap4k pipeline extension configuration without legacy alias`() {
+    fun `plugin registers keel pipeline extension configuration without legacy alias`() {
         val project = ProjectBuilder.builder().build()
 
         project.pluginManager.apply(PipelinePlugin::class.java)
 
-        val configuration = project.configurations.getByName("cap4kPipelineExtension")
+        val configuration = project.configurations.getByName("keelPipeline")
 
         assertTrue(configuration.isCanBeResolved)
         assertFalse(configuration.isCanBeConsumed)
-        assertNull(project.configurations.findByName("cap4kAddon"))
+        assertNull(project.configurations.findByName("cap4kPipelineExtension"))
     }
 
     @Test
-    fun `extension consuming tasks declare cap4k pipeline extension classpath inputs`() {
+    fun `extension consuming tasks declare keel pipeline extension classpath inputs`() {
         val projectDir = tempProjectDir("pipeline-plugin-addon-classpath-input")
         val addonJar = projectDir.resolve("addon.jar")
         addonJar.writeText("addon")
@@ -106,15 +107,15 @@ class PipelinePluginTest {
             .withProjectDir(projectDir)
             .build()
         project.pluginManager.apply(PipelinePlugin::class.java)
-        project.dependencies.add("cap4kPipelineExtension", project.files(addonJar))
+        project.dependencies.add("keelPipeline", project.files(addonJar))
 
         listOf(
-            "cap4kPlan" to Cap4kPlanTask::class.java,
-            "cap4kGenerate" to Cap4kGenerateTask::class.java,
-            "cap4kGenerateSources" to Cap4kGenerateSourcesTask::class.java,
-            "cap4kAnalysisPlan" to Cap4kAnalysisPlanTask::class.java,
-            "cap4kAnalysisGenerate" to Cap4kAnalysisGenerateTask::class.java,
-            "cap4kAgentSnapshot" to Cap4kAgentSnapshotTask::class.java,
+            "keelPlan" to KeelPlanTask::class.java,
+            "keelGenerate" to KeelGenerateTask::class.java,
+            "keelGenerateSources" to KeelGenerateSourcesTask::class.java,
+            "keelAnalysisPlan" to KeelAnalysisPlanTask::class.java,
+            "keelAnalysisGenerate" to KeelAnalysisGenerateTask::class.java,
+            "keelAgentSnapshot" to KeelAgentSnapshotTask::class.java,
         ).forEach { (taskName, taskType) ->
             val getter = taskType.methods.singleOrNull {
                 it.name == "getPipelineExtensionClasspath" && it.parameterCount == 0
@@ -134,12 +135,12 @@ class PipelinePluginTest {
     @Test
     fun `pipeline task types declare explicit cacheability contracts`() {
         val taskTypes = setOf(
-            Cap4kPlanTask::class.java,
-            Cap4kGenerateTask::class.java,
-            Cap4kGenerateSourcesTask::class.java,
-            Cap4kAnalysisPlanTask::class.java,
-            Cap4kAnalysisGenerateTask::class.java,
-            Cap4kAgentSnapshotTask::class.java,
+            KeelPlanTask::class.java,
+            KeelGenerateTask::class.java,
+            KeelGenerateSourcesTask::class.java,
+            KeelAnalysisPlanTask::class.java,
+            KeelAnalysisGenerateTask::class.java,
+            KeelAgentSnapshotTask::class.java,
         )
 
         taskTypes.forEach { taskType ->
@@ -154,7 +155,7 @@ class PipelinePluginTest {
             .withProjectDir(projectDir)
             .build()
         project.pluginManager.apply(PipelinePlugin::class.java)
-        project.dependencies.add("cap4kPipelineExtension", project.files(addonProviderJar(projectDir)))
+        project.dependencies.add("keelPipeline", project.files(addonProviderJar(projectDir)))
 
         val sourceRunner = buildSourceRunner(project, minimalConfig(), exportEnabled = false)
         val analysisRunner = buildAnalysisRunner(project, minimalConfig(), exportEnabled = false)
@@ -265,7 +266,7 @@ class PipelinePluginTest {
             ),
         )
 
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows(PipelineExtensionLoadException::class.java) {
             loadPipelineExtensionRuntime(
                 files = setOf(extensionFile),
                 parent = javaClass.classLoader,
@@ -291,7 +292,7 @@ class PipelinePluginTest {
         val unrelatedResourceJar = jarWithResources(
             projectDir = projectDir,
             name = "unrelated-resource.jar",
-            entries = mapOf("cap4k/addons/plugin-test-addon/sample.kt.peb" to "wrong addon template"),
+            entries = mapOf("keel/addons/plugin-test-addon/sample.kt.peb" to "wrong addon template"),
         )
         val runtime = loadPipelineExtensionRuntime(
             files = setOf(providerJar, unrelatedResourceJar),
@@ -307,98 +308,104 @@ class PipelinePluginTest {
             resolver.resolve("addons/plugin-test-addon/sample.kt.peb")
         }
 
-        assertEquals("Addon template not found: cap4k/addons/plugin-test-addon/sample.kt.peb", exception.message)
+        assertEquals("Addon template not found: keel/addons/plugin-test-addon/sample.kt.peb", exception.message)
         runtime.closeables.forEach { it.close() }
     }
 
     @Test
-    fun `plugin wires plan and generate tasks to shared extension and config factory`() {
-        val project = ProjectBuilder.builder().build()
+    fun `keel project config is read from keel yaml`() {
+        val projectDir = tempProjectDir("pipeline-plugin-keel-config")
+        writeKeelYaml(projectDir.toPath()) {
+            project(basePackage = "com.acme.demo")
+            modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
+            source("db", mapOf("url" to "jdbc:h2:mem:demo"))
+            generator("aggregate")
+        }
+        val project = ProjectBuilder.builder()
+            .withProjectDir(projectDir)
+            .build()
 
         project.pluginManager.apply(PipelinePlugin::class.java)
 
-        val extension = project.extensions.getByType(Cap4kExtension::class.java)
-        val planTask = project.tasks.named("cap4kPlan", Cap4kPlanTask::class.java).get()
-        val generateTask = project.tasks.named("cap4kGenerate", Cap4kGenerateTask::class.java).get()
+        val config = keelProjectConfig(project)
 
-        assertSame(extension, readInternalProperty(planTask, "extension"))
-        assertSame(extension, readInternalProperty(generateTask, "extension"))
-
-        val planConfigFactory = readInternalProperty(planTask, "configFactory")
-        val generateConfigFactory = readInternalProperty(generateTask, "configFactory")
-
-        assertInstanceOf(Cap4kProjectConfigFactory::class.java, planConfigFactory)
-        assertSame(planConfigFactory, generateConfigFactory)
+        assertEquals("com.acme.demo", config.basePackage)
+        assertEquals(
+            mapOf("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter"),
+            config.modules,
+        )
+        assertEquals(setOf("db"), config.sources.keys)
+        assertEquals(setOf("aggregate"), config.generators.keys)
     }
 
     @Test
     fun `pipeline dependency inference is skipped when regular pipeline sources and generators are all disabled`() {
-        val project = ProjectBuilder.builder().build()
-        project.pluginManager.apply(PipelinePlugin::class.java)
-        val extension = project.extensions.getByType(Cap4kExtension::class.java)
-
-        assertFalse(shouldInferPipelineDependencies(extension))
+        assertFalse(shouldInferPipelineDependencies(ProjectConfig()))
     }
 
     @Test
     fun `pipeline dependency inference is enabled by input presence or configured generator blocks`() {
-        val emptyProject = ProjectBuilder.builder().build()
-        emptyProject.pluginManager.apply(PipelinePlugin::class.java)
-        val emptyProjectExtension = emptyProject.extensions.getByType(Cap4kExtension::class.java)
-        emptyProjectExtension.project {
-            basePackage.set("com.acme.demo")
-            domainModulePath.set("demo-domain")
-        }
-        assertTrue(shouldInferPipelineDependencies(emptyProjectExtension))
-
-        val irProject = ProjectBuilder.builder().build()
-        irProject.pluginManager.apply(PipelinePlugin::class.java)
-        val irExtension = irProject.extensions.getByType(Cap4kExtension::class.java)
-        irExtension.sources.irAnalysis.inputDirs.from(irProject.file("build/cap4k-code-analysis"))
-        assertTrue(shouldInferPipelineDependencies(irExtension))
-
-        val aggregateProjectionProject = ProjectBuilder.builder().build()
-        aggregateProjectionProject.pluginManager.apply(PipelinePlugin::class.java)
-        val aggregateProjectionExtension = aggregateProjectionProject.extensions.getByType(Cap4kExtension::class.java)
-        aggregateProjectionExtension.generators.aggregateProjection { }
-        assertTrue(shouldInferPipelineDependencies(aggregateProjectionExtension))
-
-        val designProject = ProjectBuilder.builder().build()
-        designProject.pluginManager.apply(PipelinePlugin::class.java)
-        val designExtension = designProject.extensions.getByType(Cap4kExtension::class.java)
-        designExtension.sources.designJson.files.from(designProject.file("design/design.json"))
-        assertTrue(shouldInferPipelineDependencies(designExtension))
+        assertTrue(
+            shouldInferPipelineDependencies(
+                projectConfig(
+                    sources = mapOf(
+                        "ir-analysis" to SourceConfig(
+                            options = mapOf("inputDirs" to listOf("build/cap4k-code-analysis"))
+                        )
+                    ),
+                    generators = emptyMap(),
+                )
+            )
+        )
+        assertTrue(
+            shouldInferPipelineDependencies(
+                projectConfig(
+                    sources = emptyMap(),
+                    generators = mapOf("aggregate-projection" to GeneratorConfig()),
+                )
+            )
+        )
+        assertTrue(
+            shouldInferPipelineDependencies(
+                projectConfig(
+                    sources = mapOf("design-json" to SourceConfig()),
+                    generators = emptyMap(),
+                )
+            )
+        )
     }
 
     @Test
     fun `plugin does not register retired bootstrap tasks`() {
         val project = ProjectBuilder.builder().build()
-        project.pluginManager.apply("io.github.ldmoxeii.cap4k.pipeline")
+        project.pluginManager.apply("io.github.ldmoxeii.keel.pipeline")
 
         assertNull(project.tasks.findByName("cap4kBootstrapPlan"))
         assertNull(project.tasks.findByName("cap4kBootstrap"))
+        assertNull(project.tasks.findByName("keelBootstrapPlan"))
+        assertNull(project.tasks.findByName("keelBootstrap"))
     }
 
     @Test
     fun `plugin registers source and analysis task families`() {
         val project = ProjectBuilder.builder().build()
-        project.pluginManager.apply("io.github.ldmoxeii.cap4k.pipeline")
+        project.pluginManager.apply("io.github.ldmoxeii.keel.pipeline")
 
-        assertNotNull(project.tasks.findByName("cap4kPlan"))
-        assertNotNull(project.tasks.findByName("cap4kGenerate"))
-        assertNotNull(project.tasks.findByName("cap4kGenerateSources"))
-        assertNotNull(project.tasks.findByName("cap4kAnalysisPlan"))
-        assertNotNull(project.tasks.findByName("cap4kAnalysisGenerate"))
-        assertNotNull(project.tasks.findByName("cap4kAgentSnapshot"))
+        assertNotNull(project.tasks.findByName("keelPlan"))
+        assertNotNull(project.tasks.findByName("keelGenerate"))
+        assertNotNull(project.tasks.findByName("keelGenerateSources"))
+        assertNotNull(project.tasks.findByName("keelAnalysisPlan"))
+        assertNotNull(project.tasks.findByName("keelAnalysisGenerate"))
+        assertNotNull(project.tasks.findByName("keelAgentSnapshot"))
     }
 
     @Test
     fun `analysis tasks use dedicated task classes`() {
         val project = ProjectBuilder.builder().build()
-        project.pluginManager.apply("io.github.ldmoxeii.cap4k.pipeline")
+        project.pluginManager.apply("io.github.ldmoxeii.keel.pipeline")
 
-        assertTrue(project.tasks.named("cap4kAnalysisPlan").get() is Cap4kAnalysisPlanTask)
-        assertTrue(project.tasks.named("cap4kAnalysisGenerate").get() is Cap4kAnalysisGenerateTask)
+        assertTrue(project.tasks.named("keelAnalysisPlan").get() is KeelAnalysisPlanTask)
+        assertTrue(project.tasks.named("keelAnalysisGenerate").get() is KeelAnalysisGenerateTask)
     }
 
     @Test
@@ -508,7 +515,7 @@ class PipelinePluginTest {
     }
 
     @Test
-    fun `generated source cleanup removes only cap4k generated root`() {
+    fun `generated source cleanup removes only keel generated root`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-cleanup-root")
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
@@ -523,7 +530,7 @@ class PipelinePluginTest {
             sources = mapOf("value-object-manifest" to SourceConfig()),
             generators = emptyMap(),
         )
-        val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/cap4k/main/kotlin")
+        val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
         val staleConverter = generatedRoot.resolve("com/acme/MoneyJsonAttributeConverter.kt")
         val sibling = rootProjectDir.resolve("demo-domain/build/keep.txt")
         staleConverter.parentFile.mkdirs()
@@ -556,7 +563,7 @@ class PipelinePluginTest {
             sources = mapOf("value-object-manifest" to SourceConfig()),
             generators = emptyMap(),
         )
-        val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/cap4k/main/kotlin")
+        val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
         val staleConverter = generatedRoot.resolve("com/acme/MoneyJsonAttributeConverter.kt")
         val sibling = rootProjectDir.resolve("demo-domain/build/keep.txt")
         staleConverter.parentFile.mkdirs()
@@ -631,14 +638,15 @@ class PipelinePluginTest {
         )
 
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin",
+            "demo-domain/build/generated/keel/main/kotlin",
             generatedKotlinSourceRoot(config, "domain"),
         )
     }
 
     @Test
-    fun `cap4kGenerateSources declares generated source output directories`() {
+    fun `keelGenerateSources declares generated source output directories`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-outputs")
+        writeAggregateKeelYaml(rootProjectDir)
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
             .build()
@@ -658,22 +666,22 @@ class PipelinePluginTest {
             .withProjectDir(rootProjectDir.resolve("demo-adapter"))
             .build()
         rootProject.pluginManager.apply(PipelinePlugin::class.java)
-        configureValidAggregateGeneration(rootProject.extensions.getByType(Cap4kExtension::class.java))
 
-        val task = rootProject.tasks.named("cap4kGenerateSources", Cap4kGenerateSourcesTask::class.java).get()
+        val task = rootProject.tasks.named("keelGenerateSources", KeelGenerateSourcesTask::class.java).get()
 
         assertEquals(
             setOf(
-                domainProject.layout.buildDirectory.dir("generated/cap4k/main/kotlin").get().asFile.canonicalFile,
-                adapterProject.layout.buildDirectory.dir("generated/cap4k/main/kotlin").get().asFile.canonicalFile,
+                domainProject.layout.buildDirectory.dir("generated/keel/main/kotlin").get().asFile.canonicalFile,
+                adapterProject.layout.buildDirectory.dir("generated/keel/main/kotlin").get().asFile.canonicalFile,
             ),
             task.outputs.files.files.map { it.canonicalFile }.toSet(),
         )
     }
 
     @Test
-    fun `cap4kGenerateSources declares adapter output directory when only aggregate projection is enabled`() {
+    fun `keelGenerateSources declares adapter output directory when only aggregate projection is enabled`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-aggregate-projection-generated-source-outputs")
+        writeAggregateProjectionKeelYaml(rootProjectDir)
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
             .build()
@@ -683,19 +691,17 @@ class PipelinePluginTest {
             .withProjectDir(rootProjectDir.resolve("demo-adapter"))
             .build()
         rootProject.pluginManager.apply(PipelinePlugin::class.java)
-        val extension = rootProject.extensions.getByType(Cap4kExtension::class.java)
-        configureValidAggregateProjectionGeneration(extension)
 
-        val task = rootProject.tasks.named("cap4kGenerateSources", Cap4kGenerateSourcesTask::class.java).get()
+        val task = rootProject.tasks.named("keelGenerateSources", KeelGenerateSourcesTask::class.java).get()
 
         assertEquals(
-            setOf(adapterProject.layout.buildDirectory.dir("generated/cap4k/main/kotlin").get().asFile.canonicalFile),
+            setOf(adapterProject.layout.buildDirectory.dir("generated/keel/main/kotlin").get().asFile.canonicalFile),
             task.outputs.files.files.map { it.canonicalFile }.toSet(),
         )
     }
 
     @Test
-    fun `cap4kGenerateSources declares bounded file inputs`() {
+    fun `keelGenerateSources declares bounded file inputs`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-inputs")
         val enumManifest = rootProjectDir.resolve("enums.json").apply { writeText("[]") }
         val typeRegistry = rootProjectDir.resolve("types.json").apply { writeText("{}") }
@@ -704,6 +710,21 @@ class PipelinePluginTest {
         val templateFile = templateOverride.resolve("aggregate/entity.kt.peb").apply {
             parentFile.mkdirs()
             writeText("template")
+        }
+        writeKeelYaml(rootProjectDir.toPath()) {
+            project(basePackage = "com.acme.demo")
+            modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
+            source(
+                "db",
+                mapOf(
+                    "url" to "jdbc:h2:file:./build/h2/demo;MODE=MySQL;INIT=RUNSCRIPT FROM '" +
+                        "${schemaFile.absolutePath.replace("\\", "/")}'"
+                ),
+            )
+            enumManifests("enums.json")
+            registryFile("types.json")
+            generator("aggregate")
+            templates(overrideDirs = listOf("codegen/templates"))
         }
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
@@ -724,16 +745,8 @@ class PipelinePluginTest {
             .withProjectDir(rootProjectDir.resolve("demo-adapter"))
             .build()
         rootProject.pluginManager.apply(PipelinePlugin::class.java)
-        val extension = rootProject.extensions.getByType(Cap4kExtension::class.java)
-        configureValidAggregateGeneration(extension)
-        extension.sources.db.url.set(
-            "jdbc:h2:file:./build/h2/demo;MODE=MySQL;INIT=RUNSCRIPT FROM '${schemaFile.absolutePath.replace("\\", "/")}'"
-        )
-        extension.types.registryFile.set(typeRegistry.name)
-        extension.types.enumManifest.files.from(enumManifest)
-        extension.templates.overrideDirs.from(templateOverride)
 
-        val task = rootProject.tasks.named("cap4kGenerateSources", Cap4kGenerateSourcesTask::class.java).get()
+        val task = rootProject.tasks.named("keelGenerateSources", KeelGenerateSourcesTask::class.java).get()
         val inputFiles = task.inputs.files.files.map { it.canonicalFile }.toSet()
 
         assertTrue(inputFiles.contains(enumManifest.canonicalFile))
@@ -753,7 +766,6 @@ class PipelinePluginTest {
             .withProjectDir(rootProjectDir)
             .build()
         rootProject.pluginManager.apply(PipelinePlugin::class.java)
-        val extension = rootProject.extensions.getByType(Cap4kExtension::class.java)
         val config = projectConfig(
             modules = emptyMap(),
             sources = mapOf(
@@ -764,7 +776,7 @@ class PipelinePluginTest {
             generators = emptyMap(),
         )
 
-        val inputFiles = generatedSourceTaskInputFiles(rootProject, extension, config)
+        val inputFiles = generatedSourceTaskInputFiles(rootProject, config)
             .files
             .map { it.canonicalFile }
             .toSet()
@@ -840,7 +852,7 @@ class PipelinePluginTest {
         assertTrue(snapshot.contains("video_post"))
         assertTrue(snapshot.contains("com.acme.Money"))
         assertTrue(snapshot.contains("aggregateProjection"))
-        assertTrue(snapshot.contains("demo-domain/build/generated/cap4k/main/kotlin"))
+        assertTrue(snapshot.contains("demo-domain/build/generated/keel/main/kotlin"))
         assertFalse(snapshot.contains("\"enabled\""))
     }
 
@@ -1608,41 +1620,21 @@ class PipelinePluginTest {
             ),
         )
 
-    private fun configureValidAggregateGeneration(extension: Cap4kExtension) {
-        extension.project {
-            basePackage.set("com.acme.demo")
-            domainModulePath.set("demo-domain")
-            applicationModulePath.set("demo-application")
-            adapterModulePath.set("demo-adapter")
-        }
-        extension.sources {
-            db {
-                enabled.set(true)
-                url.set("jdbc:h2:mem:demo")
-                username.set("sa")
-                password.set("")
-            }
-        }
-        extension.generators {
-            aggregate { }
+    private fun writeAggregateKeelYaml(projectDir: File) {
+        writeKeelYaml(projectDir.toPath()) {
+            project(basePackage = "com.acme.demo")
+            modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
+            source("db", mapOf("url" to "jdbc:h2:mem:demo", "username" to "sa", "password" to ""))
+            generator("aggregate")
         }
     }
 
-    private fun configureValidAggregateProjectionGeneration(extension: Cap4kExtension) {
-        extension.project {
-            basePackage.set("com.acme.demo")
-            adapterModulePath.set("demo-adapter")
-        }
-        extension.sources {
-            db {
-                enabled.set(true)
-                url.set("jdbc:h2:mem:demo")
-                username.set("sa")
-                password.set("")
-            }
-        }
-        extension.generators {
-            aggregateProjection { }
+    private fun writeAggregateProjectionKeelYaml(projectDir: File) {
+        writeKeelYaml(projectDir.toPath()) {
+            project(basePackage = "com.acme.demo")
+            modules("adapter" to "demo-adapter")
+            source("db", mapOf("url" to "jdbc:h2:mem:demo", "username" to "sa", "password" to ""))
+            generator("aggregate-projection")
         }
     }
 

@@ -1,6 +1,6 @@
 # Keel 再生成与三方合并设计
 
-> 状态：机制已决策，未实现。
+> 状态：入口形态（C3）已实现；`keel.lock`、三方合并与 `keel accept`（C4）未实现。
 > 本文是设计文档，承载 D-022 至 D-040 的落地形态；产品定位见 [keel-product-family-positioning.md](./keel-product-family-positioning.md)。
 
 ## 1. 目标
@@ -173,13 +173,19 @@ Base 重放要求"任意历史版本可渲染"，而 Gradle 无法同时加载�
 
 两个入口必须共享同一个 `render`——否则 Base 与 Theirs 不可比。
 
+已实现形态：`keel-generator-cli` 提供 `keel render --project <dir> [--out <dir>] [--plugin <jar>]... [--verbose]`，`installDist` 产出 `bin/keel`；Gradle 插件只负责读 `keel.yaml`、解析 `keelPipeline` jar 列表并注册 `keel*` 任务，两者都进入共享的 `KeelRenderer`。
+
 ### 7.2 配置外置（D-038）
 
 `ProjectConfig` 已是数据类，但填充它的是 Gradle Kotlin DSL，CLI 不能求值脚本。迁到 `keel.yaml`，DSL 退化为"读 YAML 再交给 `ProjectConfig`"。
 
+已实现：`keel.yaml` 是唯一配置源，`cap4k { }` DSL 与 `Cap4kProjectConfigFactory` 已删除；键集、归属、默认值与错误见 [keel-config-design.md](./keel-config-design.md)。
+
 ### 7.3 扩展要带坐标
 
 pipeline extension 现在是 `project(...)` 依赖，本地构建、无版本号。源码在 git 里所以可回溯，但要重放就得先跑构建。必须发布成 `groupId:artifactId:version`。
+
+当前状态：CLI 用 `--plugin`、Gradle 用 `keelPipeline` 装载本地 jar，两边共用同一个 `ServiceLoader` 装载器；坐标解析与发布推后到 C4。
 
 ## 8. 业界依据
 

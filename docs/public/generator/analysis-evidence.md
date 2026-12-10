@@ -2,11 +2,11 @@
 
 analysis evidence 用来观察已经存在的代码结构。它帮助作者检查实际入口、Command 与 Domain/Integration Event 的业务因果连接，以及 Drawing Board design projection 和 Aggregate Structure 证据是否与设计一致。Query、Capability、Validator 等事实可以保留在 raw graph 中，但不进入默认 Flow。analysis evidence 不是 ordinary source generation，也不产出 source skeleton。
 
-`cap4kAnalysisPlan` 写出本地 `build/cap4k/analysis-plan.json`。`cap4kAnalysisGenerate` 根据 analysis plan 产出 flow 和 drawing-board evidence。与 `build/cap4k/plan.json` 一样，`build/cap4k/analysis-plan.json` 是本地 generated output，不是 committed source truth。
+`keelAnalysisPlan` 写出本地 `build/keel/analysis-plan.json`。`keelAnalysisGenerate` 根据 analysis plan 产出 flow 和 drawing-board evidence。与 `build/keel/plan.json` 一样，`build/keel/analysis-plan.json` 是本地 generated output，不是 committed source truth。
 
 ## Analysis Inputs
 
-analysis generation 使用 `sources.irAnalysis.inputDirs` 选择 IR analysis input。Compiler analysis output root 是：
+analysis generation 使用 `sources.ir-analysis.inputDirs` 选择 IR analysis input。Compiler analysis output root 是：
 
 ```text
 build/cap4k-code-analysis
@@ -46,11 +46,11 @@ build/cap4k-code-analysis
 analysis generation 使用 source id `ir-analysis`，并 route 到这些 generator/output identities。三个分区可以共享一次 compiler observation 和同一组 input directories，但 schema、完整性、diagnostics 与消费者不能相互替代。
 
 
-这些 input 描述的是代码结构关系。它们不替代 schema、`design/design.json`、`types.valueObjectManifest` 或 `types.enumManifest`。
+这些 input 描述的是代码结构关系。它们不替代 schema、`design/design.json`、`types.valueObjectManifests` 或 `types.enumManifests`。
 
-## cap4kAnalysisPlan
+## keelAnalysisPlan
 
-`cap4kAnalysisPlan` 读取 IR analysis input，写出 `build/cap4k/analysis-plan.json`。它说明 analysis generator 将如何生成 flow 与 drawing-board outputs。
+`keelAnalysisPlan` 读取 IR analysis input，写出 `build/keel/analysis-plan.json`。它说明 analysis generator 将如何生成 flow 与 drawing-board outputs。
 
 阅读 analysis plan 时，重点看：
 
@@ -61,9 +61,9 @@ analysis generation 使用 source id `ir-analysis`，并 route 到这些 generat
 
 analysis plan 的价值是让 observation output 可审查。它不说明业务正确，也不应该被用来反推业务模型。
 
-## cap4kAnalysisGenerate
+## keelAnalysisGenerate
 
-`cap4kAnalysisGenerate` 生成 analysis/observation outputs。Public docs 主要讨论两类：
+`keelAnalysisGenerate` 生成 analysis/observation outputs。Public docs 主要讨论两类：
 
 - flows
 - drawing-board
@@ -73,7 +73,7 @@ analysis plan 的价值是让 observation output 可审查。它不说明业务�
 - `analysis/flows`
 - `analysis/drawing-board`
 
-本地 `build/cap4k/*` plan outputs 只有在运行相关任务后才会出现。
+本地 `build/keel/*` plan outputs 只有在运行相关任务后才会出现。
 
 ## Flows
 
@@ -109,7 +109,7 @@ flow evidence 只能说明代码连接方式。连接存在不代表业务规则
 - `analysis/drawing-board/drawing_board_query.json`
 - `analysis/drawing-board/drawing_board_aggregate_elements.json`（存在 Aggregate element 时）
 
-普通 `drawing_board_<tag>.json` 文件按 Design JSON tag 分类，可以作为显式 Design JSON 输入。`drawing_board_aggregate_elements.json` 由独立 Aggregate Structure canonical 分区驱动；它不属于 raw graph 或 Drawing Board design projection，没有 `tag`，不是 Design JSON，也不能注册到 `sources.designJson.files`。
+普通 `drawing_board_<tag>.json` 文件按 Design JSON tag 分类，可以作为显式 Design JSON 输入。`drawing_board_aggregate_elements.json` 由独立 Aggregate Structure canonical 分区驱动；它不属于 raw graph 或 Drawing Board design projection，没有 `tag`，不是 Design JSON，也不能注册到 `sources.design-json.files`。
 
 drawing-board evidence 适合回答：“项目里有哪些 Command、Query、Capability、Endpoint、event 锚点和 Aggregate element？”它不回答这些锚点是否完成业务实现。
 
@@ -118,7 +118,7 @@ drawing-board evidence 适合回答：“项目里有哪些 Command、Query、Ca
 在 verification 中使用 analysis evidence，可以按这个顺序：
 
 1. 先用 design inputs 和 source 确认作者本来想表达什么。
-2. 再用 `cap4kAnalysisPlan` 的 `analysis-plan.json` 确认 observation output 将如何生成。
+2. 再用 `keelAnalysisPlan` 的 `analysis-plan.json` 确认 observation output 将如何生成。
 3. 再读 `analysis/flows`，看每个真实入口到 Command 与 Domain/Integration Event 的默认因果投影是否完整，隐藏路径收缩与 root 判定是否符合代码证据。
 4. 再读 `analysis/drawing-board`：用普通 tag 文件确认 Command、Query、Capability、Endpoint 和 event 锚点是否和 design JSON/source 对齐；用 `drawing_board_aggregate_elements.json` 检查 Aggregate element 结构。
 5. 最后把发现反馈到 [Verification And Feedback](../authoring/verification-and-feedback.md)、[Technical Design](../authoring/technical-design.md) 或 [Implementation Inside Generated Skeletons](../authoring/implementation-inside-generated-skeletons.md)。
@@ -134,11 +134,11 @@ drawing-board evidence 适合回答：“项目里有哪些 Command、Query、Ca
 
 analysis evidence 是观察证据，不是 source truth。public docs 中要保持这些边界：
 
-- `cap4kAnalysisPlan` / `cap4kAnalysisGenerate` 不参与 ordinary `cap4kPlan` / `cap4kGenerate` source generation。
+- `keelAnalysisPlan` / `keelAnalysisGenerate` 不参与 ordinary `keelPlan` / `keelGenerate` source generation。
 - `flow` 和 `drawing-board` 是 analysis/observation outputs，不是 business source skeletons；Pipeline `flow` 是唯一公开 Flow 产品入口。
 - `analysis/flows` 和 `analysis/drawing-board` 可以作为已提交 reference evidence。
 - Drawing Board 的 Aggregate element 文件是结构证据，不是 Design JSON；不要把它与普通 tag 文件混用。
-- `build/cap4k/analysis-plan.json` 需要本地运行 analysis plan task 后才出现。
+- `build/keel/analysis-plan.json` 需要本地运行 analysis plan task 后才出现。
 - 业务正确性仍需 source、tests、HTTP examples、generation plan 和 human review 共同证明。
 
 analysis evidence 的价值，是让 authoring loop 在验证阶段看见结构反馈，而不是把代码连接图误当成业务设计本身。

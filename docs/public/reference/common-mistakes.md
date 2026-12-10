@@ -1,16 +1,16 @@
 # Common Mistakes
 
-本页是 cap4k public docs 和 project input 常见错误查表。字段合同见相邻 reference pages。
+本页是 Keel public docs 和 project input 常见错误查表。字段合同见相邻 reference pages。
 
 ## Generation And Input Mistakes
 
 | 错误 | 正确合同 |
 | --- | --- |
 | 把 generator 当作 CRUD scaffold。 | Generator 写出明确 architecture 和 design inputs 的结果；business behavior 仍属于 handwritten domain/application code。 |
-| 等 generated files 出现后才写 `design.json`。 | 先写 schema、`design/design.json`、`types.enumManifest`、`types.valueObjectManifest`，再 review `plan.json`。 |
+| 等 generated files 出现后才写 `design.json`。 | 先写 schema、`design/design.json`、`types.enumManifests`、`types.valueObjectManifests`，再 review `plan.json`。 |
 | generation 前跳过 `plan.json` review。 | materialization 前检查 `generatorId`、`templateId`、`outputKind`、`resolvedOutputRoot`、`outputPath` 和 `conflictPolicy`。 |
-| 手改 `build/generated/cap4k/main/kotlin`。 | `GENERATED_SOURCE` 由 build 拥有；改 inputs、templates 或 checked-in skeletons。 |
-| 把 `build/cap4k/*` 当作 committed source truth。 | `build/cap4k/agent/`、`plan.json`、`analysis-plan.json` 是 `build/` 下的本地 generated evidence。 |
+| 手改 `build/generated/keel/main/kotlin`。 | `GENERATED_SOURCE` 由 build 拥有；改 inputs、templates 或 checked-in skeletons。 |
+| 把 `build/keel/*` 当作 committed source truth。 | `build/keel/agent/`、`plan.json`、`analysis-plan.json` 是 `build/` 下的本地 generated evidence。 |
 
 ## Design JSON Boundaries
 
@@ -34,16 +34,16 @@
 
 | 错误 | 正确合同 |
 | --- | --- |
-| 把 `cap4kAnalysisGenerate` 当作 source generation。 | 它导出 analysis/observation artifacts，尤其是 flow 和 drawing-board。 |
+| 把 `keelAnalysisGenerate` 当作 source generation。 | 它导出 analysis/observation artifacts，尤其是 flow 和 drawing-board。 |
 | 期待 `flow` 和 `drawing-board` 创建 source skeletons。 | 它们通过 IR analysis input 观察 existing code structure。 |
 | `build/cap4k-code-analysis` 下缺少 `nodes.json`、`rels.json` 或 `aggregate-elements.json`。 | IR analysis input 不完整；没有 Aggregate element 时也要提供 `aggregate-elements.json`，内容为 `[]`。 |
-| 把 `drawing_board_aggregate_elements.json` 注册到 `sources.designJson.files`。 | 该文件是 Aggregate element 结构证据，不是 Design JSON；只选择普通 `drawing_board_<tag>.json` 文件。 |
+| 把 `drawing_board_aggregate_elements.json` 注册到 `sources.design-json.files`。 | 该文件是 Aggregate element 结构证据，不是 Design JSON；只选择普通 `drawing_board_<tag>.json` 文件。 |
 
 ## Orchestration And Event Mistakes
 
 | 错误 | 正确合同 |
 | --- | --- |
-| 把 cap4k 当成内置长流程编排器。 | 先组合 reliable Command 与 Integration Event；仍不足时选择显式 orchestration provider。 |
+| 把 Keel 当成内置长流程编排器。 | 先组合 reliable Command 与 Integration Event；仍不足时选择显式 orchestration provider。 |
 | 把外部 Capability 调用误认为本地 UoW 可回滚。 | Unit of Work 只保证本地持久化边界；外部副作用需要自己的幂等、重试、补偿或对账策略。 |
 | 把 Domain Event 当作 technical continuation step。 | Domain Event 描述 aggregate state change 之后形成的 business fact。 |
 | 因为 `domain_event.aggregates` 声明了 owner，就把 Aggregate/Entity 放进 payload。 | `aggregates` 仅表达归属；payload 只来自显式 `fields`，使用 Strong ID、Value Object、标量或不可变 snapshot。运行时 Entity 拒绝规则不能放宽。 |

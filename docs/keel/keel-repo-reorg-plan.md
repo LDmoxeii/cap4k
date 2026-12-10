@@ -1,6 +1,6 @@
 # Keel 仓库重组方案（方案 A）
 
-> 状态：已选定方案 A，未实施。
+> 状态：已选定方案 A。目录重组（第 1、2 步）已落地；配置外置与 CLI（第 4、5 步）已实现（C3）；其余步骤未实施。
 > 定位见 [keel-product-family-positioning.md](./keel-product-family-positioning.md)，生成器机制见 [keel-regeneration-design.md](./keel-regeneration-design.md)。
 > 本文只回答一个问题：三个仓怎么变成两个仓、模块怎么落位、按什么顺序动。
 
@@ -38,6 +38,7 @@
 | | `keel-generator-agent` | `cap4k-plugin-pipeline-agent` |
 | | `keel-generator-renderer-api` | `cap4k-plugin-pipeline-renderer-api` |
 | | `keel-generator-renderer-pebble` | `cap4k-plugin-pipeline-renderer-pebble` |
+| | `keel-generator-config` | 新增（`keel.yaml` → `ProjectConfig`） |
 | | `keel-generator-cli` | 新增（D-035 的主入口） |
 | | `keel-generator-gradle-plugin` | `cap4k-plugin-pipeline-gradle`（降为壳） |
 | `generator/source/` | `keel-generator-source-design-json` | `cap4k-plugin-pipeline-source-design-json` |
@@ -70,7 +71,7 @@
 | `skill/` | 非 Gradle 模块，随仓发布 | `cap4k/skills` |
 | `samples/` | 可选：`keel new` 生成的可编译样例 | 取代 `cap4k-template` |
 
-合计 41 个现有模块：40 个有归属，1 个取消（drawing board，职责并入图视图与模型）；另加 4 个新增（`model/*` 三个 + `generator-cli`）。
+合计 41 个现有模块：40 个有归属，1 个取消（drawing board，职责并入图视图与模型）；另加 5 个新增（`model/*` 三个 + `generator-config` + `generator-cli`）。
 
 ## 4. only-engine 布局与边界
 
@@ -126,8 +127,8 @@
 | 1 | **目录分组**：移动模块到 `runtime/` `generator/` 等目录，只改 Gradle include 路径，包名不动 | 全量构建通过，产物坐标不变 |
 | 2 | **改名**：groupId → `com.only4.keel`，包名、artifactId、模块名一次到位，不留别名 | 全量构建通过，无 `cap4k` 残留坐标 |
 | 3 | **拆 addon**：validator 上收，enum-translation 留 only-engine | 两边各自构建通过；POC 生成结果与拆分前一致 |
-| 4 | **配置外置**：`cap4k {}` DSL → `keel.yaml`，DSL 退化为读 YAML | 同一项目两种入口产出字节一致 |
-| 5 | **拆 CLI**：`keel render` 独立可执行 | 任意历史版本 `java -jar` 可渲染 |
+| 4 | **配置外置**：`cap4k {}` DSL → `keel.yaml`，DSL 退化为读 YAML（已实现，C3） | 同一项目两种入口产出字节一致 |
+| 5 | **拆 CLI**：`keel render` 独立可执行（已实现，C3） | 任意历史版本 `java -jar` 可渲染 |
 | 6 | **删 template**：能力迁到 `keel new`，加 `samples/` 冒烟 | `keel new` 产出的工程可编译 |
 | 7 | **迁移 POC**：改用新坐标与新目录，验证跑通 | 生成 + 合并 + 测试通过 |
 

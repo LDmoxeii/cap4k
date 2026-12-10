@@ -44,7 +44,7 @@ Aggregate 是事务一致性边界，不是表的别名。默认内容发布中�
 
 Value Object 适合表达一组必须一起理解、一起校验、一起持久化的值。参考项目中，`MediaProcessingResultSnapshot` 是 JSON-backed Value Object，用来保存媒体处理结果快照。它不是 adapter payload，也不是独立 Aggregate；它被 `MediaProcessingTask` 持有。
 
-Business Enum 是相邻类型输入。`ReleasePolicy` 和 `MediaProcessingResultStatus` 通过 `types.enumManifest` 管理，帮助作者把有限业务选项放进稳定类型，而不是让裸整数或裸字符串在 command、schema 和 domain behavior 中漂移。
+Business Enum 是相邻类型输入。`ReleasePolicy` 和 `MediaProcessingResultStatus` 通过 `types.enumManifests` 管理，帮助作者把有限业务选项放进稳定类型，而不是让裸整数或裸字符串在 command、schema 和 domain behavior 中漂移。
 
 ## Events
 

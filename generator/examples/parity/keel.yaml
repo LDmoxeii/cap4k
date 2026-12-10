@@ -1,0 +1,16 @@
+project:
+  basePackage: com.example.parity
+  layout: single-module
+
+model:
+  dir: model
+  include: ["*.model.yaml"]
+
+sources:
+  design-json:
+    options:
+      files: ["design/design.json"]
+
+templates:
+  preset: ddd-default
+  conflictPolicy: skip

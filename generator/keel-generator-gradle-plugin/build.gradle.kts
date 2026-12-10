@@ -13,6 +13,7 @@ dependencies {
     implementation(gradleKotlinDsl())
     implementation(project(":generator:keel-generator-api"))
     implementation(project(":generator:keel-generator-agent"))
+    implementation(project(":generator:keel-generator-config"))
     implementation(project(":generator:keel-generator-core"))
     implementation(project(":generator:plan:keel-generator-plan-aggregate"))
     implementation(project(":generator:diagram:keel-generator-drawing-board"))
@@ -31,6 +32,7 @@ dependencies {
 
     testImplementation(gradleTestKit())
     testImplementation(platform(libs.junit.bom))
+    testImplementation(testFixtures(project(":generator:keel-generator-core")))
     testImplementation(project(":analyzer:keel-analyzer-metadata"))
     testImplementation(project(":analyzer:keel-analyzer-compiler"))
     testImplementation(project(":analyzer:keel-analyzer-core"))
@@ -50,11 +52,11 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        create("cap4kPipeline") {
-            id = "io.github.ldmoxeii.cap4k.pipeline"
+        create("keelPipeline") {
+            id = "io.github.ldmoxeii.keel.pipeline"
             implementationClass = "com.only4.keel.plugin.pipeline.gradle.PipelinePlugin"
-            displayName = "Cap4k Pipeline Plugin"
-            description = "Runs the minimal Cap4k pipeline vertical slice."
+            displayName = "Keel Pipeline Plugin"
+            description = "Runs the Keel generator pipeline from keel.yaml."
         }
     }
 }
@@ -72,7 +74,7 @@ tasks.withType<Test>().configureEach {
 val functionalRepoDir = rootProject.layout.buildDirectory.dir("functional-repo")
 
 tasks.named<Test>("test") {
-    // Functional fixtures resolve cap4k runtime modules from build/functional-repo,
+    // Functional fixtures resolve keel runtime modules from build/functional-repo,
     // so the published repository is a real input of the test task.
     dependsOn(rootProject.tasks.named("prepareFunctionalRepo"))
     // Most fixtures run nested Gradle builds; a few forks use the machine without
@@ -87,6 +89,7 @@ tasks.named<Test>("test") {
     inputs.property("testPostgresUrl", providers.environmentVariable("KEEL_TEST_POSTGRES_URL").orElse(""))
     inputs.property("testPostgresUser", providers.environmentVariable("KEEL_TEST_POSTGRES_USER").orElse(""))
     inputs.property("testPostgresPassword", providers.environmentVariable("KEEL_TEST_POSTGRES_PASSWORD").orElse(""))
+    systemProperty("keel.parity.fixture", rootProject.file("generator/examples/parity").absolutePath)
 }
 
 tasks.named<Jar>("jar") {
