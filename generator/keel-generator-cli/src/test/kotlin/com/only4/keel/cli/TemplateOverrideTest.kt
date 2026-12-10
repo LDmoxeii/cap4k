@@ -1,8 +1,6 @@
 package com.only4.keel.cli
 
 import com.only4.keel.plugin.pipeline.config.KeelConfigLoader
-import com.only4.keel.plugin.pipeline.core.KeelRenderer
-import com.only4.keel.plugin.pipeline.core.testing.TreeHash
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -38,17 +36,16 @@ class TemplateOverrideTest {
         )
         assertEquals(0, cli.exit, cli.stderr)
 
-        val loaded = KeelConfigLoader.load(projectDir)
-        val pathsDir = tempDir.resolve("out-for-paths")
-        val writtenPaths = KeelRenderer(projectDir).render(loaded.config, emptyList(), pathsDir).writtenPaths
         val overrideHash = CliTestSupport.parityFixture.resolve("expected-tree.override.sha256")
             .toFile()
             .readText()
             .trim()
         val baseHash = CliTestSupport.parityFixture.resolve("expected-tree.sha256").toFile().readText().trim()
+        // A13 的 CLI 侧直接对 CLI 写出的目录取哈希，与 Gradle keelGenerate 侧各自独立命中同一期望值。
+        val actualHash = CliTestSupport.treeHash(out)
 
-        assertEquals(overrideHash, TreeHash.sha256(pathsDir, writtenPaths))
-        assertNotEquals(baseHash, overrideHash)
+        assertEquals(overrideHash, actualHash)
+        assertNotEquals(baseHash, actualHash)
         val overridden = out.resolve("src/main/kotlin/com/example/parity/application/commands/order/submit/SubmitOrderCmd.kt")
         assertEquals(true, Files.readString(overridden).contains("// parity override marker"))
     }

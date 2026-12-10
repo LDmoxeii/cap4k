@@ -22,6 +22,7 @@ object KeelModelLoader {
     private const val CONFIG_FILE = "keel.yaml"
     private const val DEFAULT_DIR = "model"
     private const val DEFAULT_INCLUDE = "*.model.yaml"
+    private val MODEL_KEYS = setOf("dir", "include")
 
     private val MAP_KEYS = listOf("contexts", "aggregates", "operations", "events", "endpoints", "types")
 
@@ -81,15 +82,25 @@ object KeelModelLoader {
             )
         }
         val model = root.get("model")
-        val dirText = if (model == null || model.isNull) {
-            DEFAULT_DIR
-        } else {
+        if (model != null && !model.isNull) {
             if (!model.isObject) {
                 throw ModelException(
                     ErrorCode.CONFIG, CONFIG_FILE, "model",
                     "期望 映射；实际 ${model.nodeType}",
                 )
             }
+            model.fieldNames().forEach { name ->
+                if (name !in MODEL_KEYS) {
+                    throw ModelException(
+                        ErrorCode.CONFIG, CONFIG_FILE, "model.$name",
+                        "期望 只使用 dir 与 include；实际 未知键 $name",
+                    )
+                }
+            }
+        }
+        val dirText = if (model == null || model.isNull) {
+            DEFAULT_DIR
+        } else {
             val dirNode = model.get("dir")
             when {
                 dirNode == null -> DEFAULT_DIR
@@ -98,7 +109,7 @@ object KeelModelLoader {
                     "期望 非空字符串；实际 $dirNode",
                 )
 
-                else -> dirNode.asText()
+                else -> requireProjectRelative(dirNode.asText(), "model.dir")
             }
         }
         val include = if (model == null || model.isNull) {
@@ -119,11 +130,18 @@ object KeelModelLoader {
                             "期望 非空字符串；实际 $item",
                         )
                     }
-                    item.asText()
+                    requireProjectRelative(item.asText(), "model.include")
                 }
             }
         }
-        val dir = projectDir.resolve(dirText)
+        val root = projectDir.toAbsolutePath().normalize()
+        val dir = root.resolve(dirText).normalize()
+        if (!dir.startsWith(root)) {
+            throw ModelException(
+                ErrorCode.CONFIG, CONFIG_FILE, "model.dir",
+                "期望 目录位于项目内；实际 $dir",
+            )
+        }
         if (!Files.isDirectory(dir)) {
             throw ModelException(
                 ErrorCode.CONFIG, CONFIG_FILE, "model.dir",
@@ -131,6 +149,20 @@ object KeelModelLoader {
             )
         }
         return ModelPaths(dir, include)
+    }
+
+    private fun requireProjectRelative(raw: String, path: String): String {
+        val value = raw.trim().replace('\\', '/')
+        val escaped = value.startsWith("/") ||
+            Regex("^[A-Za-z]:").containsMatchIn(value) ||
+            value.split('/').any { it == ".." }
+        if (escaped) {
+            throw ModelException(
+                ErrorCode.CONFIG, CONFIG_FILE, path,
+                "期望 项目相对路径；实际 $raw",
+            )
+        }
+        return value
     }
 
     private fun discover(paths: ModelPaths, origin: String): List<Path> {

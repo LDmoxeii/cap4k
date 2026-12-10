@@ -8,7 +8,7 @@
 
 - 固定路径 `<projectDir>/keel.yaml`，没有第二个候选位置，不支持拆分文件。
 - 一次读取、一次解析：同一条命令（CLI 或 Gradle 任务）只读一次文件，解析出的 YAML 树同时供 `keel-generator-config` 与 `keel-model-loader` 使用。
-- YAML 1.2 core schema；同层重复键必须报错（`STRICT_DUPLICATE_DETECTION`）。
+- YAML 1.2 core schema；同层重复键必须报错（`STRICT_DUPLICATE_DETECTION`）。隐式类型按 core schema 取值：只有 `true`/`false` 是布尔，`yes`/`on`/`off`/`no` 保持字符串。
 - 只允许单个文档；出现第二个 `---` 文档即报错。
 - 未知键一律报错，不静默忽略；唯一例外是 `model:` 子树，它只由 `keel-model-loader` 解释。
 - 不读环境变量决定生成行为；所有输入来自参数或本文件。
@@ -81,7 +81,7 @@ managedFields:
 
 - `project.basePackage` 必填，且必须是合法的 Kotlin 包片段。
 - `layout: multi-module` 时 `modules` 至少声明一个角色；`layout: single-module` 时 `modules` 必须为空或省略。
-- 模块值是仓库相对路径，统一用 `/`；不允许绝对路径，不允许 `..`，不允许空段。
+- 模块值是仓库相对路径，统一用 `/`；不允许绝对路径（含 Windows 盘符相对路径 `C:outside` 与 `C:`），不允许 `..`，不允许空段。
 - 模块角色不设封闭枚举：`contract` / `domain` / `application` / `adapter` / `start` / `project` / `endpoint-client` 是当前生成器认识的集合，其它角色会被原样保存但不参与生成。
 
 ### 4.2 types
@@ -129,7 +129,7 @@ managedFields:
 | 场景 | 结果 |
 |---|---|
 | 文件不存在、YAML 语法错误、重复键、多文档 | `CONFIG` |
-| 未知键、类型不符、必填缺失、绝对路径/`..`、`single-module` 却声明 `modules` | `CONFIG` |
+| 未知键、类型不符、必填缺失、绝对路径/`..`/盘符相对路径、`single-module` 却声明 `modules` | `CONFIG` |
 | `model:` 子树错误 | `keel-model-loader` 自己的 `ModelException`（`CONFIG` / `MODEL_SHAPE` / …），CLI 原样透出 |
 
 ## 6. 两个入口

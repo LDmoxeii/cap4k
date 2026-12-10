@@ -26,6 +26,14 @@ import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.util.ArrayDeque
 import java.util.Locale
+import java.util.regex.Pattern
+import org.yaml.snakeyaml.DumperOptions
+import org.yaml.snakeyaml.LoaderOptions
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.constructor.SafeConstructor
+import org.yaml.snakeyaml.nodes.Tag
+import org.yaml.snakeyaml.representer.Representer
+import org.yaml.snakeyaml.resolver.Resolver
 
 /**
  * `<projectDir>/keel.yaml` 的严格解析器。
@@ -40,6 +48,7 @@ object KeelConfigLoader {
         enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
     }
     private val duplicateDetectionMapper: ObjectMapper = ObjectMapper(YAMLFactory())
+    private val plainMapper: ObjectMapper = ObjectMapper()
 
     private val topLevelKeys = setOf(
         "project",
@@ -152,11 +161,36 @@ object KeelConfigLoader {
             if (first == null || first.isNull) {
                 throw KeelConfigException("", "期望 $FILE_NAME 顶层是映射；实际 空文档")
             }
-            if (!first.isObject) {
+            val tree = parseYaml12Core(content)
+            if (!first.isObject || !tree.isObject) {
                 throw KeelConfigException("", "期望 $FILE_NAME 顶层是映射；实际 ${first.typeName()}")
             }
-            return first
+            return tree
         }
+    }
+
+    /**
+     * Jackson 使用的 SnakeYAML resolver 是 YAML 1.1 隐式类型（`yes`/`on` 会变成布尔）。
+     * `keel.yaml` 声明 YAML 1.2 core schema，这里用同一份文本按 1.2 core 重新解析取值。
+     * 结构与重复键仍由上面的 Jackson 严格解析负责。
+     */
+    private fun parseYaml12Core(content: String): JsonNode {
+        val loaderOptions = LoaderOptions().apply {
+            isAllowDuplicateKeys = false
+        }
+        val yaml = Yaml(
+            SafeConstructor(loaderOptions),
+            Representer(DumperOptions()),
+            DumperOptions(),
+            loaderOptions,
+            Yaml12CoreResolver(),
+        )
+        val value = try {
+            yaml.load<Any?>(content)
+        } catch (failure: RuntimeException) {
+            throw KeelConfigException("", "期望 YAML 语法合法；实际 ${failure.message}", failure)
+        }
+        return plainMapper.valueToTree(value)
     }
 
     /**
@@ -778,8 +812,10 @@ object KeelConfigLoader {
             throw KeelConfigException(path, "期望 不包含 .. 的仓库相对路径；实际 $raw")
         }
         val absolute = try {
-            Path.of(value).isAbsolute || value.startsWith("/") || value.startsWith("\\") ||
-                Regex("^[A-Za-z]:[\\\\/]").containsMatchIn(value)
+            val parsed = Path.of(value)
+            parsed.isAbsolute || parsed.root != null || value.startsWith("/") || value.startsWith("\\") ||
+                // `C:` 与 `C:outside` 是 Windows 盘符相对路径，在任何平台上都不属于仓库相对路径。
+                Regex("^[A-Za-z]:").containsMatchIn(value)
         } catch (_: InvalidPathException) {
             false
         }
@@ -831,5 +867,32 @@ object KeelConfigLoader {
         node.isFloatingPointNumber -> node.doubleValue()
         node.isNull -> null
         else -> node.asText()
+    }
+}
+
+/**
+ * YAML 1.2 core schema 的隐式类型：只有 `true/false` 是布尔，`yes/on/off/no` 保持字符串。
+ * Jackson 的 YAML 解析器沿用 SnakeYAML 的 1.1 resolver，无法通过配置切换，因此单独解析一次取值。
+ */
+private class Yaml12CoreResolver : Resolver() {
+    override fun addImplicitResolvers() {
+        addImplicitResolver(Tag.BOOL, BOOL, "tTfF", 10)
+        addImplicitResolver(Tag.INT, INT, "-+0123456789", 50)
+        addImplicitResolver(Tag.FLOAT, FLOAT, "-+0123456789.", 60)
+        addImplicitResolver(Tag.MERGE, MERGE, "<", 10)
+        addImplicitResolver(Tag.NULL, NULL, "~nN\u0000", 10)
+        addImplicitResolver(Tag.NULL, EMPTY, null, 10)
+    }
+
+    private companion object {
+        private val BOOL = Pattern.compile("^(?:true|True|TRUE|false|False|FALSE)$")
+        private val INT = Pattern.compile("^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$")
+        private val FLOAT = Pattern.compile(
+            "^(?:[-+]?(?:\\.[0-9]+|[0-9]+(?:\\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?" +
+                "|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$",
+        )
+        private val MERGE = Pattern.compile("^(?:<<)$")
+        private val NULL = Pattern.compile("^(?:~|null|Null|NULL| )$")
+        private val EMPTY = Pattern.compile("^$")
     }
 }

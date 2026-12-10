@@ -33,7 +33,6 @@ class KeelConfigLoaderTest {
             model:
               dir: model
               include: ["*.model.yaml"]
-              futureKey: ignored-by-generator-config
 
             types:
               registry:
@@ -329,6 +328,29 @@ class KeelConfigLoaderTest {
         val parentFailure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
         assertTrue(parentFailure.message.orEmpty().startsWith("[keel.yaml] modules.domain:"))
         assertTrue(parentFailure.message.orEmpty().contains(".."))
+
+        // Windows 盘符相对路径（`C:outside`、`C:`）不是仓库相对路径，不能因为当前平台不是 Windows 就放行。
+        listOf("C:outside", "C:").forEach { driveRelative ->
+            writeConfig(
+                projectDir,
+                """
+                project:
+                  basePackage: com.acme.demo
+                  layout: multi-module
+                modules:
+                  domain: "$driveRelative"
+                """.trimIndent(),
+            )
+            val driveRelativeFailure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
+            assertTrue(
+                driveRelativeFailure.message.orEmpty().startsWith("[keel.yaml] modules.domain:"),
+                driveRelativeFailure.message,
+            )
+            assertTrue(
+                driveRelativeFailure.message.orEmpty().contains("绝对路径"),
+                driveRelativeFailure.message,
+            )
+        }
     }
 
     @Test
@@ -360,7 +382,7 @@ class KeelConfigLoaderTest {
     }
 
     @Test
-    fun modelSectionIsNotInterpretedByGeneratorConfig(@TempDir projectDir: Path) {
+    fun modelSectionIsPassedThroughToModelLoader(@TempDir projectDir: Path) {
         writeConfig(
             projectDir,
             """
@@ -375,10 +397,46 @@ class KeelConfigLoaderTest {
             """.trimIndent(),
         )
 
+        // D3：`model:` 的键由 keel-model-loader 负责，配置侧原样把子树交出去，不解释也不校验。
         val loaded = KeelConfigLoader.load(projectDir)
 
         assertEquals("model", loaded.yamlTree.get("model").get("dir").asText())
+        assertEquals("value", loaded.yamlTree.get("model").get("arbitrary").get("nested").asText())
         assertNull(loaded.config.sources["model"])
+    }
+
+    @Test
+    fun scalarsFollowYaml12CoreSchema(@TempDir projectDir: Path) {
+        writeConfig(
+            projectDir,
+            """
+            project:
+              basePackage: com.acme.demo
+              layout: single-module
+            sources:
+              design-json:
+                options:
+                  yesValue: yes
+                  onValue: on
+                  offValue: off
+                  noValue: no
+                  truthy: TRUE
+                  falsey: false
+                  count: 7
+                  ratio: 0.5
+            """.trimIndent(),
+        )
+
+        val options = KeelConfigLoader.load(projectDir).config.sources.getValue("design-json").options
+
+        assertEquals("yes", options["yesValue"])
+        assertEquals("on", options["onValue"])
+        assertEquals("off", options["offValue"])
+        assertEquals("no", options["noValue"])
+        assertEquals(true, options["truthy"])
+        assertEquals(false, options["falsey"])
+        assertEquals(7, options["count"])
+        assertEquals(0.5, options["ratio"])
     }
 
     private fun writeConfig(projectDir: Path, content: String) {

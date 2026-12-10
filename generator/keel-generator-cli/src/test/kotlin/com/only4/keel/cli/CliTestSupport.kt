@@ -1,5 +1,6 @@
 package com.only4.keel.cli
 
+import com.only4.keel.plugin.pipeline.core.testing.TreeHash
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -46,6 +47,17 @@ object CliTestSupport {
             stdout = out.toString(Charsets.UTF_8),
             stderr = err.toString(Charsets.UTF_8),
         )
+    }
+
+    fun fileCount(root: Path): Int =
+        Files.walk(root).use { paths -> paths.filter(Files::isRegularFile).count().toInt() }
+
+    /** 对 CLI 实际写出的目录整棵树取哈希；临时输出目录里只有本次渲染的产物。 */
+    fun treeHash(root: Path): String {
+        val files = Files.walk(root).use { paths ->
+            paths.filter(Files::isRegularFile).map { it.toString() }.toList()
+        }
+        return TreeHash.sha256(root, files)
     }
 
     fun createPluginJar(path: Path, vararg providerClassNames: String) {

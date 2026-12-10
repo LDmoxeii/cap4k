@@ -148,4 +148,61 @@ class KeelModelLoaderTest {
         assertTrue(error.message!!.contains("MissingStatus"))
         assertTrue(error.message!!.contains("已定义"))
     }
+
+    @Test
+    fun unknownModelKeyFails() {
+        TestModels.write(
+            tempDir, "keel.yaml",
+            """
+            model:
+              dir: model
+              include: ["*.model.yaml"]
+              typoKey: x
+            """,
+        )
+        Files.createDirectories(tempDir.resolve("model"))
+
+        val error = TestModels.assertModelError(ErrorCode.CONFIG, "keel.yaml", "model.typoKey") {
+            KeelModelLoader.load(tempDir)
+        }
+
+        assertTrue(error.message!!.startsWith("[keel.yaml] model.typoKey:"), error.message)
+        assertTrue(error.message!!.contains("未知键 typoKey"))
+    }
+
+    @Test
+    fun modelDirMustStayInsideProject() {
+        listOf("../outside", "C:/outside", "C:outside", "/outside").forEach { candidate ->
+            TestModels.write(
+                tempDir, "keel.yaml",
+                """
+                model:
+                  dir: $candidate
+                """,
+            )
+
+            val error = TestModels.assertModelError(ErrorCode.CONFIG, "keel.yaml", "model.dir") {
+                KeelModelLoader.load(tempDir)
+            }
+
+            assertTrue(error.message!!.startsWith("[keel.yaml] model.dir:"), error.message)
+        }
+    }
+
+    @Test
+    fun modelIncludeMustStayInsideProject() {
+        TestModels.write(
+            tempDir, "keel.yaml",
+            """
+            model:
+              include: ["../outside/*.model.yaml"]
+            """,
+        )
+
+        val error = TestModels.assertModelError(ErrorCode.CONFIG, "keel.yaml", "model.include") {
+            KeelModelLoader.load(tempDir)
+        }
+
+        assertTrue(error.message!!.startsWith("[keel.yaml] model.include:"), error.message)
+    }
 }

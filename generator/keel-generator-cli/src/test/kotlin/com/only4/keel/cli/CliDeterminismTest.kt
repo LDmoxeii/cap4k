@@ -12,18 +12,37 @@ class CliDeterminismTest {
 
     @Test
     fun secondRenderProducesIdenticalTree(@TempDir tempDir: Path) {
-        val first = renderTo(tempDir.resolve("first"))
-        val second = renderTo(tempDir.resolve("second"))
+        val firstOut = tempDir.resolve("first")
+        val secondOut = tempDir.resolve("second")
+        val first = CliTestSupport.run(
+            "render",
+            "--project", CliTestSupport.parityFixture.toString(),
+            "--out", firstOut.toString(),
+        )
+        val second = CliTestSupport.run(
+            "render",
+            "--project", CliTestSupport.parityFixture.toString(),
+            "--out", secondOut.toString(),
+        )
+
+        assertEquals(0, first.exit, first.stderr)
+        assertEquals(0, second.exit, second.stderr)
+        assertEquals(3, CliTestSupport.fileCount(firstOut))
+        assertEquals(CliTestSupport.treeHash(firstOut), CliTestSupport.treeHash(secondOut))
+
+        // writtenPaths 的集合与顺序由渲染结果给出，CLI 只打印条数，所以这一项直接看共享渲染入口。
+        val firstPaths = renderTo(tempDir.resolve("paths-first"))
+        val secondPaths = renderTo(tempDir.resolve("paths-second"))
 
         assertEquals(
-            relativePaths(tempDir.resolve("first"), first.writtenPaths),
-            relativePaths(tempDir.resolve("second"), second.writtenPaths),
+            relativePaths(tempDir.resolve("paths-first"), firstPaths.writtenPaths),
+            relativePaths(tempDir.resolve("paths-second"), secondPaths.writtenPaths),
         )
         assertEquals(
-            TreeHash.sha256(tempDir.resolve("first"), first.writtenPaths),
-            TreeHash.sha256(tempDir.resolve("second"), second.writtenPaths),
+            TreeHash.sha256(tempDir.resolve("paths-first"), firstPaths.writtenPaths),
+            TreeHash.sha256(tempDir.resolve("paths-second"), secondPaths.writtenPaths),
         )
-        assertEquals(3, first.writtenPaths.size)
+        assertEquals(3, firstPaths.writtenPaths.size)
     }
 
     private fun relativePaths(root: Path, writtenPaths: List<String>): List<String> {
