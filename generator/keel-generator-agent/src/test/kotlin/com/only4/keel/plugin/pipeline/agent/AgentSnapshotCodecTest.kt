@@ -340,7 +340,7 @@ class AgentSnapshotCodecTest {
                 evidence = listOf(
                     AgentEvidence(
                         kind = "plan",
-                        path = "build/cap4k/plan.json",
+                        path = "build/keel/plan.json",
                         freshness = AgentEvidenceFreshness.UNKNOWN,
                         reason = "live source freshness cannot be proven",
                         nextAction = PipelinePublicTasks.PLAN,

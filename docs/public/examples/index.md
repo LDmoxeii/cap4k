@@ -20,4 +20,4 @@
 
 真正要理解完整代码时，请进入 sibling repo `cap4k-reference-content-studio`。已提交的 inspection surfaces 包括 `design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、`.http` 文件、smoke tests、contract tests、domain tests、`analysis/flows` 和 `analysis/drawing-board` 产物。
 
-运行 README 中的 generation / analysis 命令后，还可以在本地 `build/cap4k/` 下查看 `plan.json` 和 `analysis-plan.json`。
+运行 README 中的 generation / analysis 命令后，还可以在本地 `build/keel/` 下查看 `plan.json` 和 `analysis-plan.json`。

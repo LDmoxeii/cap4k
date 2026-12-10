@@ -21,14 +21,14 @@ class CompositeBuildConsumerFunctionalTest {
         )
 
         val build = runner(
-            "cap4kPlan",
+            "keelPlan",
             ":domain:compileKotlin",
             ":application:compileKotlin",
             ":adapter:compileKotlin",
             ":start:test",
         ).build()
 
-        assertEquals(TaskOutcome.SUCCESS, build.task(":cap4kPlan")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, build.task(":keelPlan")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":domain:compileKotlin")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":application:compileKotlin")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":adapter:compileKotlin")?.outcome)

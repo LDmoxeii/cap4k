@@ -36,10 +36,10 @@ authoring/business-intent-and-modeling.md -> authoring/technical-design.md -> au
 ### 查精确字段
 
 ```text
-reference/index.md -> gradle-plugin.md | generator-dsl.md | design-json.md | value-object-manifest.md | enum-manifest.md | plan-json.md | outputs.md | analysis-outputs.md | runtime-database-schema.md
+reference/index.md -> gradle-plugin.md | keel-yaml.md | design-json.md | value-object-manifest.md | enum-manifest.md | plan-json.md | outputs.md | analysis-outputs.md | runtime-database-schema.md
 ```
 
-需要任务名、DSL 字段、JSON tag、manifest schema、`plan.json` 字段、输出类型、分析路径或 runtime SQL 时，直接从 [reference](reference/index.md) 进入对应页面。参考页是查表入口，不替代概念和作者流程。
+需要任务名、`keel.yaml` 字段、JSON tag、manifest schema、`plan.json` 字段、输出类型、分析路径或 runtime SQL 时，直接从 [reference](reference/index.md) 进入对应页面。参考页是查表入口，不替代概念和作者流程。
 
 ## 文档章节
 

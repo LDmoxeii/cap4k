@@ -85,7 +85,10 @@ class DesignEndpointRpcArtifactPlanner : GeneratorProvider {
             generatorId = id,
             moduleRole = "endpoint-client",
             templateId = "design/endpoint-rpc-auto-configuration.imports.peb",
-            outputPath = "$clientRoot/build/generated/cap4k/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+            outputPath = listOf(
+                layout.generatedResourceRoot(clientRoot),
+                "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+            ).filter(String::isNotBlank).joinToString("/"),
             context = common + ("autoConfigurationFqn" to "$packageName.EndpointRpcClientAutoConfiguration"),
             conflictPolicy = ConflictPolicy.OVERWRITE,
             outputKind = ArtifactOutputKind.GENERATED_RESOURCE,

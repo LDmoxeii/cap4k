@@ -30,7 +30,7 @@ Use the repo-local thin authoring skill only when the target is a downstream bus
 - [skill/keel-authoring/SKILL.md](skill/keel-authoring/SKILL.md)
 - [skill/keel-authoring/routing.yaml](skill/keel-authoring/routing.yaml)
 
-Select the smallest operation route, read its `required_reads`, and load only the listed Agent API sections after reading `build/cap4k/agent/manifest.json`.
+Select the smallest operation route, read its `required_reads`, and load only the listed Agent API sections after reading `build/keel/agent/manifest.json`.
 Do not recreate phase skills, mandatory DDD artifacts, approval gates, or duplicate route rows in this shell.
 
 Do not load `keel-authoring` for development or governance of the cap4k framework repository itself. Runtime, Generator, Analyzer, Pipeline plugin, build logic, AgentFacts, public-doc, release, and repository-governance work follows this file plus the relevant repository design assets. Load `issue-governance` only when an Issue is actually being created, split, linked, updated, audited, or closed. Use Comet Native when starting or resuming a formal change.

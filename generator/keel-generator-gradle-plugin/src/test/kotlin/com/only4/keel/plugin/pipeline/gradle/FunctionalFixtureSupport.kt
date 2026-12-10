@@ -12,6 +12,8 @@ import kotlin.io.path.writeText
 object FunctionalFixtureSupport {
 
     private const val FUNCTIONAL_REPO_PLACEHOLDER = "__CAP4K_FUNCTIONAL_REPO__"
+    private const val PROJECT_DIR_PLACEHOLDER = "__PROJECT_DIR__"
+    private const val MEM_DB_PLACEHOLDER = "__MEM_DB__"
 
     @OptIn(ExperimentalPathApi::class)
     fun copyFixture(targetDir: Path, fixtureName: String = "design-sample") {
@@ -22,6 +24,7 @@ object FunctionalFixtureSupport {
         )
         sourceDir.copyToRecursively(targetDir, followLinks = false)
         rewriteFunctionalRepoPlaceholder(targetDir)
+        rewriteProjectPlaceholders(targetDir)
     }
 
     fun copyCompileFixture(targetDir: Path, fixtureName: String) {
@@ -33,7 +36,7 @@ object FunctionalFixtureSupport {
     private fun rewriteFunctionalRepoPlaceholder(projectDir: Path) {
         val repoPath = functionalRepoRoot().toString().replace("\\", "/")
         Files.walk(projectDir).use { paths ->
-            paths.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".kts") }
+            paths.filter { Files.isRegularFile(it) && it.isRewritableFixtureFile() }
                 .forEach { file ->
                     val content = file.readText()
                     if (content.contains(FUNCTIONAL_REPO_PLACEHOLDER)) {
@@ -42,6 +45,26 @@ object FunctionalFixtureSupport {
                 }
         }
     }
+
+    private fun rewriteProjectPlaceholders(projectDir: Path) {
+        val absoluteProjectDir = projectDir.toAbsolutePath().normalize().toString().replace("\\", "/")
+        val databaseName = "cap4k_roundtrip_" + projectDir.toAbsolutePath().toString().hashCode().toUInt().toString(16)
+        Files.walk(projectDir).use { paths ->
+            paths.filter { Files.isRegularFile(it) && it.isRewritableFixtureFile() }
+                .forEach { file ->
+                    val content = file.readText()
+                    val rewritten = content
+                        .replace(PROJECT_DIR_PLACEHOLDER, absoluteProjectDir)
+                        .replace(MEM_DB_PLACEHOLDER, databaseName)
+                    if (rewritten != content) {
+                        file.writeText(rewritten)
+                    }
+                }
+        }
+    }
+
+    private fun Path.isRewritableFixtureFile(): Boolean =
+        fileName.toString().endsWith(".kts") || fileName.toString() == "keel.yaml"
 
     fun runner(projectDir: Path, vararg arguments: String): GradleRunner = GradleRunner.create()
         .withProjectDir(projectDir.toFile())
@@ -64,7 +87,7 @@ object FunctionalFixtureSupport {
         require(compileTasks.isNotEmpty()) {
             "compileTasks must not be empty"
         }
-        val generateResult = runner(projectDir, "cap4kGenerate").build()
+        val generateResult = runner(projectDir, "keelGenerate").build()
         val compileResult = runner(projectDir, *compileTasks).build()
         return generateResult to compileResult
     }

@@ -1,0 +1,11 @@
+project:
+  basePackage: com.acme.demo
+  layout: multi-module
+modules:
+  application: demo-application
+  adapter: demo-adapter
+sources:
+  design-json:
+    options:
+      files:
+      - design/design.json

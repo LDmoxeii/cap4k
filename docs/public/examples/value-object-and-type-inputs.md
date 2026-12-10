@@ -4,7 +4,7 @@
 
 ## MediaProcessingResultSnapshot
 
-`MediaProcessingResultSnapshot` 是由 `types.valueObjectManifest` 生成的 JSON-backed Value Object。输入文件是 sibling repo 的 `design/value-objects.json`，其中声明：
+`MediaProcessingResultSnapshot` 是由 `types.valueObjectManifests` 生成的 JSON-backed Value Object。输入文件是 sibling repo 的 `design/value-objects.json`，其中声明：
 
 - `name`: `MediaProcessingResultSnapshot`
 - `aggregates`: `MediaProcessingTask`
@@ -18,7 +18,7 @@ Value Object 输出位于 domain module 的 checked-in source。`MediaProcessing
 
 ## ReleasePolicy
 
-`ReleasePolicy` 由 `types.enumManifest` 管理，输入文件是 `design/enums.json`。它的 package 是 `com.only4.cap4k.reference.contentstudio.domain.aggregates.content.enums`，items 包含：
+`ReleasePolicy` 由 `types.enumManifests` 管理，输入文件是 `design/enums.json`。它的 package 是 `com.only4.cap4k.reference.contentstudio.domain.aggregates.content.enums`，items 包含：
 
 - `IMMEDIATE`
 - `PAID`
@@ -27,7 +27,7 @@ Value Object 输出位于 domain module 的 checked-in source。`MediaProcessing
 
 ## MediaProcessingResultStatus
 
-`MediaProcessingResultStatus` 同样由 `types.enumManifest` 管理，输入文件也是 `design/enums.json`。它的 package 是 `com.only4.cap4k.reference.contentstudio.domain.aggregates.media_processing_task.enums`，items 包含：
+`MediaProcessingResultStatus` 同样由 `types.enumManifests` 管理，输入文件也是 `design/enums.json`。它的 package 是 `com.only4.cap4k.reference.contentstudio.domain.aggregates.media_processing_task.enums`，items 包含：
 
 - `SUCCEEDED`
 - `FAILED`
@@ -40,7 +40,7 @@ Value Object 输出位于 domain module 的 checked-in source。`MediaProcessing
 
 1. `design/value-objects.json` 和 `design/enums.json` 给出 type input manifest。
 2. `cap4k-reference-content-studio-start/src/main/resources/db/schema/content-studio-schema.sql` 给出字段类型标记和 persistence surface。
-3. 运行 README generation 命令后，本地 `build/cap4k/plan.json` 记录 value object、enum 和相关 Kotlin 输出的 generator plan。
+3. 运行 README generation 命令后，本地 `build/keel/plan.json` 记录 value object、enum 和相关 Kotlin 输出的 generator plan。
 4. `MediaProcessingResultSnapshot.kt`、`ReleasePolicy`、`MediaProcessingResultStatus` 展示实际生成结果。
 5. `MediaProcessingResultSnapshotTest`、`ContentStudioDesignContractTest` 和 `PublishContentCommandContractTest` 提供静态合同和行为证据。
 
@@ -48,4 +48,4 @@ Value Object 输出位于 domain module 的 checked-in source。`MediaProcessing
 
 ## Boundaries
 
-`types.valueObjectManifest` 和 `types.enumManifest` 是 type input path，不是业务决策引擎。它们可以让 generator 输出稳定的 value object、enum、converter 和 metadata；但哪些状态代表发布准备、什么时候发布、外部结果如何解释，仍然由 `ContentBehavior.kt`、`PublishContentCmd` 和 Subscriber/Capability 的手写逻辑负责。
+`types.valueObjectManifests` 和 `types.enumManifests` 是 type input path，不是业务决策引擎。它们可以让 generator 输出稳定的 value object、enum、converter 和 metadata；但哪些状态代表发布准备、什么时候发布、外部结果如何解释，仍然由 `ContentBehavior.kt`、`PublishContentCmd` 和 Subscriber/Capability 的手写逻辑负责。

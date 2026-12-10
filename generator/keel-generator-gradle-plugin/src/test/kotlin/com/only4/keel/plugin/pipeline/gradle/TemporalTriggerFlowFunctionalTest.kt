@@ -20,8 +20,8 @@ class TemporalTriggerFlowFunctionalTest {
 
         val result = FunctionalFixtureSupport.runner(
             projectDir,
-            "cap4kAnalysisPlan",
-            "cap4kAnalysisGenerate",
+            "keelAnalysisPlan",
+            "keelAnalysisGenerate",
         ).build()
 
         val analysisDir = projectDir.resolve("build/cap4k-code-analysis")
@@ -71,8 +71,8 @@ class TemporalTriggerFlowFunctionalTest {
 
         val result = FunctionalFixtureSupport.runner(
             projectDir,
-            "cap4kAnalysisPlan",
-            "cap4kAnalysisGenerate",
+            "keelAnalysisPlan",
+            "keelAnalysisGenerate",
         ).build()
 
         val analysisDir = projectDir.resolve("build/cap4k-code-analysis")

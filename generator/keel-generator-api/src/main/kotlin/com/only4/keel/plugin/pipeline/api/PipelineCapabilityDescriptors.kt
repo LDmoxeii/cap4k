@@ -64,12 +64,12 @@ data class PipelinePublicTaskContract(
 )
 
 object PipelinePublicTasks {
-    const val PLAN = "cap4kPlan"
-    const val GENERATE = "cap4kGenerate"
-    const val GENERATE_SOURCES = "cap4kGenerateSources"
-    const val ANALYSIS_PLAN = "cap4kAnalysisPlan"
-    const val ANALYSIS_GENERATE = "cap4kAnalysisGenerate"
-    const val AGENT_SNAPSHOT = "cap4kAgentSnapshot"
+    const val PLAN = "keelPlan"
+    const val GENERATE = "keelGenerate"
+    const val GENERATE_SOURCES = "keelGenerateSources"
+    const val ANALYSIS_PLAN = "keelAnalysisPlan"
+    const val ANALYSIS_GENERATE = "keelAnalysisGenerate"
+    const val AGENT_SNAPSHOT = "keelAgentSnapshot"
 
     val contracts: List<PipelinePublicTaskContract> = listOf(
         PipelinePublicTaskContract(PLAN, PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY, readsLiveExternalInput = true),

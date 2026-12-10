@@ -20,30 +20,29 @@ build/cap4k-code-analysis
 
 `design-elements.json` 仍是 optional input。Compiler analysis 会输出 `nodes.json`、`rels.json`、`design-elements.json` 和 `aggregate-elements.json` 四个文件。
 
-## DSL Selection
+## Selection
 
-```kotlin
-cap4k {
-    sources {
-        irAnalysis {
-            inputDirs.from(
-                "demo-domain/build/cap4k-code-analysis",
-                "demo-application/build/cap4k-code-analysis",
-                "demo-adapter/build/cap4k-code-analysis"
-            )
-        }
-    }
-}
+```yaml
+sources:
+  ir-analysis:
+    options:
+      inputDirs:
+        - demo-domain/build/cap4k-code-analysis
+        - demo-application/build/cap4k-code-analysis
+        - demo-adapter/build/cap4k-code-analysis
+generators:
+  flow: {}
+  drawing-board: {}
 ```
 
-使用 `sources.irAnalysis.inputDirs`。Analysis 使用 source id `ir-analysis` 和 generator ids `flow`、`drawing-board`。
+使用 `sources.ir-analysis.inputDirs`。Analysis 使用 source id `ir-analysis` 和 generator ids `flow`、`drawing-board`。
 
 ## Plan Output
 
-`cap4kAnalysisPlan` 写出：
+`keelAnalysisPlan` 写出：
 
 ```text
-build/cap4k/analysis-plan.json
+build/keel/analysis-plan.json
 ```
 
 analysis plan 审查重点：
@@ -55,22 +54,21 @@ analysis plan 审查重点：
 
 ## Generated Evidence
 
-`cap4kAnalysisGenerate` 导出 analysis artifacts。参考项目已提交的 evidence 使用：
+`keelAnalysisGenerate` 导出 analysis artifacts。参考项目已提交的 evidence 使用：
 
 ```text
 analysis/flows
 analysis/drawing-board
 ```
 
-这些 roots 可通过 layout 配置：
+这些 roots 可通过 `artifactLayout` 配置：
 
-```kotlin
-cap4k {
-    layout {
-        flow { outputRoot.set("analysis/flows") }
-        drawingBoard { outputRoot.set("analysis/drawing-board") }
-    }
-}
+```yaml
+artifactLayout:
+  flow:
+    outputRoot: analysis/flows
+  drawingBoard:
+    outputRoot: analysis/drawing-board
 ```
 
 ## Flow Files
@@ -121,27 +119,27 @@ Drawing Board 与 metadata-dependent Flow Analysis 依赖专用的 BINARY-retain
 
 它们来自 `io.github.ldmoxeii:cap4k-analysis-metadata`，业务模块只在 `compileOnly` classpath 使用。默认 templates 会生成这些 annotations；自定义 templates 删除 annotation 时，项目明确 opt out 对应能力。
 
-当已显式请求的 analysis capability 发现必要 metadata 缺失时，`cap4kAnalysisPlan` 和 `cap4kAnalysisGenerate` 会在 planning/rendering 前失败。Diagnostic 会列出 metadata owner symbol、缺失 annotation、受影响的 `Drawing Board` / `Flow Analysis`，并提示恢复默认 template，或补回 annotation 与 compile-only dependency。cap4k 不会通过命名、路径或 sidecar skeleton index 猜测 authoring metadata，也不会把残缺结果伪装为完整 evidence。
+当已显式请求的 analysis capability 发现必要 metadata 缺失时，`keelAnalysisPlan` 和 `keelAnalysisGenerate` 会在 planning/rendering 前失败。Diagnostic 会列出 metadata owner symbol、缺失 annotation、受影响的 `Drawing Board` / `Flow Analysis`，并提示恢复默认 template，或补回 annotation 与 compile-only dependency。Keel 不会通过命名、路径或 sidecar skeleton index 猜测 authoring metadata，也不会把残缺结果伪装为完整 evidence。
 
 事件 metadata 的 `eventName` 必须与 runtime annotation 的未修改字面值一致。Analyzer 不会 trim runtime `eventName` 或用 runtime 值补齐缺失 metadata。Integration Event 的 inbound/outbound direction 只来自显式设计 metadata；runtime `@IntegrationEvent` 只携带 eventName，Analyzer 不从 runtime annotation 推断 direction。只有 metadata 与 runtime 都没有名称的 transient Domain Event 可以保持空名称。
 
 ## Source Generation 边界
 
-`cap4kAnalysisGenerate` 不是 source generation。flow 和 drawing-board output 默认是 observation evidence，用来观察已有代码结构。
+`keelAnalysisGenerate` 不是 source generation。flow 和 drawing-board output 默认是 observation evidence，用来观察已有代码结构。
 
-Drawing Board 的普通 tag 文件由当前 generator 输出为直接兼容 [Design JSON](design-json.md) 的普通 JSON array。需要恢复或传递当前 tactical contract 时，由人或 Agent 选择这些普通 tag 文件并显式注册到 `sources.designJson.files`；不需要额外 converter。
+Drawing Board 的普通 tag 文件由当前 generator 输出为直接兼容 [Design JSON](design-json.md) 的普通 JSON array。需要恢复或传递当前 tactical contract 时，由人或 Agent 选择这些普通 tag 文件并显式注册到 `sources.design-json.files`；不需要额外 converter。
 
-`drawing_board_aggregate_elements.json` 是这一规则的明确例外：它是 Aggregate element 结构证据，不是 Design JSON，不能注册到 `sources.designJson.files`。`repository` 也不是受支持的普通 Design JSON tag。
+`drawing_board_aggregate_elements.json` 是这一规则的明确例外：它是 Aggregate element 结构证据，不是 Design JSON，不能注册到 `sources.design-json.files`。`repository` 也不是受支持的普通 Design JSON tag。
 
-显式注册保留原有 artifact direction。跨上下文把 outbound Integration Event 改成 inbound 是新的设计决策，必须在输入中明确修改；cap4k 不会自动转换。
+显式注册保留原有 artifact direction。跨上下文把 outbound Integration Event 改成 inbound 是新的设计决策，必须在输入中明确修改；Keel 不会自动转换。
 
 任意 analysis output 都不能自动当作 ordinary source-generation input skeleton。只有 Drawing Board 的普通 tag 输出支持上述显式 Design JSON 输入路径；flow、nodes、rels、aggregate element 结构证据和其他 observation output 不支持。
 
 ## 边界检查
 
-- `cap4kAnalysisGenerate` 不是 source generation。
+- `keelAnalysisGenerate` 不是 source generation。
 - `flow` 和 `drawing-board` 是显式配置的 analysis/observation outputs；Pipeline `flow` 是唯一公开 Flow 产品入口，已退役的独立 flow-export plugin 不再存在。
 - 缺失必要 analysis metadata 时必须 fail fast；恢复默认 template/annotation 与 `compileOnly` dependency 后才能重新启用能力。
 - 缺少 `nodes.json`、`rels.json` 或 `aggregate-elements.json` 表示 analysis input 不完整；无 Aggregate element 时后者也必须为 `[]`。
-- `build/cap4k/analysis-plan.json` 是 `build/` 下的本地 generated evidence。
+- `build/keel/analysis-plan.json` 是 `build/` 下的本地 generated evidence。
 - 已提交的 `analysis/flows` 和 `analysis/drawing-board` 是 reference evidence，不是 runtime configuration。

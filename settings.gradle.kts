@@ -46,6 +46,10 @@ include(
     "model:keel-model-view",
 )
 include(
+    "generator:keel-generator-config",
+    "generator:keel-generator-cli",
+)
+include(
     "analyzer:keel-analyzer-metadata",
     "analyzer:keel-analyzer-core",
     "analyzer:keel-analyzer-compiler",

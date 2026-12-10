@@ -1,5 +1,5 @@
 plugins {
-    id("io.github.ldmoxeii.cap4k.pipeline")
+    id("io.github.ldmoxeii.keel.pipeline")
 }
 
 val analysisDir = layout.buildDirectory.dir("cap4k-code-analysis")
@@ -50,28 +50,5 @@ tasks.register("compileKotlin") {
             """.trimIndent()
         )
         outputDir.resolve("aggregate-elements.json").writeText("[]")
-    }
-}
-
-cap4k {
-    project {
-        basePackage.set("com.acme.demo")
-    }
-    sources {
-        irAnalysis {
-            inputDirs.from(analysisDir)
-        }
-    }
-    layout {
-        flow {
-            outputRoot.set("flows")
-        }
-    }
-    generators {
-        flow {
-        }
-    }
-    templates {
-        overrideDirs.from("template-overrides")
     }
 }

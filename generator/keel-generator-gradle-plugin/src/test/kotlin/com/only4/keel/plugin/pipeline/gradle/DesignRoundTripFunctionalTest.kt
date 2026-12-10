@@ -92,8 +92,8 @@ class DesignRoundTripFunctionalTest {
         configureDrawingBoard(projectA, analysisModules.map { it.analysisDir })
         val drawingBoardResult = roundTripRunner(
             projectA,
-            "cap4kAnalysisPlan",
-            "cap4kAnalysisGenerate",
+            "keelAnalysisPlan",
+            "keelAnalysisGenerate",
             "--stacktrace",
         ).build()
         assertBuildSucceeded(drawingBoardResult)
@@ -151,13 +151,13 @@ class DesignRoundTripFunctionalTest {
 
         val repeatGeneration = roundTripRunner(
             projectB,
-            "cap4kPlan",
-            "cap4kGenerate",
+            "keelPlan",
+            "keelGenerate",
             "--stacktrace",
         ).build()
         assertBuildSucceeded(repeatGeneration)
-        assertTaskSucceeded(repeatGeneration, ":cap4kPlan")
-        assertTaskSucceeded(repeatGeneration, ":cap4kGenerate")
+        assertTaskSucceeded(repeatGeneration, ":keelPlan")
+        assertTaskSucceeded(repeatGeneration, ":keelGenerate")
         assertEquals(secondRepositoryCarrier, repositoryCarrier(projectB))
 
         val firstRuntimeAnnotations = runtimeAnnotationProjection(firstGenerationSkeleton)
@@ -249,13 +249,13 @@ class DesignRoundTripFunctionalTest {
     private fun generateAndCompile(projectDir: Path) {
         val generateResult = roundTripRunner(
             projectDir,
-            "cap4kPlan",
-            "cap4kGenerate",
+            "keelPlan",
+            "keelGenerate",
             "--stacktrace",
         ).build()
         assertBuildSucceeded(generateResult)
-        assertTaskSucceeded(generateResult, ":cap4kPlan")
-        assertTaskSucceeded(generateResult, ":cap4kGenerate")
+        assertTaskSucceeded(generateResult, ":keelPlan")
+        assertTaskSucceeded(generateResult, ":keelGenerate")
 
         val compileResult = roundTripRunner(
             projectDir,
@@ -347,7 +347,7 @@ class DesignRoundTripFunctionalTest {
 
     private fun kotlinSources(moduleDir: Path): List<Path> = listOf(
         moduleDir.resolve("src/main/kotlin"),
-        moduleDir.resolve("build/generated/cap4k/main/kotlin"),
+        moduleDir.resolve("build/generated/keel/main/kotlin"),
     ).flatMap { sourceRoot ->
         if (!Files.isDirectory(sourceRoot)) {
             emptyList()
@@ -400,7 +400,7 @@ class DesignRoundTripFunctionalTest {
     }
 
     private fun repositoryCarrier(projectDir: Path): RepositoryCarrierProjection {
-        val plan = jsonMapper.readTree(projectDir.resolve("build/cap4k/plan.json").readText()).requireObjectNode()
+        val plan = jsonMapper.readTree(projectDir.resolve("build/keel/plan.json").readText()).requireObjectNode()
         val item = plan.requireArrayNode("items")
             .map { element -> element.requireObjectNode() }
             .single { candidate ->
@@ -460,33 +460,29 @@ class DesignRoundTripFunctionalTest {
     }
 
     private fun configureDrawingBoard(projectDir: Path, analysisDirs: List<Path>) {
-        val inputDirs = analysisDirs.joinToString(",\n") { path ->
-            "                \"${path.toGradlePath()}\""
+        val inputDirs = analysisDirs.joinToString("\n") { path ->
+            "        - \"${path.toGradlePath()}\""
         }
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace("\r\n", "\n") +
-                """
-
-                cap4k {
-                    sources {
-                        irAnalysis {
-                            inputDirs.from(
-$inputDirs
-                            )
-                        }
-                    }
-                    layout {
-                        drawingBoard {
-                            outputRoot.set("analysis-design")
-                        }
-                    }
-                    generators {
-                        drawingBoard {
-                        }
-                    }
-                }
-                """.trimIndent() + "\n",
+        val keelFile = projectDir.resolve("keel.yaml")
+        val original = keelFile.readText().replace("\r\n", "\n")
+        require(original.contains("sources:\n")) {
+            "Round-trip fixture no longer contains the expected sources section in keel.yaml"
+        }
+        require(original.contains("generators:\n  aggregate: {}")) {
+            "Round-trip fixture no longer contains the expected aggregate generator in keel.yaml"
+        }
+        val configured = original
+            .replaceFirst(
+                "sources:\n",
+                "sources:\n  ir-analysis:\n    options:\n      inputDirs:\n$inputDirs\n",
+            )
+            .replaceFirst(
+                "generators:\n  aggregate: {}",
+                "generators:\n  aggregate: {}\n  drawing-board: {}",
+            )
+        keelFile.writeText(
+            configured.trimEnd() +
+                "\nartifactLayout:\n  drawingBoard:\n    outputRoot: \"analysis-design\"\n",
         )
     }
 
@@ -502,26 +498,19 @@ $inputDirs
             }
         }
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val originalRegistration = """files.from("design/design.json")"""
-        val registeredPaths = recoveredFiles.joinToString(",\n") { path ->
-            "                \"design/recovered/${path.name}\""
+        val keelFile = projectDir.resolve("keel.yaml")
+        val originalRegistration = "      - design/design.json"
+        val registeredPaths = recoveredFiles.joinToString("\n") { path ->
+            "      - \"design/recovered/${path.name}\""
         }
-        val originalBuild = buildFile.readText().replace("\r\n", "\n")
-        require(originalBuild.contains(originalRegistration)) {
-            "Round-trip fixture no longer contains the expected original Design JSON registration"
+        val originalKeel = keelFile.readText().replace("\r\n", "\n")
+        require(originalKeel.contains(originalRegistration)) {
+            "Round-trip fixture no longer contains the expected original Design JSON registration in keel.yaml"
         }
-        buildFile.writeText(
-            originalBuild.replace(
-                originalRegistration,
-                """files.from(
-$registeredPaths
-            )""",
-            ),
-        )
+        keelFile.writeText(originalKeel.replaceFirst(originalRegistration, registeredPaths))
         Files.delete(projectDir.resolve("design/design.json"))
         assertFalse(Files.exists(projectDir.resolve("design/design.json")))
-        assertFalse(buildFile.readText().contains(originalRegistration))
+        assertFalse(keelFile.readText().contains(originalRegistration))
         return recoveredFiles
     }
 
@@ -654,7 +643,7 @@ $registeredPaths
     )
 
     private fun frameworkOwnedSkeleton(projectDir: Path): Map<String, String> {
-        val plan = jsonMapper.readTree(projectDir.resolve("build/cap4k/plan.json").readText()).requireObjectNode()
+        val plan = jsonMapper.readTree(projectDir.resolve("build/keel/plan.json").readText()).requireObjectNode()
         val skeleton = TreeMap<String, String>()
         plan.requireArrayNode("items")
             .map { it.requireObjectNode() }

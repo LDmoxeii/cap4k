@@ -1,0 +1,7 @@
+project:
+  basePackage: com.example.demo
+  layout: multi-module
+modules:
+  domain: domain
+  application: application
+  adapter: adapter

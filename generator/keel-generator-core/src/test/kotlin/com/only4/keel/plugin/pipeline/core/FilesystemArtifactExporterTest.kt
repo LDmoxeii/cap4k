@@ -13,18 +13,18 @@ class FilesystemArtifactExporterTest {
     @Test
     fun `generated source keeps existing file when conflict policy is skip`() {
         val root = Files.createTempDirectory("cap4k-export-generated-source")
-        val target = root.resolve("demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/Category.kt")
+        val target = root.resolve("demo-domain/build/generated/keel/main/kotlin/com/acme/demo/Category.kt")
         Files.createDirectories(target.parent)
         Files.writeString(target, "old")
 
         val written = FilesystemArtifactExporter(root).export(
             listOf(
                 RenderedArtifact(
-                    outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/Category.kt",
+                    outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/Category.kt",
                     content = "new",
                     conflictPolicy = ConflictPolicy.SKIP,
                     outputKind = ArtifactOutputKind.GENERATED_SOURCE,
-                    resolvedOutputRoot = "demo-domain/build/generated/cap4k/main/kotlin",
+                    resolvedOutputRoot = "demo-domain/build/generated/keel/main/kotlin",
                 )
             )
         )
@@ -67,11 +67,11 @@ class FilesystemArtifactExporterTest {
         val written = exporter.export(
             listOf(
                 RenderedArtifact(
-                    outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/Category.kt",
+                    outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/Category.kt",
                     content = "class Category",
                     conflictPolicy = ConflictPolicy.OVERWRITE,
                     outputKind = ArtifactOutputKind.GENERATED_SOURCE,
-                    resolvedOutputRoot = "demo-domain/build/generated/cap4k/main/kotlin",
+                    resolvedOutputRoot = "demo-domain/build/generated/keel/main/kotlin",
                 ),
                 RenderedArtifact(
                     outputPath = "demo-domain/src/main/kotlin/com/acme/demo/CategoryBehavior.kt",
@@ -84,7 +84,7 @@ class FilesystemArtifactExporterTest {
         )
 
         assertEquals(1, written.size)
-        assertEquals("class Category", Files.readString(root.resolve("demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/Category.kt")))
+        assertEquals("class Category", Files.readString(root.resolve("demo-domain/build/generated/keel/main/kotlin/com/acme/demo/Category.kt")))
         assertFalse(Files.exists(root.resolve("demo-domain/src/main/kotlin/com/acme/demo/CategoryBehavior.kt")))
     }
 }

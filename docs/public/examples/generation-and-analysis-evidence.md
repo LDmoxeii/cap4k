@@ -2,7 +2,7 @@
 
 `cap4k-reference-content-studio` 提供一组可追踪 evidence surfaces，用来检查设计输入、schema、generated plan、analysis plan、flow output、drawing-board output 和测试之间是否一致。本页说明这些文件分别回答什么问题。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
 
-`build/cap4k/plan.json` 与 `build/cap4k/analysis-plan.json` 是运行 README generation / analysis 命令后的本地 generated evidence。
+`build/keel/plan.json` 与 `build/keel/analysis-plan.json` 是运行 README generation / analysis 命令后的本地 generated evidence。
 
 ## Design Input
 
@@ -12,8 +12,8 @@ subscriber 和 job 会作为 downstream application surfaces 出现在 source �
 
 `design/value-objects.json` 和 `design/enums.json` 是相邻 type input manifest：
 
-- `design/value-objects.json` 通过 `types.valueObjectManifest` 管理 `MediaProcessingResultSnapshot`。
-- `design/enums.json` 通过 `types.enumManifest` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
+- `design/value-objects.json` 通过 `types.valueObjectManifests` 管理 `MediaProcessingResultSnapshot`。
+- `design/enums.json` 通过 `types.enumManifests` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
 
 这些输入定义生成骨架的事实来源，不替代手写业务行为。
 
@@ -28,7 +28,7 @@ schema 与 design inputs 一起决定 generated skeleton 如何连接 persistenc
 
 ## Generated Plan
 
-`build/cap4k/plan.json` 是运行 `cap4kPlan` 后产生的本地 generation ownership 审查文件。它列出每个 plan item 的 `generatorId`、`moduleRole`、`templateId`、`outputPath`、`conflictPolicy`、`outputKind` 和 context。
+`build/keel/plan.json` 是运行 `keelPlan` 后产生的本地 generation ownership 审查文件。它列出每个 plan item 的 `generatorId`、`moduleRole`、`templateId`、`outputPath`、`conflictPolicy`、`outputKind` 和 context。
 
 阅读 `plan.json` 时，可以检查：
 
@@ -40,19 +40,19 @@ schema 与 design inputs 一起决定 generated skeleton 如何连接 persistenc
 README 中列出的 generation 入口是：
 
 ```bash
-./gradlew cap4kPlan cap4kGenerate
+./gradlew keelPlan keelGenerate
 ```
 
-运行 README 中的 generation 命令后，可以在本地查看 `build/cap4k/plan.json`。
+运行 README 中的 generation 命令后，可以在本地查看 `build/keel/plan.json`。
 
 不要把本地 generated plan 当作已提交的 source truth；提交面仍然是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
 
 ## Analysis Plan
 
-`build/cap4k/analysis-plan.json` 是运行 `cap4kAnalysisPlan` 后产生的本地 analysis generation 计划文件。它描述 drawing-board 和 flow analysis 产物如何从已存在代码结构中生成。README 中列出的 analysis 入口是：
+`build/keel/analysis-plan.json` 是运行 `keelAnalysisPlan` 后产生的本地 analysis generation 计划文件。它描述 drawing-board 和 flow analysis 产物如何从已存在代码结构中生成。README 中列出的 analysis 入口是：
 
 ```bash
-./gradlew cap4kAnalysisPlan cap4kAnalysisGenerate
+./gradlew keelAnalysisPlan keelAnalysisGenerate
 ```
 
 阅读 `analysis-plan.json` 时，重点看它是否把 command、query、capability、domain event、integration event 和 flow output 放进可审查的 project evidence surface，而不是把它当成业务规则来源。
@@ -98,10 +98,10 @@ README 中列出的 generation 入口是：
 
 1. 先读 `design/design.json`、`design/value-objects.json`、`design/enums.json`，确认输入事实。
 2. 再读 schema，确认 persistence surface 和类型标记。
-3. 运行 README generation 命令后，再读本地 `build/cap4k/plan.json`，确认 generator output ownership。
+3. 运行 README generation 命令后，再读本地 `build/keel/plan.json`，确认 generator output ownership。
 4. 再读真实 Kotlin 文件，确认 generated skeleton 与 handwritten logic 的边界。
 5. 再读 tests，确认行为、runtime path 和合同。
 6. 最后读已提交的 `analysis/flows` 和 `analysis/drawing-board`。
-7. 运行 README analysis 命令后，再读取本地 `build/cap4k/analysis-plan.json`，从结构证据回看 controller、subscriber、job、Capability 和 application flow。
+7. 运行 README analysis 命令后，再读取本地 `build/keel/analysis-plan.json`，从结构证据回看 controller、subscriber、job、Capability 和 application flow。
 
 这组 evidence surfaces 共同服务于一个目标：让 public docs 中的概念、架构规则和 examples 页面都能回到同一个 sibling repo 中检查，而不是依赖不可追踪的叙述。

@@ -754,7 +754,7 @@ class DefaultPipelineRunnerTest {
             generatorId = "aggregate",
             moduleRole = "domain",
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/order/Order.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/order/Order.kt",
             conflictPolicy = ConflictPolicy.SKIP,
             outputKind = ArtifactOutputKind.GENERATED_SOURCE,
         )

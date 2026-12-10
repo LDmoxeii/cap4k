@@ -1,15 +1,11 @@
 # Enum Manifest
 
-Business Enum 输入通过 `types.enumManifest` 配置。
+Business Enum 输入通过 `types.enumManifests` 配置。
 
-```kotlin
-cap4k {
-    types {
-        enumManifest {
-            files.from("design/enums.json")
-        }
-    }
-}
+```yaml
+types:
+  enumManifests:
+    - design/enums.json
 ```
 
 参考项目示例文件是 `design/enums.json`。manifest root 必须是 JSON array；array 中每一项声明一个 enum type。
@@ -109,13 +105,13 @@ item 不能提供未在 `fields` 中声明的自定义属性。缺失、未知�
 
 ## 首次物化与后续演进
 
-manifest-authored shared 和 aggregate-owned Business Enum 都由 `cap4kPlan` / `cap4kGenerate` 作为 ordinary authoring source 处理：
+manifest-authored shared 和 aggregate-owned Business Enum 都由 `keelPlan` / `keelGenerate` 作为 ordinary authoring source 处理：
 
 - Kotlin 文件首次物化到 domain module 的 `src/main/kotlin`。
 - plan item 使用 `CHECKED_IN_SOURCE` 和 `SKIP`。
 - 文件进入版本控制后，项目作者可以在 enum class 中增加领域方法和其他手写逻辑。
 - 后续 manifest 变化不会覆盖既有文件；需要重物化时，应显式删除目标文件、重新生成并审查版本控制 diff。
-- Business Enum artifact 不属于 build-owned generated source；`cap4kGenerateSources` 可以读取 enum manifest 作为其他 generated artifacts 的 canonical type input，但不会物化或覆盖 enum class。
+- Business Enum artifact 不属于 build-owned generated source；`keelGenerateSources` 可以读取 enum manifest 作为其他 generated artifacts 的 canonical type input，但不会物化或覆盖 enum class。
 
 生成类型继续提供 `value: Int`、`description: String`、`valueOfOrNull(Int?)` 和 nested JPA `Converter` API；自定义 properties 排在 `value` 与 `description` 之后，并按 `fields` 顺序生成。
 
@@ -123,7 +119,7 @@ manifest-authored shared 和 aggregate-owned Business Enum 都由 `cap4kPlan` / 
 
 | Rule | 说明 |
 | --- | --- |
-| Configure location | 使用 `types.enumManifest`。 |
+| Configure location | 使用 `types.enumManifests`。 |
 | Type registry | enum manifest entries 不需要 matching `types.registryFile` entries。 |
 | Schema binding | DB `@Type=<EnumName>` 可以把 schema fields 绑定到 enum manifest types。 |
 | Business boundary | enum 让有限选项保持类型化；complex policy 仍属于 domain/application logic。 |

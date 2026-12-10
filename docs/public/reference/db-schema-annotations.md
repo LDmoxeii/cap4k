@@ -2,7 +2,7 @@
 
 DB/schema comments are generator input facts for persistence and aggregate structure. The generator reads these annotations from DDL or database metadata.
 
-DB table comments describe table ownership and exclusion. Value Object inputs use `types.valueObjectManifest`; enum inputs use `types.enumManifest`.
+DB table comments describe table ownership and exclusion. Value Object inputs use `types.valueObjectManifests`; enum inputs use `types.enumManifests`.
 
 The DB comment contract is a strict, exact-name allow-list. Unsupported annotation names fail parsing; aliases are not normalized.
 

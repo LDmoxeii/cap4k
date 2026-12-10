@@ -1,15 +1,11 @@
 # Value Object Manifest
 
-Value Object 输入通过 `types.valueObjectManifest` 配置。
+Value Object 输入通过 `types.valueObjectManifests` 配置。
 
-```kotlin
-cap4k {
-    types {
-        valueObjectManifest {
-            files.from("design/value-objects.json")
-        }
-    }
-}
+```yaml
+types:
+  valueObjectManifests:
+    - design/value-objects.json
 ```
 
 参考项目示例文件是 `design/value-objects.json`。
@@ -99,7 +95,7 @@ JSON projection 只把整个 Value Object 映射为一个数据库 attribute。�
 
 ## 常见检查
 
-- 配置 value-object manifest 时，`types.valueObjectManifest.files` 不能为空。
+- 配置 value-object manifest 时，`types.valueObjectManifests.files` 不能为空。
 - 同一个 shared Value Object name 不能重复。
 - 同一个 aggregate owner 下的 Value Object name 不能重复。
 - `aggregates` 最多声明一个 owner。

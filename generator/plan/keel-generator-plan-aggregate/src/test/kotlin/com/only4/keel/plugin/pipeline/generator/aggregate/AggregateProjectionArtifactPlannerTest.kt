@@ -84,12 +84,12 @@ class AggregateProjectionArtifactPlannerTest {
         assertEquals("adapter", item.moduleRole)
         assertEquals("aggregate_projection/entity.kt.peb", item.templateId)
         assertEquals(
-            "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/application/projections/catalog/category/CategoryProjection.kt",
+            "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/application/projections/catalog/category/CategoryProjection.kt",
             item.outputPath,
         )
         assertEquals(ConflictPolicy.OVERWRITE, item.conflictPolicy)
         assertEquals(ArtifactOutputKind.GENERATED_SOURCE, item.outputKind)
-        assertEquals("demo-adapter/build/generated/cap4k/main/kotlin", item.resolvedOutputRoot)
+        assertEquals("demo-adapter/build/generated/keel/main/kotlin", item.resolvedOutputRoot)
         assertEquals("com.acme.demo.adapter.application.projections.catalog.category", item.context["packageName"])
         assertEquals("CategoryProjection", item.context["typeName"])
         assertEquals("Category", item.context["sourceTypeName"])

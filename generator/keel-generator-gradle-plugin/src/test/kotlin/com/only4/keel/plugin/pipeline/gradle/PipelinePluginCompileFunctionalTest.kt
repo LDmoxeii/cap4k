@@ -38,7 +38,7 @@ class PipelinePluginCompileFunctionalTest {
             .runner(projectDir, ":demo-domain:compileKotlin")
             .build()
 
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertEquals(TaskOutcome.NO_SOURCE, compileResult.task(":demo-domain:compileKotlin")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
@@ -196,7 +196,7 @@ class PipelinePluginCompileFunctionalTest {
         FunctionalFixtureSupport.copyCompileFixture(projectDir, "design-nested-recursion-compile-sample")
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val compileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-contract:compileKotlin")
@@ -313,7 +313,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(beforeGenerateApplicationCompileResult.output.contains("OrderCreatedDomainEventSubscriber"))
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val domainCompileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-domain:compileKotlin")
@@ -357,7 +357,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(beforeGenerateApplicationCompileResult.output.contains("MediaProcessingCallbackIntegrationEvent"))
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val applicationCompileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-application:compileKotlin")
@@ -401,7 +401,7 @@ class PipelinePluginCompileFunctionalTest {
 
         val result = FunctionalFixtureSupport.runner(
             projectDir,
-            "cap4kGenerate",
+            "keelGenerate",
             ":demo-adapter:test",
             "--tests",
             "com.acme.demo.adapter.mvc.GeneratedStrongIdSpringMvcBindingTest",
@@ -434,7 +434,7 @@ class PipelinePluginCompileFunctionalTest {
         assertFalse(beforeGenerateCompileResult.output.contains("AggVideoPost"))
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val generatedEntity = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
@@ -653,7 +653,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(generatedContentEntity.contains("import com.acme.demo.domain.aggregates.media_processing_task.MediaProcessingTaskId"))
         assertTrue(generatedContentEntity.contains("var authorId: AuthorId = authorId"))
         assertTrue(generatedContentEntity.contains("var mediaProcessingTaskId: MediaProcessingTaskId? = mediaProcessingTaskId"))
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -667,7 +667,7 @@ class PipelinePluginCompileFunctionalTest {
         )
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val aggregatePackagePath =
             "demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post"
@@ -721,7 +721,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(factory.contains("aggregate.file = createVideoPostFile(childCreation)"))
         assertTrue(factory.contains("entity.variants.add(createVideoPostFileVariant(childCreation))"))
         assertTrue(factory.contains("private fun createVideoPostFile("))
-        assertEquals(TaskOutcome.SUCCESS, generateResult.task(":cap4kGenerate")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, generateResult.task(":keelGenerate")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, compileResult.task(":demo-domain:compileKotlin")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
@@ -770,7 +770,7 @@ class PipelinePluginCompileFunctionalTest {
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/_share/meta/video_post/SVideoPostFile.kt")
         ).readText()
 
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
         assertTrue(rootSchema.contains("fun predicate(distinct: Boolean, builder: PredicateBuilder<SVideoPost>): JpaPredicate<VideoPost>"))
         assertTrue(rootSchema.contains("val items: RelationCollectionField<VideoPostItem>"))
@@ -795,10 +795,10 @@ class PipelinePluginCompileFunctionalTest {
                 "\nlayout.buildDirectory.set(layout.projectDirectory.dir(\"out/build\"))\n"
         )
         val planResult = FunctionalFixtureSupport
-            .runner(planProjectDir, "cap4kPlan")
+            .runner(planProjectDir, "keelPlan")
             .build()
         val planJson = jsonMapper.readTree(
-            planProjectDir.resolve("build/cap4k/plan.json").readText(),
+            planProjectDir.resolve("build/keel/plan.json").readText(),
         ).requireObjectNode()
         val generatedEntityItem = planJson.requireArrayNode("items")
             .map { it.requireObjectNode() }
@@ -810,11 +810,11 @@ class PipelinePluginCompileFunctionalTest {
         assertEquals("aggregate", generatedEntityItem.get("generatorId").asText())
         assertEquals("GENERATED_SOURCE", generatedEntityItem.get("outputKind").asText())
         assertEquals(
-            "demo-domain/out/build/generated/cap4k/main/kotlin",
+            "demo-domain/out/build/generated/keel/main/kotlin",
             generatedEntityItem.get("resolvedOutputRoot").asText(),
         )
         assertEquals(
-            "demo-domain/out/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
+            "demo-domain/out/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
             generatedEntityItem.get("outputPath").asText(),
         )
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-custom-build-dir-compile")
@@ -852,23 +852,23 @@ class PipelinePluginCompileFunctionalTest {
 
         assertGeneratedFilesExist(
             projectDir,
-            "demo-domain/out/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
-            "demo-domain/out/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPostItem.kt",
-            "demo-domain/out/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPostFile.kt",
+            "demo-domain/out/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
+            "demo-domain/out/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPostItem.kt",
+            "demo-domain/out/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPostFile.kt",
         )
         assertFalse(
             projectDir.resolve(
                 generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
             ).toFile().exists()
         )
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
 
         val secondCompileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-domain:compileKotlin")
             .build()
 
-        assertEquals(TaskOutcome.UP_TO_DATE, secondCompileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.UP_TO_DATE, secondCompileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(secondCompileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -884,13 +884,7 @@ class PipelinePluginCompileFunctionalTest {
             comment on table video_post_item is '@Parent=video_post;';
             """.trimIndent()
         )
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace(
-                """includeTables.set(listOf("video_post", "video_post_item", "user_profile", "content", "media_processing_task"))""",
-                """includeTables.set(listOf("video_post", "video_post_item"))""",
-            )
-        )
+        projectDir.replaceKeelIncludeTables("video_post", "video_post_item")
 
         val compileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-domain:compileKotlin")
@@ -923,7 +917,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(generatedEntity.contains("@Version"))
         assertTrue(generatedEntity.contains("createdBy"))
         assertTrue(generatedEntity.contains("updatedBy"))
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -934,8 +928,6 @@ class PipelinePluginCompileFunctionalTest {
         val applicationBuildFile = projectDir.resolve("demo-application/build.gradle.kts").readText().trim()
         val adapterBuildFile = projectDir.resolve("demo-adapter/build.gradle.kts").readText().trim()
         val domainBuildFile = projectDir.resolve("demo-domain/build.gradle.kts").readText()
-        val fixtureBuildFile = projectDir.resolve("build.gradle.kts")
-
         assertTrue(applicationBuildFile == "// Functional fixture module.")
         assertTrue(adapterBuildFile == "// Functional fixture module.")
         assertTrue(domainBuildFile.contains("org.hibernate.orm:hibernate-core"))
@@ -975,11 +967,11 @@ class PipelinePluginCompileFunctionalTest {
         )
 
         val planResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kPlan")
+            .runner(projectDir, "keelPlan")
             .build()
-        fixtureBuildFile.writeText(fixtureBuildFile.readText().replace("h2/demo", "h2/generate"))
+        projectDir.updateKeelYaml { it.replaceExactlyOnce("h2/demo", "h2/generate") }
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
 
         val entityPaths = listOf(
@@ -1131,7 +1123,7 @@ class PipelinePluginCompileFunctionalTest {
         }
         assertFalse(allGeneratedEvidence.contains("ApplicationSideId"))
 
-        fixtureBuildFile.writeText(fixtureBuildFile.readText().replace("h2/generate", "h2/compile"))
+        projectDir.updateKeelYaml { it.replaceExactlyOnce("h2/generate", "h2/compile") }
         val compileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-domain:compileKotlin")
             .build()
@@ -1169,20 +1161,16 @@ class PipelinePluginCompileFunctionalTest {
             """.trimIndent()
         )
 
-        val rootBuildFile = projectDir.resolve("build.gradle.kts")
-        rootBuildFile.writeText(
-            rootBuildFile.readText()
-                .replace(";MODE=MySQL", "")
+        projectDir.updateKeelYaml {
+            it.replace(";MODE=MySQL", "")
+                .replace(";DB_CLOSE_DELAY=0", "")
                 .replace(";DB_CLOSE_DELAY=-1", "")
                 .replace(";DATABASE_TO_UPPER=false", "")
-                .replace(
-                    Regex("""(?s)includeTables\.set\(\s*listOf\(.*?\)\s*\)"""),
-                    """includeTables.set(listOf("MixedCaseOwner", "MixedCaseRecord"))""",
-                )
-        )
+        }
+        projectDir.replaceKeelIncludeTables("MixedCaseOwner", "MixedCaseRecord")
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
         val generatedEntityPath = projectDir.resolve(
             generatedSource(
@@ -1402,7 +1390,7 @@ class PipelinePluginCompileFunctionalTest {
                 "--tests",
                 "com.acme.demo.domain.aggregates.mixedcaserecord.MixedCaseRecordGeneratedRuntimeTest",
                 "-x",
-                "cap4kGenerateSources",
+                "keelGenerateSources",
             )
             .build()
         val generatedEntity = generatedEntityPath.readText()
@@ -1442,33 +1430,18 @@ class PipelinePluginCompileFunctionalTest {
                 );
                 """.trimIndent()
         )
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val patchedBuildFile = buildFile.readText().replace("\r\n", "\n")
-            .replace(
-                """
-                |                    "uuid_native_record",
-                |                )
-                """.trimMargin(),
-                """
-                |                    "uuid_native_record",
-                |                    "audit_log",
-                |                )
-                """.trimMargin(),
+        projectDir.appendKeelIncludeTable("audit_log")
+        projectDir.updateKeelYaml {
+            it.replaceExactlyOnce(
+                "generators:\n",
+                "managedFields:\n" +
+                    "  identifierDefaultPolicy: identifier.database-identity\n" +
+                    "generators:\n",
             )
-            .replace(
-                """
-                |    generators {
-                """.trimMargin(),
-                """
-                |    managedFields {
-                |        identifierDefaultPolicy.set("identifier.database-identity")
-                |    }
-                |    generators {
-                """.trimMargin(),
-            )
-        buildFile.writeText(patchedBuildFile)
-        assertTrue(patchedBuildFile.contains("""identifierDefaultPolicy.set("identifier.database-identity")"""))
-        assertTrue(patchedBuildFile.contains("\"audit_log\""))
+        }
+        val patchedKeelYaml = projectDir.resolve("keel.yaml").readText()
+        assertTrue(patchedKeelYaml.contains("identifierDefaultPolicy: identifier.database-identity"))
+        assertTrue(patchedKeelYaml.contains("- audit_log"))
         projectDir.resolve(
             "demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/" +
                 "AggregateProviderPersistenceCompileSmoke.kt"
@@ -1505,7 +1478,7 @@ class PipelinePluginCompileFunctionalTest {
         assertFalse(generatedVideoPost.contains("@GeneratedValue(strategy = GenerationType.IDENTITY)"))
         assertTrue(generatedAuditLog.contains("@GeneratedValue(strategy = GenerationType.IDENTITY)"))
         assertFalse(generatedAuditLog.contains("GenericGenerator"))
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -1550,7 +1523,7 @@ class PipelinePluginCompileFunctionalTest {
         assertFalse(generatedVideoPost.contains("@GenericGenerator"))
         assertFalse(generatedVideoPost.contains("@SQLDelete"))
         assertFalse(generatedVideoPost.contains("@Where"))
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -1559,11 +1532,11 @@ class PipelinePluginCompileFunctionalTest {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-enum-domain-compile")
         FunctionalFixtureSupport.copyCompileFixture(projectDir, "aggregate-enum-compile-sample")
 
-        val authoringResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerate").build()
+        val authoringResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerate").build()
         val compileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-domain:compileKotlin")
             .build()
-        assertEquals(TaskOutcome.SUCCESS, authoringResult.task(":cap4kGenerate")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, authoringResult.task(":keelGenerate")?.outcome)
         val generatedEntity = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
         ).readText()
@@ -1599,7 +1572,7 @@ class PipelinePluginCompileFunctionalTest {
         assertFalse(generatedEntity.contains("@GeneratedValue"))
         assertFalse(generatedEntity.contains("@Version"))
         assertFalse(generatedEntity.contains("@DynamicInsert"))
-        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, compileResult.task(":keelGenerateSources")?.outcome)
         assertTrue(compileResult.output.contains("BUILD SUCCESSFUL"))
     }
 
@@ -1608,10 +1581,10 @@ class PipelinePluginCompileFunctionalTest {
         val projectDir = Files.createTempDirectory("pipeline-functional-enum-manifest-domain-compile")
         FunctionalFixtureSupport.copyCompileFixture(projectDir, "enum-manifest-compile-sample")
 
-        val generateResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerate").build()
+        val generateResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerate").build()
         val enumPath = projectDir.resolve("demo-domain/src/main/kotlin/com/acme/demo/domain/shared/enums/Status.kt")
         val generatedEnum = enumPath.readText()
-        assertEquals(TaskOutcome.SUCCESS, generateResult.task(":cap4kGenerate")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, generateResult.task(":keelGenerate")?.outcome)
         assertTrue(generatedEnum.contains("enum class Status"))
         assertTrue(generatedEnum.contains("class Converter : AttributeConverter<Status, Int>"))
 
@@ -1620,7 +1593,7 @@ class PipelinePluginCompileFunctionalTest {
             "fun isTerminal(): Boolean = terminal\n\n    companion object {",
         )
         enumPath.writeText(authoredEnum)
-        val generateSourcesResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerateSources").build()
+        val generateSourcesResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerateSources").build()
         val generatedEntityPath = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
         )
@@ -1628,7 +1601,7 @@ class PipelinePluginCompileFunctionalTest {
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/shared/enums/Status.kt")
         )
         val generatedEntity = generatedEntityPath.readText()
-        assertEquals(TaskOutcome.SUCCESS, generateSourcesResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, generateSourcesResult.task(":keelGenerateSources")?.outcome)
         assertEquals(authoredEnum, enumPath.readText())
         assertTrue(generatedEntityPath.toFile().exists())
         assertTrue(generatedEntity.contains("import com.acme.demo.domain.shared.enums.Status"))
@@ -1693,7 +1666,7 @@ class PipelinePluginCompileFunctionalTest {
         assertTrue(beforeGenerateAdapterCompileResult.output.contains("FindOrderQryHandler"))
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
         val contractCompileResult = FunctionalFixtureSupport
             .runner(projectDir, ":demo-contract:compileKotlin")
@@ -1840,7 +1813,7 @@ class PipelinePluginCompileFunctionalTest {
     }
 
     private fun generatedSource(relativePath: String): String =
-        relativePath.replace("/src/main/kotlin/", "/build/generated/cap4k/main/kotlin/")
+        relativePath.replace("/src/main/kotlin/", "/build/generated/keel/main/kotlin/")
 
     private fun assertContainsNormalized(content: String, expectedSnippet: String) {
         val normalizedContent = content.normalizedSnippetText()
@@ -1861,6 +1834,56 @@ class PipelinePluginCompileFunctionalTest {
             "demo-application/src/main/kotlin/com/acme/demo/application/smoke/CompileSmoke.kt"
         )
         Files.deleteIfExists(applicationCompileSmokePath)
+    }
+
+    private fun Path.updateKeelYaml(transform: (String) -> String) {
+        val file = resolve("keel.yaml")
+        require(Files.isRegularFile(file)) { "Expected keel.yaml at $file" }
+        val original = file.readText().replace("\r\n", "\n")
+        file.writeText(transform(original))
+    }
+
+    private fun String.replaceExactlyOnce(oldValue: String, newValue: String): String {
+        val first = indexOf(oldValue)
+        require(first >= 0) { "Expected YAML snippet to exist: $oldValue" }
+        require(indexOf(oldValue, first + oldValue.length) < 0) {
+            "Expected YAML snippet to occur exactly once: $oldValue"
+        }
+        return replaceRange(first, first + oldValue.length, newValue)
+    }
+
+    private fun Path.replaceKeelIncludeTables(vararg tables: String) {
+        updateKeelYaml { yaml ->
+            val pattern = Regex(
+                """(?m)^([ \t]*)includeTables:[ \t]*(?:\[[^\n]*\])?\n(?:[ \t]*-[^\n]*\n)*""",
+            )
+            val match = pattern.find(yaml)
+                ?: error("Expected includeTables in $this/keel.yaml")
+            val indent = match.groupValues[1]
+            val replacement = buildString {
+                append(indent).append("includeTables:\n")
+                tables.forEach { table -> append(indent).append("- ").append(table).append('\n') }
+            }
+            yaml.replaceRange(match.range, replacement)
+        }
+    }
+
+    private fun Path.appendKeelIncludeTable(table: String) {
+        updateKeelYaml { yaml ->
+            val pattern = Regex(
+                """(?m)^([ \t]*)includeTables:[ \t]*(?:\[[^\n]*\])?\n(?:[ \t]*-[^\n]*\n)*""",
+            )
+            val match = pattern.find(yaml)
+                ?: error("Expected includeTables in $this/keel.yaml")
+            val indent = match.groupValues[1]
+            val existing = match.value
+            val insertion = if (existing.substringAfter("includeTables:").isBlank()) {
+                "$indent- $table\n"
+            } else {
+                "$indent- $table\n"
+            }
+            yaml.replaceRange(match.range.last + 1, match.range.last + 1, insertion)
+        }
     }
 
 }

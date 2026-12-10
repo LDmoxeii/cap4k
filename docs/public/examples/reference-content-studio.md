@@ -30,15 +30,15 @@
 参考项目的主要设计输入在 sibling repo 的 `design/` 和 schema 中：
 
 - `design/design.json`：描述 command、query、capability、domain event、integration event、domain service 等 building blocks。
-- `design/value-objects.json`：通过 `types.valueObjectManifest` 管理 `MediaProcessingResultSnapshot`。
-- `design/enums.json`：通过 `types.enumManifest` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
+- `design/value-objects.json`：通过 `types.valueObjectManifests` 管理 `MediaProcessingResultSnapshot`。
+- `design/enums.json`：通过 `types.enumManifests` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
 - `cap4k-reference-content-studio-start/src/main/resources/db/schema/content-studio-schema.sql`：提供 generator 读取的数据库结构和字段类型标记，例如 `media_processing_task.result_snapshot`。
 
 这些输入不会替团队写业务决策。它们定义生成骨架需要消费的事实；状态推进、发布规则、外部能力语义和幂等判断仍在手写代码里表达。
 
 ## Generated Plan
 
-`build/cap4k/plan.json` 是运行 README generation 命令后产生的本地 generation ownership 证据面。`plan.json` 列出 generator 计划写入的 output path、`generatorId`、`templateId`、`moduleRole`、`conflictPolicy` 和 output kind。
+`build/keel/plan.json` 是运行 README generation 命令后产生的本地 generation ownership 证据面。`plan.json` 列出 generator 计划写入的 output path、`generatorId`、`templateId`、`moduleRole`、`conflictPolicy` 和 output kind。
 
 它不属于 sibling repo 的提交源码面。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
 
@@ -83,6 +83,6 @@
 - `analysis/drawing-board/drawing_board_integration_event.json`
 - `analysis/drawing-board/drawing_board_query.json`
 
-运行 README analysis 命令后，本地 `build/cap4k/analysis-plan.json` 可作为 analysis generation plan 证据面。
+运行 README analysis 命令后，本地 `build/keel/analysis-plan.json` 可作为 analysis generation plan 证据面。
 
 下一步可以按目标进入 [Run The Reference Project](run-the-reference-project.md)、[Default Publication Flow](default-publication-flow.md)、[Value Object And Type Inputs](value-object-and-type-inputs.md) 或 [Generation And Analysis Evidence](generation-and-analysis-evidence.md)。
