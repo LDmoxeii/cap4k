@@ -23,7 +23,7 @@ class EndpointRpcGenerationFunctionalTest {
         val projectDir = Files.createTempDirectory("pipeline-functional-endpoint-rpc-generation")
         FunctionalFixtureSupport.copyCompileFixture(projectDir, "endpoint-rpc-generation-compile-sample")
 
-        val generate = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerate").build()
+        val generate = FunctionalFixtureSupport.runner(projectDir, "keelGenerate").build()
         val build = FunctionalFixtureSupport.runner(
             projectDir,
             "clean",
@@ -32,8 +32,8 @@ class EndpointRpcGenerationFunctionalTest {
             ":consumer-start:installDist",
         ).build()
 
-        assertEquals(TaskOutcome.SUCCESS, generate.task(":cap4kGenerate")?.outcome)
-        assertEquals(TaskOutcome.SUCCESS, build.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, generate.task(":keelGenerate")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, build.task(":keelGenerateSources")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":provider-adapter:compileKotlin")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":endpoint-client:jar")?.outcome)
         assertEquals(TaskOutcome.SUCCESS, build.task(":consumer:compileKotlin")?.outcome)
@@ -41,10 +41,10 @@ class EndpointRpcGenerationFunctionalTest {
         assertEquals(TaskOutcome.SUCCESS, build.task(":consumer-start:installDist")?.outcome)
 
         val providerSource = projectDir.resolve(
-            "provider-adapter/build/generated/cap4k/main/kotlin/com/acme/rpc/endpoint/rpc/generated/EndpointRpcProviderBindings.kt",
+            "provider-adapter/build/generated/keel/main/kotlin/com/acme/rpc/endpoint/rpc/generated/EndpointRpcProviderBindings.kt",
         )
         val clientSource = projectDir.resolve(
-            "endpoint-client/build/generated/cap4k/main/kotlin/com/acme/rpc/endpoint/rpc/generated/EndpointRpcClientAutoConfiguration.kt",
+            "endpoint-client/build/generated/keel/main/kotlin/com/acme/rpc/endpoint/rpc/generated/EndpointRpcClientAutoConfiguration.kt",
         )
         assertTrue(Files.exists(providerSource), providerSource.toString())
         assertTrue(Files.exists(clientSource), clientSource.toString())

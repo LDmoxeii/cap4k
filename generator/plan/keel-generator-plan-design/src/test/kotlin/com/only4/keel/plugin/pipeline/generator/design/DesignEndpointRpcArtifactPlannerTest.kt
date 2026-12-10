@@ -15,7 +15,7 @@ class DesignEndpointRpcArtifactPlannerTest {
         assertEquals(3, items.count { it.outputKind == ArtifactOutputKind.GENERATED_SOURCE })
         assertEquals(1, items.count { it.outputKind == ArtifactOutputKind.GENERATED_RESOURCE })
         assertEquals(
-            "demo-client/build/generated/cap4k/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+            "demo-client/build/generated/keel/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
             items.single { it.outputKind == ArtifactOutputKind.GENERATED_RESOURCE }.outputPath,
         )
         val provider = items.single { it.templateId.endsWith("provider-bindings.kt.peb") }

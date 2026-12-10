@@ -147,7 +147,7 @@ DDL 默认方言是 **H2**（`DdlOptions.dialect` 默认 `H2`，本版本只有�
 
 ## 7. 读取配置（D-019）
 
-`keel.yaml` 里只有两项：
+本文件只定义 `keel.yaml` 的 `model:` 段（其余段见 [keel-config-design.md](./keel-config-design.md)）：
 
 ```yaml
 model:

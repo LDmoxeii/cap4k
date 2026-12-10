@@ -1,10 +1,10 @@
 # Agent API
 
-`cap4kAgentSnapshot` 是 cap4k 的只读、Gradle-first agent inspection surface。它不替代 `cap4kPlan`、generation 或 analysis mutation tasks，也不连接数据库等 live external source。
+`keelAgentSnapshot` 是 Keel 的只读、Gradle-first agent inspection surface。它不替代 `keelPlan`、generation 或 analysis mutation tasks，也不连接数据库等 live external source。
 
 ## Output
 
-默认输出目录是 `build/cap4k/agent/`：
+默认输出目录是 `build/keel/agent/`：
 
 <!-- CAPABILITY_CONTRACT:AGENT_SECTIONS -->
 | File | Purpose |
@@ -26,7 +26,7 @@
 <!-- CAPABILITY_CONTRACT:AGENT_SNAPSHOT_STATUS -->
 - `ok`：分区完整且当前检查未发现阻塞。
 - `partial`：project 有效，但非必需分区不适用、不可用，或 extension 仅提供 identity-level metadata；task 可以成功。
-- `invalid`：cap4k configuration、必需 input 或 provider validation 无效；task 尽量写完可获得分区与 diagnostics，然后非零退出。
+- `invalid`：Keel configuration、必需 input 或 provider validation 无效；task 尽量写完可获得分区与 diagnostics，然后非零退出。
 - `unavailable`：必需 project state 无法取得；task 尽量留下原因与 diagnostics，然后非零退出。
 <!-- /CAPABILITY_CONTRACT:AGENT_SNAPSHOT_STATUS -->
 
@@ -49,7 +49,7 @@ Supported capability 还会披露 activation：`explicit_configuration` 表示�
 ## Evidence Freshness
 
 <!-- CAPABILITY_CONTRACT:AGENT_EVIDENCE_FRESHNESS -->
-Agent task 可以读取既有 `build/cap4k/plan.json` 和 `build/cap4k/analysis-plan.json`，但不会主动刷新它们。只有 evidence 中的 configuration/local-input identity 与当前 snapshot 一致，且不依赖无法证明当前状态的 live external input 时，才可标为 `fresh`。其余状态是 `stale`、`unknown` 或 `missing`，并建议显式运行对应 plan task。
+Agent task 可以读取既有 `build/keel/plan.json` 和 `build/keel/analysis-plan.json`，但不会主动刷新它们。只有 evidence 中的 configuration/local-input identity 与当前 snapshot 一致，且不依赖无法证明当前状态的 live external input 时，才可标为 `fresh`。其余状态是 `stale`、`unknown` 或 `missing`，并建议显式运行对应 plan task。
 <!-- /CAPABILITY_CONTRACT:AGENT_EVIDENCE_FRESHNESS -->
 
 <!-- CAPABILITY_CONTRACT:AGENT_VALIDATION_STATUS -->
@@ -66,7 +66,7 @@ Agent validation 的状态闭集是 `verified`、`unknown`、`failed`。它只�
 
 section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`。当前没有公开 generator 请求 `designProjection` 或 `aggregateStructure`；这两个分区仍保留当前观察事实和诊断，但不会把 section 顶层状态降级。没有任何分区被请求时，section 为 `unavailable`。
 
-每个分区分别区分 `plannedOutputPaths` 与 `availableOutputPaths`。只运行 `cap4kAnalysisPlan` 时，fresh plan 可以证明将生成什么，但不能证明 artifacts 已存在；相应 requested 分区为 `partial` 并给出 `cap4kAnalysisGenerate`。只有该分区的计划输出都存在且不早于当前 plan 时，才把 outputs 报告为 available。
+每个分区分别区分 `plannedOutputPaths` 与 `availableOutputPaths`。只运行 `keelAnalysisPlan` 时，fresh plan 可以证明将生成什么，但不能证明 artifacts 已存在；相应 requested 分区为 `partial` 并给出 `keelAnalysisGenerate`。只有该分区的计划输出都存在且不早于当前 plan 时，才把 outputs 报告为 available。
 
 Pipeline Extension discovery 只读取本地 resolved classpath metadata。Extension SPI 要求 provider 构造、descriptor 和 contribution discovery 保持确定、无副作用，不得连接网络、数据库或其他 live source，也不得修改文件或启动进程；真正的 contribution work 只能在显式 pipeline operation 中执行。若 extension inspection 失败，`runtime.externalIoSafe` 为 `false`，snapshot 同时以 structured diagnostic 报告失败，不能对该次检查作安全性声明。
 
@@ -104,7 +104,7 @@ Integration Event transport provider facts 使用与 Runtime registry 注册完�
 <!-- /CAPABILITY_CONTRACT:RUNTIME_PROVIDERS -->
 
 <!-- CAPABILITY_CONTRACT:AGENT_RUNTIME_FRAMEWORK_SUPPORT -->
-`frameworkSupport` 的状态闭集是 `supported`，只说明当前 cap4k 版本实现了该能力。
+`frameworkSupport` 的状态闭集是 `supported`，只说明当前 Keel 版本实现了该能力。
 <!-- /CAPABILITY_CONTRACT:AGENT_RUNTIME_FRAMEWORK_SUPPORT -->
 
 <!-- CAPABILITY_CONTRACT:AGENT_RUNTIME_APPLICATION_ASSEMBLY -->
@@ -135,4 +135,4 @@ Snapshot 不序列化 password、token、private key、原始 connection string�
 
 ## Ownership Projection
 
-`ownership.json` 中的 `items` 使用与 `build/cap4k/plan.json` item 相同的 `generatorId`、`templateId`、`outputPath`、`outputKind`、`conflictPolicy` 和 `resolvedOutputRoot` 语义。`outputPath` 始终是完整的 repo-relative target path，不应与 `resolvedOutputRoot` 再次拼接；`resolvedOutputRoot` 是可选的 root metadata，checked-in source 可以为空，也可以由 planner 提供 source root。
+`ownership.json` 中的 `items` 使用与 `build/keel/plan.json` item 相同的 `generatorId`、`templateId`、`outputPath`、`outputKind`、`conflictPolicy` 和 `resolvedOutputRoot` 语义。`outputPath` 始终是完整的 repo-relative target path，不应与 `resolvedOutputRoot` 再次拼接；`resolvedOutputRoot` 是可选的 root metadata，checked-in source 可以为空，也可以由 planner 提供 source root。

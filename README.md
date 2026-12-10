@@ -22,9 +22,9 @@ Keel 的生成器不替代业务判断。它把已建模的业务意图、设计
 
 - DDD 战术建模：围绕 Aggregate、Entity、Value Object、Command、Query、Capability、Domain Event、Integration Event 等概念组织业务代码。
 - Clean Architecture 分层：把 domain、application、adapter、start 的责任和依赖方向拆清楚。
-- 生成器支撑作者流程：用 `design.json`、`types.valueObjectManifest`、`types.enumManifest`、Gradle DSL 和源代码分析输入生成可审阅骨架。
-- 明确所有权边界：通过 `cap4kAgentSnapshot`、`cap4kPlan` 和生成计划先审阅输出类型、目标 root、冲突策略、模板与 author-owned surface，再执行生成。
-- 分析证据：通过 `cap4kAnalysisPlan` 与 `cap4kAnalysisGenerate` 输出 flow 图数据与 archify architecture candidates，辅助实现后的复盘。
+- 生成器支撑作者流程：用 `design.json`、`types.valueObjectManifests`、`types.enumManifests`、`keel.yaml` 和源代码分析输入生成可审阅骨架。
+- 明确所有权边界：通过 `keelAgentSnapshot`、`keelPlan` 和生成计划先审阅输出类型、目标 root、冲突策略、模板与 author-owned surface，再执行生成。
+- 分析证据：通过 `keelAnalysisPlan` 与 `keelAnalysisGenerate` 输出确定性的 Flow JSON 与 archify 候选，辅助实现后的复盘。
 - 参考项目锚点：`cap4k-reference-content-studio` 提供四层多模块项目、发布流程、Value Object 类型输入和外部能力边界示例。
 
 ## 两条最短路径
@@ -53,7 +53,7 @@ official GitHub Template -> architecture -> authoring -> generator inputs/plan/g
 - [examples](docs/public/examples/index.md)：以 `cap4k-reference-content-studio` 为主的阅读与运行锚点。
 - [authoring](docs/public/authoring/index.md)：从业务意图、技术设计、生成输入到实现和验证的作者循环。
 - [generator](docs/public/generator/index.md)：项目检查、输入来源、计划审阅、生成任务和分析证据。
-- [reference](docs/public/reference/index.md)：Gradle 插件、DSL、JSON 输入、计划、输出、分析和运行时 SQL 的精确查表。
+- [reference](docs/public/reference/index.md)：Gradle 插件、`keel.yaml`、JSON 输入、计划、输出、分析和运行时 SQL 的精确查表。
 
 ## 什么时候适合
 
@@ -69,28 +69,34 @@ official GitHub Template -> architecture -> authoring -> generator inputs/plan/g
 - 你希望工具自动决定业务边界、业务规则、补偿策略或跨系统语义。
 - 你的项目不准备采用 DDD 战术概念或 Clean Architecture 分层。
 
-## 当前 Gradle 入口
+## 当前生成器入口
 
-Gradle plugin id:
+配置只有一处：项目根的 `keel.yaml`。CLI 与 Gradle 插件读同一份配置，产物逐字节一致。
+
+```text
+keel render --project <dir> [--out <dir>] [--plugin <jar>]... [--verbose]
+```
+
+Gradle plugin id：
 
 ```kotlin
 plugins {
-    id("io.github.ldmoxeii.cap4k.pipeline")
+    id("io.github.ldmoxeii.keel.pipeline")
 }
 ```
 
 <!-- CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 常用任务：
 
-- `cap4kAgentSnapshot`：生成 `build/cap4k/agent/` 下的只读、分区化项目快照，供 agent 按需检查能力、输入、所有权、运行时、分析和诊断。
-- `cap4kPlan`：根据当前输入生成 `build/cap4k/plan.json`，用于审阅生成输出和所有权。
-- `cap4kGenerate`：按计划生成 checked-in source 或 output artifact。
-- `cap4kGenerateSources`：生成参与源码集的 generated source。
-- `cap4kAnalysisPlan`：生成 `build/cap4k/analysis-plan.json`。
-- `cap4kAnalysisGenerate`：生成 flow 图数据、archify candidates 与分析证据。
+- `keelAgentSnapshot`：生成 `build/keel/agent/` 下的只读、分区化项目快照，供 agent 按需检查能力、输入、所有权、运行时、分析和诊断。
+- `keelPlan`：根据当前输入生成 `build/keel/plan.json`，用于审阅生成输出和所有权。
+- `keelGenerate`：按计划生成 checked-in source 或 output artifact。
+- `keelGenerateSources`：生成参与源码集的 generated source。
+- `keelAnalysisPlan`：生成 `build/keel/analysis-plan.json`。
+- `keelAnalysisGenerate`：生成固定在 `build/keel/views/flows/` 的 Flow JSON、archify candidates 与 detail 子图。
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
-精确字段、输出路径和任务关系见 [Gradle plugin reference](docs/public/reference/gradle-plugin.md)。
+精确字段、输出路径和任务关系见 [Gradle plugin reference](docs/public/reference/gradle-plugin.md) 与 [keel.yaml reference](docs/public/reference/keel-yaml.md)。
 
 ## License / links
 

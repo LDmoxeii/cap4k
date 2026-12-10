@@ -123,7 +123,7 @@ function Assert-PublicTaskContracts {
     $actual = @()
     foreach ($block in $blocks) {
         foreach ($line in ($block -split "\r?\n")) {
-            $match = [regex]::Match($line, '^\|\s*`(?<name>cap4k[A-Z][A-Za-z0-9]*)`\s*\|\s*`(?<boundary>[a-z_]+)`\s*\|\s*`(?<external>true|false)`\s*\|')
+            $match = [regex]::Match($line, '^\|\s*`(?<name>keel[A-Z][A-Za-z0-9]*)`\s*\|\s*`(?<boundary>[a-z_]+)`\s*\|\s*`(?<external>true|false)`\s*\|')
             if ($match.Success) {
                 $actual += "$($match.Groups['name'].Value)|$($match.Groups['boundary'].Value)|$($match.Groups['external'].Value)"
             }
@@ -160,9 +160,9 @@ try {
 
     $taskSource = 'generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineCapabilityDescriptors.kt#PipelinePublicTasks'
     $taskRemediation = 'Update the marked PUBLIC_TASKS block to match PipelinePublicTasks.contracts; do not edit the exported facts JSON.'
-    Assert-MarkedSet -RelativePath 'README.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
-    Assert-MarkedSet -RelativePath 'docs/public/reference/gradle-plugin.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
-    Assert-MarkedSet -RelativePath 'docs/public/generator/generation-tasks.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
+    Assert-MarkedSet -RelativePath 'README.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'keel[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
+    Assert-MarkedSet -RelativePath 'docs/public/reference/gradle-plugin.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'keel[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
+    Assert-MarkedSet -RelativePath 'docs/public/generator/generation-tasks.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'keel[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
     Assert-PublicTaskContracts -Expected $publicTaskContracts
 
     $agentSource = 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/AgentContractCatalog.kt and generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/AgentContracts.kt'
@@ -200,7 +200,7 @@ try {
     $unknownSkillTasks = @()
     foreach ($file in $skillFiles) {
         $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
-        $unknownSkillTasks += @([regex]::Matches($text, '`(?<task>cap4k[A-Z][A-Za-z0-9]*)`') | ForEach-Object { $_.Groups['task'].Value } | Where-Object { $_ -notin $publicTasks })
+        $unknownSkillTasks += @([regex]::Matches($text, '`(?<task>keel[A-Z][A-Za-z0-9]*)`') | ForEach-Object { $_.Groups['task'].Value } | Where-Object { $_ -notin $publicTasks })
     }
     if ($unknownSkillTasks.Count -gt 0) {
         $unknownTaskList = @($unknownSkillTasks | Sort-Object -Unique) -join ', '

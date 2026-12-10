@@ -17,6 +17,7 @@ import com.only4.keel.plugin.pipeline.api.PipelineInputRequirement
 import com.only4.keel.plugin.pipeline.api.PipelinePublicTasks
 import com.only4.keel.plugin.pipeline.api.JsonValuePersistenceProjection
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
+import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.SemanticArrayTypeRef
 import com.only4.keel.plugin.pipeline.api.SemanticBuiltinTypeRef
 import com.only4.keel.plugin.pipeline.api.SemanticListTypeRef
@@ -353,8 +354,15 @@ private data class RenderedSemanticType(
 private fun String.toKotlinTypeName(): String = lowercase().replaceFirstChar { it.uppercase() }
 
 private fun requireRelativeModuleRoot(config: ProjectConfig, role: String): String {
-    val moduleRoot = config.modules[role] ?: throw IllegalArgumentException("$role module is required")
-    if (moduleRoot.isBlank() || moduleRoot.startsWith(":")) {
+    val moduleRoot = config.moduleRootOrNull(role)
+        ?: throw IllegalArgumentException("$role module is required")
+    if (moduleRoot.isBlank()) {
+        if (config.layout == ProjectLayout.SINGLE_MODULE) {
+            return ""
+        }
+        throw IllegalArgumentException("$role module must be a valid relative filesystem path: $moduleRoot")
+    }
+    if (moduleRoot.startsWith(":")) {
         throw IllegalArgumentException("$role module must be a valid relative filesystem path: $moduleRoot")
     }
     val path = try {

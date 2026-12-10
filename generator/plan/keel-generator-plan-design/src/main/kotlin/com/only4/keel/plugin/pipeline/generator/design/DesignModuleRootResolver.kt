@@ -1,12 +1,16 @@
 package com.only4.keel.plugin.pipeline.generator.design
 
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
+import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
 internal fun requireRelativeModuleRoot(config: ProjectConfig, role: String): String {
-    val moduleRoot = config.modules[role] ?: error("$role module is required")
+    val moduleRoot = config.moduleRootOrNull(role) ?: error("$role module is required")
     if (moduleRoot.isBlank()) {
+        if (config.layout == ProjectLayout.SINGLE_MODULE) {
+            return ""
+        }
         throw IllegalArgumentException("$role module must be a valid relative filesystem path: $moduleRoot")
     }
     if (moduleRoot.startsWith(":")) {

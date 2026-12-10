@@ -149,9 +149,9 @@ try {
 
     $readmePath = Join-Path $tempRoot 'README.md'
     $readme = Get-Content -LiteralPath $readmePath -Raw -Encoding UTF8
-    $readme = $readme.Replace('- `cap4kAnalysisGenerate`：生成 flow 图数据、archify candidates 与分析证据。', '')
+    $readme = $readme.Replace('- `keelAnalysisGenerate`：生成固定在 `build/keel/views/flows/` 的 Flow JSON、archify candidates 与 detail 子图。', '')
     Set-Content -LiteralPath $readmePath -Value $readme -Encoding utf8NoBOM
-    Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)PUBLIC_TASKS drift.*cap4kAnalysisGenerate')
+    Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)PUBLIC_TASKS drift.*keelAnalysisGenerate')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination $readmePath -Force
 
     $missingBlockText = Get-Content -LiteralPath $agentApiPath -Raw -Encoding UTF8
@@ -161,8 +161,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/public/reference/agent-api.md') -Destination $agentApiPath -Force
 
     $skillPath = Join-Path $tempRoot 'skill/keel-authoring/SKILL.md'
-    Add-Content -LiteralPath $skillPath -Value "`n- Run ``cap4kUnknownTask``." -Encoding UTF8
-    Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)unknown public tasks.*cap4kUnknownTask')
+    Add-Content -LiteralPath $skillPath -Value "`n- Run ``keelUnknownTask``." -Encoding UTF8
+    Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)unknown public tasks.*keelUnknownTask')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'skill/keel-authoring/SKILL.md') -Destination $skillPath -Force
 
     $brokenLinkPage = Join-Path $tempRoot 'docs/public/index.md'

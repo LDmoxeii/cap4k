@@ -69,7 +69,7 @@
 | 成员 | 所属层 | 职责 | 交付形态 |
 |---|---|---|---|
 | Skill | 核心 | 给 AI 的操作协议与知识 | 可安装的 skill 包 |
-| 生成器 | 核心 | 模型 → 骨架投影；再生成与合并 | CLI + 构建插件（壳） |
+| 生成器 | 核心 | 模型 → 骨架投影；再生成与合并 | CLI（主）+ Gradle 插件（壳） |
 | 运行时 | 核心 | 约束 AI 不写错的语义骨架 | JVM 库 |
 | 契约 | 核心 | AI 产出物之间的稳定接口 | JVM 库 |
 | 分析器 | 核心 | 模型 vs 代码的声明面核验，做漂移检测 | CLI |
@@ -389,10 +389,10 @@ project/
 | D-032 | 产物分 `owned` / `shared` 两类，默认 `shared`，`owned` 需显式声明 | 已确认 |
 | D-033 | 合并引擎用 `git merge-file --diff3`，不用 `git apply -3` | 已确认 |
 | D-034 | lock 只在零冲突时推进；解决冲突后由 `keel accept` 显式确认 | 已确认 |
-| D-035 | 生成器必须提供独立 CLI，任意历史版本可渲染；构建插件只是壳 | 已确认 |
+| D-035 | 生成器必须提供独立 CLI，任意历史版本可渲染；构建插件只是壳 | 已确认（C3 已实现入口形态） |
 | D-036 | 一等公民是装配后的完整模型；lock 只记 commit + 完整模型摘要，不枚举切片清单 | 已确认 |
 | D-037 | `render` 必须是纯函数，Base 与 Theirs 走同一个函数 | 已确认 |
-| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认 |
+| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认（C3 已实现 `keel.yaml`；坐标发布推 C4） |
 | D-039 | 仓库文件分四类；生成器只读源，派生物不提交 | 已确认 |
 | D-040 | 模型与核验输入必须规范化输出（省略默认值、排序去重），否则两侧比不了 | 已确认 |
 | D-041 | 仓库落法为两仓：`keel` + `only-engine`；template 消解为 `keel new`；依赖单向 `only-engine → keel` | 已确认（方案 A） |

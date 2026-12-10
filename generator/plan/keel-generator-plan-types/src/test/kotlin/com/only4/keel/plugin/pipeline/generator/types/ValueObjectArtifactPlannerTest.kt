@@ -102,10 +102,10 @@ class ValueObjectArtifactPlannerTest {
         assertEquals("types/value-object-json-converter", converter.templateId)
         assertEquals(ConflictPolicy.OVERWRITE, converter.conflictPolicy)
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/shared/values/MoneyJsonAttributeConverter.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/shared/values/MoneyJsonAttributeConverter.kt",
             converter.outputPath,
         )
-        assertEquals("demo-domain/build/generated/cap4k/main/kotlin", converter.resolvedOutputRoot)
+        assertEquals("demo-domain/build/generated/keel/main/kotlin", converter.resolvedOutputRoot)
         assertEquals("MoneyJsonAttributeConverter", converter.context["typeName"])
         assertEquals("com.acme.demo.domain.shared.values.Money", converter.context["valueObjectTypeFqn"])
     }

@@ -26,7 +26,7 @@ jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-
 h2 = { module = "com.h2database:h2" }
 
 [plugins]
-cap4k-pipeline = { id = "io.github.ldmoxeii.cap4k.pipeline", version.ref = "cap4k" }
+cap4k-pipeline = { id = "io.github.ldmoxeii.keel.pipeline", version.ref = "cap4k" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 kotlin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }

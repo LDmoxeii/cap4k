@@ -1,61 +1,33 @@
 package com.only4.keel.plugin.pipeline.gradle
 
-import com.only4.keel.plugin.pipeline.json.PipelineJson
-import com.only4.keel.plugin.pipeline.api.ArtifactAddonProvider
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
 import com.only4.keel.plugin.pipeline.api.ArtifactOutputKind
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
-import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.GeneratorProvider
-import com.only4.keel.plugin.pipeline.api.PipelineResult
-import com.only4.keel.plugin.pipeline.api.PipelineContribution
-import com.only4.keel.plugin.pipeline.api.PipelineContributionBinding
-import com.only4.keel.plugin.pipeline.api.PipelineExtensionProvider
-import com.only4.keel.plugin.pipeline.api.ManagedFieldPolicyProvider
+import com.only4.keel.plugin.pipeline.api.PipelineCapabilityDescriptor
+import com.only4.keel.plugin.pipeline.api.PipelinePublicTasks
 import com.only4.keel.plugin.pipeline.api.PipelineRunner
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
-import com.only4.keel.plugin.pipeline.api.PipelinePublicTasks
 import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.SourceProvider
-import com.only4.keel.plugin.pipeline.core.DefaultCanonicalAssembler
-import com.only4.keel.plugin.pipeline.core.DefaultPipelineRunner
-import com.only4.keel.plugin.pipeline.core.FilteringArtifactExporter
-import com.only4.keel.plugin.pipeline.core.FilesystemArtifactExporter
-import com.only4.keel.plugin.pipeline.core.NoopArtifactExporter
-import com.only4.keel.plugin.pipeline.generator.aggregate.AggregateArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.aggregate.EnumManifestArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignCapabilityArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignCapabilityHandlerArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignCommandArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignDomainEventArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignDomainEventHandlerArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignDomainServiceArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointRpcArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventSubscriberArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignQueryArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.design.DesignQueryHandlerArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.flow.FlowArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.types.ValueObjectArtifactPlanner
-import com.only4.keel.plugin.pipeline.renderer.pebble.PebbleArtifactRenderer
-import com.only4.keel.plugin.pipeline.renderer.pebble.PresetTemplateResolver
-import com.only4.keel.plugin.pipeline.source.db.DbSchemaSourceProvider
-import com.only4.keel.plugin.pipeline.source.designjson.DesignJsonSourceProvider
-import com.only4.keel.plugin.pipeline.source.enummanifest.EnumManifestSourceProvider
-import com.only4.keel.plugin.pipeline.source.ir.IrAnalysisSourceProvider
+import com.only4.keel.plugin.pipeline.config.KeelConfigLoader
+import com.only4.keel.plugin.pipeline.core.GeneratedSourcePaths
+import com.only4.keel.plugin.pipeline.core.KeelPipeline
+import com.only4.keel.plugin.pipeline.core.KeelRunnerAssembly
+import com.only4.keel.plugin.pipeline.core.PipelineExtensionRuntime
+import com.only4.keel.plugin.pipeline.core.PipelineTaskScopes
+import com.only4.keel.plugin.pipeline.core.loadPipelineExtensionRuntime
+import com.only4.keel.plugin.pipeline.json.PipelineJson
 import com.only4.keel.plugin.pipeline.source.valueobject.ValueObjectManifestSourceProvider
-import com.only4.keel.plugin.pipeline.generator.aggregate.AggregateProjectionArtifactPlanner
-import org.gradle.api.file.FileCollection
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
-import org.gradle.api.tasks.TaskProvider
+import org.gradle.api.file.FileCollection
 import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.TaskProvider
 import java.io.File
-import java.net.URLClassLoader
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -64,63 +36,57 @@ import java.security.MessageDigest
 
 class PipelinePlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        val extension = project.extensions.create("cap4k", Cap4kExtension::class.java)
-        val configFactory = Cap4kProjectConfigFactory()
-
-        project.configurations.create(CAP4K_PIPELINE_EXTENSION_CONFIGURATION_NAME) { configuration ->
+        project.configurations.create(KEEL_PIPELINE_CONFIGURATION_NAME) { configuration ->
             configuration.isCanBeConsumed = false
             configuration.isCanBeResolved = true
-            configuration.description = "Build-time Cap4k Pipeline Extension dependencies."
+            configuration.description = "Build-time Keel Pipeline Extension dependencies."
         }
 
-        val planTask = project.tasks.register(PipelinePublicTasks.PLAN, Cap4kPlanTask::class.java) { task ->
-            task.group = "cap4k"
-            task.description = "Plans Cap4k pipeline artifacts."
-            task.extension = extension
-            task.configFactory = configFactory
+        val planTask = project.tasks.register(PipelinePublicTasks.PLAN, KeelPlanTask::class.java) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Plans Keel pipeline artifacts."
         }
-        val generateTask = project.tasks.register(PipelinePublicTasks.GENERATE, Cap4kGenerateTask::class.java) { task ->
-            task.group = "cap4k"
-            task.description = "Generates artifacts from the Cap4k pipeline."
-            task.extension = extension
-            task.configFactory = configFactory
+        val generateTask = project.tasks.register(PipelinePublicTasks.GENERATE, KeelGenerateTask::class.java) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Generates artifacts from the Keel pipeline."
         }
-        val generateSourcesTask = project.tasks.register(PipelinePublicTasks.GENERATE_SOURCES, Cap4kGenerateSourcesTask::class.java) { task ->
-            task.group = "cap4k"
-            task.description = "Generates build-owned Kotlin sources from the Cap4k pipeline."
-            task.extension = extension
-            task.configFactory = configFactory
+        val generateSourcesTask = project.tasks.register(
+            PipelinePublicTasks.GENERATE_SOURCES,
+            KeelGenerateSourcesTask::class.java,
+        ) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Generates build-owned Kotlin sources from the Keel pipeline."
         }
-        val analysisPlanTask = project.tasks.register(PipelinePublicTasks.ANALYSIS_PLAN, Cap4kAnalysisPlanTask::class.java) { task ->
-            task.group = "cap4k"
-            task.description = "Plans Cap4k analysis export artifacts."
-            task.extension = extension
-            task.configFactory = configFactory
+        val analysisPlanTask = project.tasks.register(
+            PipelinePublicTasks.ANALYSIS_PLAN,
+            KeelAnalysisPlanTask::class.java,
+        ) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Plans Keel analysis export artifacts."
         }
-        val analysisGenerateTask = project.tasks.register(PipelinePublicTasks.ANALYSIS_GENERATE, Cap4kAnalysisGenerateTask::class.java) { task ->
-            task.group = "cap4k"
+        val analysisGenerateTask = project.tasks.register(
+            PipelinePublicTasks.ANALYSIS_GENERATE,
+            KeelAnalysisGenerateTask::class.java,
+        ) { task ->
+            task.group = KEEL_TASK_GROUP
             task.description = "Generates artifacts from analysis snapshots."
-            task.extension = extension
-            task.configFactory = configFactory
         }
-        project.tasks.register(PipelinePublicTasks.AGENT_SNAPSHOT, Cap4kAgentSnapshotTask::class.java) { task ->
-            task.group = "cap4k"
-            task.description = "Writes a read-only, manifest-first Cap4k project snapshot for agents."
-            task.extension = extension
-            task.configFactory = configFactory
+        project.tasks.register(PipelinePublicTasks.AGENT_SNAPSHOT, KeelAgentSnapshotTask::class.java) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Writes a read-only, manifest-first Keel project snapshot for agents."
         }
 
         project.gradle.projectsEvaluated {
-            if (!shouldInferPipelineDependencies(extension)) {
-                return@projectsEvaluated
-            }
             val config = try {
-                configFactory.build(project, extension)
+                keelProjectConfig(project)
             } catch (failure: RuntimeException) {
                 project.logger.info(
-                    "Cap4k dependency inference was skipped because project configuration is invalid; " +
+                    "Keel dependency inference was skipped because project configuration is invalid; " +
                         "task execution will report the validation failure: ${failure.message}"
                 )
+                return@projectsEvaluated
+            }
+            if (!shouldInferPipelineDependencies(config)) {
                 return@projectsEvaluated
             }
             ensureAggregateDomainJpaDependency(project, config)
@@ -149,13 +115,18 @@ class PipelinePlugin : Plugin<Project> {
     }
 }
 
-internal fun shouldInferPipelineDependencies(extension: Cap4kExtension): Boolean =
-    hasConfiguredProjectLayout(extension) ||
-        hasEnabledRegularSource(extension) ||
-        hasEnabledRegularGenerator(extension)
+internal const val KEEL_TASK_GROUP = "keel"
 
-private const val CAP4K_ANALYSIS_METADATA_GROUP = "io.github.ldmoxeii"
-private const val CAP4K_ANALYSIS_METADATA_NAME = "keel-analyzer-metadata"
+internal fun keelProjectConfig(project: Project): ProjectConfig =
+    KeelConfigLoader.load(project.projectDir.toPath().toAbsolutePath().normalize()).config
+
+internal fun shouldInferPipelineDependencies(config: ProjectConfig): Boolean =
+    config.sources.isNotEmpty() ||
+        config.generators.isNotEmpty() ||
+        config.basePackage.isNotBlank()
+
+private const val KEEL_ANALYSIS_METADATA_GROUP = "io.github.ldmoxeii"
+private const val KEEL_ANALYSIS_METADATA_NAME = "keel-analyzer-metadata"
 private const val JAKARTA_PERSISTENCE_GROUP = "jakarta.persistence"
 private const val JAKARTA_PERSISTENCE_NAME = "jakarta.persistence-api"
 private const val JAKARTA_PERSISTENCE_COORDINATE = "$JAKARTA_PERSISTENCE_GROUP:$JAKARTA_PERSISTENCE_NAME:3.1.0"
@@ -169,85 +140,22 @@ private const val JACKSON_MODULE_KOTLIN_GROUP = "com.fasterxml.jackson.module"
 private const val JACKSON_MODULE_KOTLIN_NAME = "jackson-module-kotlin"
 private const val JACKSON_MODULE_KOTLIN_COORDINATE =
     "$JACKSON_MODULE_KOTLIN_GROUP:$JACKSON_MODULE_KOTLIN_NAME:2.17.2"
-private const val CAP4K_PIPELINE_EXTENSION_CONFIGURATION_NAME = "cap4kPipelineExtension"
+private const val KEEL_PIPELINE_CONFIGURATION_NAME = "keelPipeline"
 private const val GENERATED_SOURCE_MANAGED_ROOTS_STATE_VERSION = 1
-private const val GENERATED_SOURCE_MANAGED_ROOTS_STATE_PATH = "cap4k/generated-source-managed-roots.json"
+private const val GENERATED_SOURCE_MANAGED_ROOTS_STATE_PATH = "keel/generated-source-managed-roots.json"
 private val GENERATED_SOURCE_MANAGED_ROLES = setOf("domain", "adapter", "endpoint-client", "endpoint-client-resources")
 private val GENERATED_OUTPUT_KINDS = setOf(ArtifactOutputKind.GENERATED_SOURCE, ArtifactOutputKind.GENERATED_RESOURCE)
-private val SOURCE_TASK_SOURCE_IDS = setOf("db", "design-json", "enum-manifest", "value-object-manifest")
-private val SOURCE_TASK_GENERATOR_IDS = setOf(
-    "command",
-    "query",
-    "query-handler",
-    "capability",
-    "capability-handler",
-    "endpoint",
-    "domain-event",
-    "domain-subscriber",
-    "domain-service",
-    "integration-event",
-    "integration-subscriber",
-    "types-value-object",
-    "aggregate",
-    "aggregate-projection",
-)
-private val GENERATED_SOURCE_TASK_SOURCE_IDS = setOf("db", "enum-manifest", "value-object-manifest")
-private val GENERATED_SOURCE_TASK_GENERATOR_IDS = setOf("types-value-object", "aggregate", "aggregate-projection", "endpoint-rpc")
 
 internal fun pipelineExtensionClasspath(project: Project): FileCollection =
-    project.configurations.findByName(CAP4K_PIPELINE_EXTENSION_CONFIGURATION_NAME)
+    project.configurations.findByName(KEEL_PIPELINE_CONFIGURATION_NAME)
         ?: project.files()
 
-private fun hasEnabledRegularSource(extension: Cap4kExtension): Boolean = listOf(
-    extension.sources.db.enabled,
-).any { it.orNull == true } ||
-    extension.sources.designJson.manifestFile.orNull?.isNotBlank() == true ||
-    !extension.sources.designJson.files.isEmpty ||
-    !extension.sources.irAnalysis.inputDirs.isEmpty ||
-    !extension.types.enumManifest.files.isEmpty ||
-    !extension.types.valueObjectManifest.files.isEmpty
+internal fun sourceTaskConfig(config: ProjectConfig): ProjectConfig = PipelineTaskScopes.sourceTaskConfig(config)
 
-private fun hasEnabledRegularGenerator(extension: Cap4kExtension): Boolean =
-    extension.generators.aggregate.configured ||
-        extension.generators.aggregateProjection.configured ||
-        extension.generators.endpointRpc.configured
+internal fun generatedSourceTaskConfig(config: ProjectConfig): ProjectConfig =
+    PipelineTaskScopes.generatedSourceTaskConfig(config)
 
-private fun hasConfiguredProjectLayout(extension: Cap4kExtension): Boolean =
-    extension.project.basePackage.isPresent && listOf(
-        extension.project.contractModulePath,
-        extension.project.endpointClientModulePath,
-        extension.project.domainModulePath,
-        extension.project.applicationModulePath,
-        extension.project.adapterModulePath,
-    ).any { it.isPresent }
-
-internal fun sourceTaskConfig(config: ProjectConfig): ProjectConfig =
-    config.copy(
-        sources = config.sources.filterKeys { it in SOURCE_TASK_SOURCE_IDS },
-        generators = config.generators.filterKeys { it in SOURCE_TASK_GENERATOR_IDS },
-    )
-
-internal fun generatedSourceTaskConfig(config: ProjectConfig): ProjectConfig {
-    val sourceIds = if ("endpoint-rpc" in config.generators) {
-        GENERATED_SOURCE_TASK_SOURCE_IDS + "design-json"
-    } else {
-        GENERATED_SOURCE_TASK_SOURCE_IDS
-    }
-    return config.copy(
-        sources = config.sources.filterKeys { it in sourceIds },
-        generators = config.generators.filterKeys { it in GENERATED_SOURCE_TASK_GENERATOR_IDS },
-    )
-}
-
-internal fun analysisTaskConfig(config: ProjectConfig): ProjectConfig {
-    val sourceIds = builtInAnalysisSourceProviders().mapTo(linkedSetOf(), SourceProvider::id)
-    val generatorIds = builtInAnalysisGeneratorProviders().mapTo(linkedSetOf(), GeneratorProvider::id)
-    return config.copy(
-        sources = config.sources.filterKeys(sourceIds::contains),
-        generators = config.generators.filterKeys(generatorIds::contains),
-    )
-}
-
+internal fun analysisTaskConfig(config: ProjectConfig): ProjectConfig = PipelineTaskScopes.analysisTaskConfig(config)
 
 internal fun ensureAggregateDomainJpaDependency(project: Project, config: ProjectConfig) {
     if ("aggregate" !in config.generators) {
@@ -266,7 +174,7 @@ internal fun ensureAggregateProjectionAdapterJpaDependency(project: Project, con
 }
 
 internal fun ensureEnumManifestDomainDependencies(project: Project, config: ProjectConfig) {
-    if ("enum-manifest" !in config.sources) {
+    if ("enum-manifest" !in config.sources && config.typeRegistry.enumManifestFiles.isEmpty()) {
         return
     }
     ensureJpaDependency(project, config, moduleRole = "domain")
@@ -292,8 +200,8 @@ internal fun ensureAnalysisMetadataCompileOnlyDependencies(project: Project, con
             project = project,
             config = config,
             moduleRole = moduleRole,
-            group = CAP4K_ANALYSIS_METADATA_GROUP,
-            name = CAP4K_ANALYSIS_METADATA_NAME,
+            group = KEEL_ANALYSIS_METADATA_GROUP,
+            name = KEEL_ANALYSIS_METADATA_NAME,
             coordinate = coordinate,
         )
     }
@@ -306,10 +214,10 @@ internal fun analysisMetadataModuleRoles(config: ProjectConfig): Set<String> {
         roles += "application"
         roles += "adapter"
     }
-    if ("enum-manifest" in config.sources) {
+    if ("enum-manifest" in config.sources || config.typeRegistry.enumManifestFiles.isNotEmpty()) {
         roles += "domain"
     }
-    if ("value-object-manifest" in config.sources) {
+    if ("value-object-manifest" in config.sources || config.typeRegistry.valueObjectManifestFiles.isNotEmpty()) {
         roles += "domain"
     }
     if ("aggregate" in config.generators) {
@@ -319,12 +227,12 @@ internal fun analysisMetadataModuleRoles(config: ProjectConfig): Set<String> {
     if ("aggregate-projection" in config.generators) {
         roles += "adapter"
     }
-    return roles.filterTo(linkedSetOf()) { role -> role in config.modules }
+    return roles.filterTo(linkedSetOf()) { role -> config.moduleRootOrNull(role) != null }
 }
 
 private fun hasJsonValueObjectPersistenceProjection(project: Project, config: ProjectConfig): Boolean {
-    val source = config.sources["value-object-manifest"] ?: return false
-    val configuredFiles = source.options["files"].asStringList()
+    val source = config.sources["value-object-manifest"]
+    val configuredFiles = source?.options?.get("files").asStringList()
     val files = configuredFiles
         .ifEmpty { config.typeRegistry.valueObjectManifestFiles }
         .map { path -> project.file(path).toPath() }
@@ -385,7 +293,7 @@ private fun analysisMetadataCoordinate(): String {
     val version = PipelinePlugin::class.java.`package`.implementationVersion
         ?.takeIf { value -> value.isNotBlank() }
         ?: "development"
-    return "$CAP4K_ANALYSIS_METADATA_GROUP:$CAP4K_ANALYSIS_METADATA_NAME:$version"
+    return "$KEEL_ANALYSIS_METADATA_GROUP:$KEEL_ANALYSIS_METADATA_NAME:$version"
 }
 
 private fun ensureCompileOnlyModuleDependency(
@@ -396,7 +304,7 @@ private fun ensureCompileOnlyModuleDependency(
     name: String,
     coordinate: String,
 ) {
-    val modulePath = config.modules[moduleRole] ?: return
+    val modulePath = config.moduleRootOrNull(moduleRole) ?: return
     val moduleProject = resolveModuleProject(project.rootProject, modulePath) ?: return
     val compileOnlyConfiguration = moduleProject.configurations.findByName("compileOnly") ?: return
     val hasDependency = compileOnlyConfiguration.dependencies.any { dependency ->
@@ -415,7 +323,7 @@ private fun ensureImplementationDependency(
     name: String,
     coordinate: String,
 ) {
-    val modulePath = config.modules[moduleRole] ?: return
+    val modulePath = config.moduleRootOrNull(moduleRole) ?: return
     val moduleProject = resolveModuleProject(project.rootProject, modulePath) ?: return
     val implementationConfiguration = moduleProject.configurations.findByName("implementation") ?: return
     val hasDependency = implementationConfiguration.dependencies.any { dependency ->
@@ -436,18 +344,18 @@ internal fun generatedSourceModuleRoles(config: ProjectConfig): Set<String> {
     if ("aggregate-projection" in config.generators) {
         roles += "adapter"
     }
-    if ("value-object-manifest" in config.sources) {
+    if ("value-object-manifest" in config.sources || config.typeRegistry.valueObjectManifestFiles.isNotEmpty()) {
         roles += "domain"
     }
     if ("endpoint-rpc" in config.generators) {
         roles += "adapter"
         roles += "endpoint-client"
     }
-    return roles.filterTo(linkedSetOf()) { role -> role in config.modules }
+    return roles.filterTo(linkedSetOf()) { role -> config.moduleRootOrNull(role) != null }
 }
 
 internal fun generatedKotlinSourceRoot(config: ProjectConfig, moduleRole: String): String {
-    val moduleRoot = requireNotNull(config.modules[moduleRole]) {
+    val moduleRoot = requireNotNull(config.moduleRootOrNull(moduleRole)) {
         "$moduleRole module is required"
     }
     return ArtifactLayoutResolver(config.basePackage, config.artifactLayout)
@@ -485,7 +393,7 @@ internal fun cleanGeneratedSourceOutputDirectories(rootProject: Project, config:
 internal fun ensureGeneratedSourceOutputDirectories(rootProject: Project, config: ProjectConfig) {
     generatedSourceOutputDirectories(rootProject, config).forEach { outputDirectory ->
         require(outputDirectory.mkdirs() || outputDirectory.isDirectory) {
-            "Failed to create Cap4k generated Kotlin source root: ${outputDirectory.absolutePath}"
+            "Failed to create Keel generated Kotlin source root: ${outputDirectory.absolutePath}"
         }
     }
 }
@@ -503,7 +411,7 @@ internal fun recordManagedGeneratedSourceOutputDirectories(rootProject: Project,
     }
     val stateFile = generatedSourceManagedRootsStateFile(rootProject)
     require(stateFile.parentFile.mkdirs() || stateFile.parentFile.isDirectory) {
-        "Failed to create Cap4k generated source state directory: ${stateFile.parentFile.absolutePath}"
+        "Failed to create Keel generated source state directory: ${stateFile.parentFile.absolutePath}"
     }
     val mapper = PipelineJson.newMapper()
     val content = PipelineJson.prettyWriter(mapper)
@@ -538,22 +446,22 @@ internal fun readManagedGeneratedSourceOutputRoots(rootProject: Project): Map<St
             "Managed-root state must contain a JSON object"
         }
     } catch (ex: RuntimeException) {
-        throw IllegalStateException("Invalid Cap4k generated source managed-root state: ${stateFile.absolutePath}", ex)
+        throw IllegalStateException("Invalid Keel generated source managed-root state: ${stateFile.absolutePath}", ex)
     }
     require(state.version == GENERATED_SOURCE_MANAGED_ROOTS_STATE_VERSION) {
-        "Unsupported Cap4k generated source managed-root state version ${state.version}: ${stateFile.absolutePath}"
+        "Unsupported Keel generated source managed-root state version ${state.version}: ${stateFile.absolutePath}"
     }
     val roots = requireNotNull(state.roots) {
-        "Invalid Cap4k generated source managed-root state without roots: ${stateFile.absolutePath}"
+        "Invalid Keel generated source managed-root state without roots: ${stateFile.absolutePath}"
     }
     return roots.toSortedMap().mapValues { (role, relativePath) ->
         require(role in GENERATED_SOURCE_MANAGED_ROLES) {
-            "Invalid Cap4k generated source managed role $role in ${stateFile.absolutePath}"
+            "Invalid Keel generated source managed role $role in ${stateFile.absolutePath}"
         }
         val path = Path.of(relativePath).normalize()
         require(relativePath.isNotBlank() && !path.isAbsolute && path.root == null &&
             (path.nameCount == 0 || path.getName(0).toString() != "..")) {
-            "Invalid Cap4k generated source managed root for $role: $relativePath"
+            "Invalid Keel generated source managed root for $role: $relativePath"
         }
         rootProject.projectDir.resolve(path.toString()).also { outputDirectory ->
             validateGeneratedSourceCleanupTarget(rootProject, outputDirectory)
@@ -571,10 +479,10 @@ private fun validateGeneratedSourceCleanupTarget(rootProject: Project, outputDir
         "Generated source cleanup target must stay under the root project directory: $normalized"
     }
     require(
-        normalized.endsWith(Path.of("build", "generated", "cap4k", "main", "kotlin")) ||
-            normalized.endsWith(Path.of("build", "generated", "cap4k", "main", "resources"))
+        normalized.endsWith(Path.of("build", "generated", "keel", "main", "kotlin")) ||
+            normalized.endsWith(Path.of("build", "generated", "keel", "main", "resources"))
     ) {
-        "Generated output cleanup target is not a Cap4k generated root: " + normalized
+        "Generated output cleanup target is not a Keel generated root: " + normalized
     }
 }
 
@@ -584,20 +492,20 @@ private data class GeneratedSourceManagedRootsState(
 )
 
 private fun generatedKotlinSourceDirectory(rootProject: Project, config: ProjectConfig, moduleRole: String): File? {
-    val modulePath = config.modules[moduleRole] ?: return null
+    val modulePath = config.moduleRootOrNull(moduleRole) ?: return null
     val moduleProject = resolveModuleProject(rootProject, modulePath) ?: return null
-    return moduleProject.layout.buildDirectory.dir("generated/cap4k/main/kotlin").get().asFile
+    return moduleProject.layout.buildDirectory.dir("generated/keel/main/kotlin").get().asFile
 }
 
 private fun generatedResourceDirectory(rootProject: Project, config: ProjectConfig, moduleRole: String): File? {
-    val modulePath = config.modules[moduleRole] ?: return null
+    val modulePath = config.moduleRootOrNull(moduleRole) ?: return null
     val moduleProject = resolveModuleProject(rootProject, modulePath) ?: return null
-    return moduleProject.layout.buildDirectory.dir("generated/cap4k/main/resources").get().asFile
+    return moduleProject.layout.buildDirectory.dir("generated/keel/main/resources").get().asFile
 }
 
 internal fun registerGeneratedKotlinSourceSets(rootProject: Project, config: ProjectConfig) {
     generatedSourceModuleRoles(config).forEach { role ->
-        val modulePath = config.modules[role] ?: return@forEach
+        val modulePath = config.moduleRootOrNull(role) ?: return@forEach
         val moduleProject = resolveModuleProject(rootProject, modulePath) ?: return@forEach
         moduleProject.plugins.withId("org.jetbrains.kotlin.jvm") {
             registerGeneratedKotlinSourceDir(moduleProject)
@@ -613,7 +521,7 @@ internal fun registerGeneratedKotlinSourceSets(rootProject: Project, config: Pro
 private fun registerGeneratedResourceDir(moduleProject: Project) {
     moduleProject.extensions.getByType(SourceSetContainer::class.java)
         .named("main") { sourceSet ->
-            sourceSet.resources.srcDir(moduleProject.layout.buildDirectory.dir("generated/cap4k/main/resources"))
+            sourceSet.resources.srcDir(moduleProject.layout.buildDirectory.dir("generated/keel/main/resources"))
         }
 }
 
@@ -631,7 +539,7 @@ private fun registerGeneratedKotlinSourceDir(moduleProject: Project) {
         val srcDir = kotlinSourceDirectorySet.javaClass.methods
             .firstOrNull { method -> method.name == "srcDir" && method.parameterCount == 1 }
             ?: return@configure
-        srcDir.invoke(kotlinSourceDirectorySet, moduleProject.layout.buildDirectory.dir("generated/cap4k/main/kotlin"))
+        srcDir.invoke(kotlinSourceDirectorySet, moduleProject.layout.buildDirectory.dir("generated/keel/main/kotlin"))
     }
 }
 
@@ -640,8 +548,8 @@ internal fun wireGeneratedSourceCompilation(
     config: ProjectConfig,
     generateSourcesTask: TaskProvider<out Task>,
 ) {
-    config.modules.keys.forEach { role ->
-        val modulePath = config.modules[role] ?: return@forEach
+    (config.modules.keys + generatedSourceModuleRoles(config)).forEach { role ->
+        val modulePath = config.moduleRootOrNull(role) ?: return@forEach
         val moduleProject = resolveModuleProject(rootProject, modulePath) ?: return@forEach
         val consumerTaskNames = if (role == "endpoint-client" && "endpoint-rpc" in config.generators) {
             GENERATED_SOURCE_AND_RESOURCE_CONSUMER_TASK_NAMES
@@ -681,19 +589,29 @@ internal fun inferAnalysisDependencies(project: Project, config: ProjectConfig):
             ?.get("inputDirs")
             .asStringList()
         inputDirs.forEach { inputDir ->
-            inferredDependencies += relevantTasksForInputDir(allProjects, inputDir, "compileKotlin")
+            val resolvedInputDir = Path.of(inputDir).let { path ->
+                if (path.isAbsolute) {
+                    path
+                } else {
+                    project.projectDir.toPath().resolve(path)
+                }
+            }.toAbsolutePath().normalize()
+            inferredDependencies += relevantTasksForInputDir(allProjects, resolvedInputDir, "compileKotlin")
         }
     }
 
     return inferredDependencies.toList()
 }
 
-private fun relevantTasksForInputDir(allProjects: Iterable<Project>, inputDir: String, taskName: String): List<Task> {
-    val normalizedInputDir = inputDir.toNormalizedPath()
+private fun relevantTasksForInputDir(
+    allProjects: Iterable<Project>,
+    inputDir: Path,
+    taskName: String,
+): List<Task> {
     return allProjects.mapNotNull { candidate ->
         val task = candidate.tasks.findByName(taskName) ?: return@mapNotNull null
         val candidateBuildDir = candidate.layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
-        if (normalizedInputDir.startsWith(candidateBuildDir)) {
+        if (inputDir.startsWith(candidateBuildDir)) {
             task
         } else {
             null
@@ -701,10 +619,10 @@ private fun relevantTasksForInputDir(allProjects: Iterable<Project>, inputDir: S
     }
 }
 
-private fun resolveModuleProject(rootProject: Project, modulePath: String): Project? {
+internal fun resolveModuleProject(rootProject: Project, modulePath: String): Project? {
     val normalizedModulePath = modulePath.trim()
     if (normalizedModulePath.isEmpty()) {
-        return null
+        return rootProject
     }
 
     val gradleProjectPath = normalizedModulePath.toGradleProjectPath()
@@ -741,9 +659,6 @@ private fun Any?.asStringList(): List<String> =
         is Array<*> -> this.mapNotNull { it?.toString() }
         else -> listOf(this.toString())
     }
-
-private fun String.toNormalizedPath(): Path =
-    Path.of(this).toAbsolutePath().normalize()
 
 internal fun generatedSourceTaskInputSnapshot(rootProject: Project, config: ProjectConfig): String {
     val generatedRoots = generatedSourceModuleRoles(config)
@@ -826,7 +741,6 @@ private fun sha256Hex(value: String): String =
 
 internal fun generatedSourceTaskInputFiles(
     project: Project,
-    extension: Cap4kExtension,
     config: ProjectConfig,
 ): FileCollection {
     val inputs = mutableListOf<Any>()
@@ -839,7 +753,7 @@ internal fun generatedSourceTaskInputFiles(
         ?.get("files")
         .asStringList()
         .mapTo(inputs) { project.file(it) }
-    extension.types.registryFile.orNull?.let { registryFile ->
+    config.typeRegistry.registryFile.takeIf { it.isNotBlank() }?.let { registryFile ->
         inputs += project.file(registryFile)
     }
     config.sources["db"]
@@ -868,39 +782,40 @@ internal fun dbRunScriptInputFiles(project: Project, dbUrl: String): List<File> 
         .toList()
 }
 
-private fun rebaseGeneratedSourcePlanItem(
+private fun rebaseGeneratedSourcePlanItemForGradle(
     rootProject: Project,
     config: ProjectConfig,
     item: ArtifactPlanItem,
 ): ArtifactPlanItem {
-    if (item.outputKind !in GENERATED_OUTPUT_KINDS) {
-        return item
+    val rebased = GeneratedSourcePaths.rebaseGeneratedSourcePlanItem(rootProject.projectDir.toPath(), config, item)
+    if (rebased.outputKind !in GENERATED_OUTPUT_KINDS) {
+        return rebased
     }
-    val moduleRoot = config.modules[item.moduleRole] ?: return item
-    val plannedRoot = when (item.outputKind) {
-        ArtifactOutputKind.GENERATED_SOURCE -> ArtifactLayoutResolver(config.basePackage, config.artifactLayout)
-            .generatedKotlinSourceRoot(moduleRoot)
-            .toSlashPath()
-        ArtifactOutputKind.GENERATED_RESOURCE -> (moduleRoot + "/build/generated/cap4k/main/resources").toSlashPath()
-        else -> return item
+    val (actualRoot, plannedRoot) = when (rebased.outputKind) {
+        ArtifactOutputKind.GENERATED_SOURCE -> {
+            val actual = generatedKotlinSourceDirectory(rootProject, config, item.moduleRole) ?: return rebased
+            actual.toRootRelativeSlash(rootProject) to rebased.resolvedOutputRoot
+        }
+
+        ArtifactOutputKind.GENERATED_RESOURCE -> {
+            val actual = generatedResourceDirectory(rootProject, config, item.moduleRole) ?: return rebased
+            actual.toRootRelativeSlash(rootProject) to rebased.resolvedOutputRoot
+        }
+
+        else -> return rebased
     }
-    val resolvedRoot = when (item.outputKind) {
-        ArtifactOutputKind.GENERATED_SOURCE -> resolvedGeneratedKotlinSourceRoot(rootProject, config, item.moduleRole)
-        ArtifactOutputKind.GENERATED_RESOURCE -> generatedResourceDirectory(rootProject, config, item.moduleRole)
-            ?.toRootRelativeSlash(rootProject)
-        else -> null
-    } ?: return item
     val normalizedOutputPath = item.outputPath.toSlashPath()
-    if (normalizedOutputPath != plannedRoot && !normalizedOutputPath.startsWith("$plannedRoot/")) {
-        return item.copy(resolvedOutputRoot = resolvedRoot)
+    val suffix = if (normalizedOutputPath == plannedRoot || normalizedOutputPath.startsWith("$plannedRoot/")) {
+        normalizedOutputPath.removePrefix(plannedRoot).trimStart('/')
+    } else {
+        return rebased.copy(resolvedOutputRoot = actualRoot)
     }
-    val suffix = normalizedOutputPath.removePrefix(plannedRoot).trimStart('/')
-    val rebasedOutputPath = listOf(resolvedRoot, suffix)
+    val rebasedOutputPath = listOf(actualRoot, suffix)
         .filter { it.isNotBlank() }
         .joinToString("/")
-    return item.copy(
+    return rebased.copy(
         outputPath = rebasedOutputPath,
-        resolvedOutputRoot = resolvedRoot,
+        resolvedOutputRoot = actualRoot,
     )
 }
 
@@ -921,305 +836,51 @@ internal fun buildSourceRunner(
     config: ProjectConfig,
     exportEnabled: Boolean,
     generatedSourcesOnly: Boolean = false,
-): PipelineRunner {
-    val extensionRuntime = loadPipelineExtensionRuntime(project, config)
-    val runner = DefaultPipelineRunner(
-        sources = builtInAuthoringSourceProviders(),
-        generators = builtInAuthoringGeneratorProviders(),
-        assembler = DefaultCanonicalAssembler(),
-        renderer = PebbleArtifactRenderer(
-            PresetTemplateResolver(
-                preset = config.templates.preset,
-                overrideDirs = config.templates.overrideDirs,
-                addonTemplateClassLoaders = extensionRuntime.addonTemplateClassLoaders,
-            )
-        ),
-        exporter = if (exportEnabled) {
-            val filesystemExporter = FilesystemArtifactExporter(project.projectDir.toPath())
-            if (generatedSourcesOnly) {
-                FilteringArtifactExporter(filesystemExporter) { artifact ->
-                    artifact.outputKind in GENERATED_OUTPUT_KINDS
-                }
-            } else {
-                filesystemExporter
-            }
-        } else {
-            NoopArtifactExporter()
-        },
-        transformPlanItem = { item -> rebaseGeneratedSourcePlanItem(project.rootProject, config, item) },
-        includePlanItem = if (generatedSourcesOnly) {
-            { item -> item.outputKind in GENERATED_OUTPUT_KINDS }
-        } else {
-            { true }
-        },
-        artifactAddons = extensionRuntime.artifactAddons,
-        managedFieldPolicies = extensionRuntime.managedFieldPolicies,
-    )
-    return ValueObjectManifestSourceConfigPipelineRunner(project, runner.closeAfterRun(extensionRuntime))
-}
-
-private class ValueObjectManifestSourceConfigPipelineRunner(
-    private val project: Project,
-    private val delegate: PipelineRunner,
-) : PipelineRunner {
-    override fun run(config: ProjectConfig): PipelineResult =
-        delegate.run(config.withValueObjectManifestSourceConfig(project))
-}
-
-private fun ProjectConfig.withValueObjectManifestSourceConfig(project: Project): ProjectConfig {
-    if (typeRegistry.valueObjectManifestFiles.isEmpty()) {
-        return this
-    }
-    val files = typeRegistry.valueObjectManifestFiles.map { path -> project.file(path).absolutePath }
-    val sourceConfig = SourceConfig(
-        options = mapOf("files" to files),
-    )
-    return copy(
-        sources = sources + ("value-object-manifest" to sourceConfig)
-    )
-}
-
-internal fun buildAnalysisRunner(project: Project, config: ProjectConfig, exportEnabled: Boolean): PipelineRunner {
-    val extensionRuntime = loadPipelineExtensionRuntime(project, config)
-    val runner = DefaultPipelineRunner(
-        sources = builtInAnalysisSourceProviders(),
-        generators = builtInAnalysisGeneratorProviders(),
-        assembler = DefaultCanonicalAssembler(),
-        renderer = PebbleArtifactRenderer(
-            PresetTemplateResolver(
-                preset = config.templates.preset,
-                overrideDirs = config.templates.overrideDirs,
-                addonTemplateClassLoaders = extensionRuntime.addonTemplateClassLoaders,
-            )
-        ),
-        exporter = if (exportEnabled) {
-            FilesystemArtifactExporter(project.projectDir.toPath())
-        } else {
-            NoopArtifactExporter()
-        },
-        artifactAddons = extensionRuntime.artifactAddons,
-    )
-    return runner.closeAfterRun(extensionRuntime)
-}
-
-internal fun builtInAuthoringSourceProviders(): List<SourceProvider> = listOf(
-    DbSchemaSourceProvider(),
-    EnumManifestSourceProvider(),
-    ValueObjectManifestSourceProvider(),
-    DesignJsonSourceProvider(),
+): PipelineRunner = KeelRunnerAssembly.build(
+    projectDir = project.projectDir.toPath(),
+    config = config,
+    extensionFiles = pipelineExtensionClasspath(project).files,
+    exportEnabled = exportEnabled,
+    generatedSourcesOnly = generatedSourcesOnly,
+    analysis = false,
+    outDir = project.projectDir.toPath(),
+    transformPlanItem = { item -> rebaseGeneratedSourcePlanItemForGradle(project.rootProject, config, item) },
 )
 
-internal fun builtInAnalysisSourceProviders(): List<SourceProvider> = listOf(
-    IrAnalysisSourceProvider(),
-)
-
-internal fun builtInAuthoringGeneratorProviders(): List<GeneratorProvider> = listOf(
-    DesignCommandArtifactPlanner(),
-    DesignQueryArtifactPlanner(),
-    DesignQueryHandlerArtifactPlanner(),
-    DesignCapabilityArtifactPlanner(),
-    DesignCapabilityHandlerArtifactPlanner(),
-    DesignEndpointArtifactPlanner(),
-    DesignEndpointRpcArtifactPlanner(),
-    DesignDomainEventArtifactPlanner(),
-    DesignDomainEventHandlerArtifactPlanner(),
-    DesignDomainServiceArtifactPlanner(),
-    DesignIntegrationEventArtifactPlanner(),
-    DesignIntegrationEventSubscriberArtifactPlanner(),
-    ValueObjectArtifactPlanner(),
-    EnumManifestArtifactPlanner(),
-    AggregateArtifactPlanner(),
-    AggregateProjectionArtifactPlanner(),
-)
-
-internal fun builtInAnalysisGeneratorProviders(): List<GeneratorProvider> = listOf(
-    FlowArtifactPlanner(),
-)
-
-internal fun builtInCapabilityDescriptors() =
-    (builtInAuthoringSourceProviders() + builtInAnalysisSourceProviders()).map(SourceProvider::descriptor) +
-        (builtInAuthoringGeneratorProviders() + builtInAnalysisGeneratorProviders()).map(GeneratorProvider::descriptor)
-
-internal data class PipelineExtensionRuntime(
-    val providers: List<PipelineExtensionProvider>,
-    val contributions: List<PipelineContributionBinding<PipelineContribution>>,
-    val artifactAddons: List<PipelineContributionBinding<ArtifactAddonProvider>>,
-    val managedFieldPolicies: List<PipelineContributionBinding<ManagedFieldPolicyProvider>>,
-    val addonTemplateClassLoaders: Map<String, ClassLoader>,
-    val closeables: List<AutoCloseable>,
-)
-
-internal fun loadPipelineExtensionRuntime(project: Project, config: ProjectConfig): PipelineExtensionRuntime {
-    val configuration = project.configurations.findByName(CAP4K_PIPELINE_EXTENSION_CONFIGURATION_NAME)
-        ?: return emptyPipelineExtensionRuntime()
-    return loadPipelineExtensionRuntime(
-        files = configuration.files,
-        parent = PipelineExtensionLoader::class.java.classLoader,
+internal fun buildAnalysisRunner(project: Project, config: ProjectConfig, exportEnabled: Boolean): PipelineRunner =
+    KeelRunnerAssembly.build(
+        projectDir = project.projectDir.toPath(),
         config = config,
+        extensionFiles = pipelineExtensionClasspath(project).files,
+        exportEnabled = exportEnabled,
+        generatedSourcesOnly = false,
+        analysis = true,
+        outDir = project.projectDir.toPath(),
+        transformPlanItem = { item -> rebaseGeneratedSourcePlanItemForGradle(project.rootProject, config, item) },
     )
-}
-
-internal fun loadPipelineExtensionRuntime(
-    files: Collection<File>,
-    parent: ClassLoader,
-    config: ProjectConfig = ProjectConfig(),
-    classLoaderFactory: (Collection<File>, ClassLoader) -> URLClassLoader = PipelineExtensionLoader::classLoader,
-    extensionLoader: (ClassLoader) -> LoadedPipelineExtensions = PipelineExtensionLoader::load,
-    templateClassLoaderFactory: (ArtifactAddonProvider) -> URLClassLoader = PipelineExtensionLoader::templateClassLoader,
-): PipelineExtensionRuntime {
-    if (files.isEmpty()) {
-        require(config.pipelineExtensions.isEmpty()) {
-            "Configured Pipeline Extensions are not installed: ${config.pipelineExtensions.keys.sorted().joinToString(", ")}"
-        }
-        return emptyPipelineExtensionRuntime()
-    }
-    val classLoader = classLoaderFactory(files, parent)
-    val loaded = try {
-        extensionLoader(classLoader).also { extensions ->
-            validatePipelineExtensionConfiguration(config, extensions)
-        }
-    } catch (failure: Throwable) {
-        closeAfterLoadFailure(classLoader, failure)
-        throw failure
-    }
-    val closeables = mutableListOf<AutoCloseable>(classLoader)
-    val templateClassLoaders = linkedMapOf<String, ClassLoader>()
-    try {
-        loaded.artifactAddons.forEach { binding ->
-            val provider = binding.contribution
-            val templateClassLoader = templateClassLoaderFactory(provider)
-            closeables += templateClassLoader
-            templateClassLoaders[provider.id] = templateClassLoader
-        }
-    } catch (failure: Throwable) {
-        closeAfterLoadFailure(closeables.asReversed(), failure)
-        throw failure
-    }
-    return PipelineExtensionRuntime(
-        providers = loaded.providers,
-        contributions = loaded.contributions,
-        artifactAddons = loaded.artifactAddons,
-        managedFieldPolicies = loaded.managedFieldPolicies,
-        addonTemplateClassLoaders = templateClassLoaders,
-        closeables = closeables,
-    )
-}
-
-private fun emptyPipelineExtensionRuntime(): PipelineExtensionRuntime =
-    PipelineExtensionRuntime(
-        providers = emptyList(),
-        contributions = emptyList(),
-        artifactAddons = emptyList(),
-        managedFieldPolicies = emptyList(),
-        addonTemplateClassLoaders = emptyMap(),
-        closeables = emptyList(),
-    )
-
-internal fun validatePipelineExtensionConfiguration(
-    config: ProjectConfig,
-    loaded: LoadedPipelineExtensions,
-) {
-    val providersById = loaded.providers.associateBy { it.descriptor.id }
-    val contributionsByExtension = loaded.contributions.groupBy { it.extensionId }
-    config.pipelineExtensions.forEach { (extensionKey, extensionConfig) ->
-        require(extensionKey == extensionConfig.id) {
-            "Configured pipeline extension key does not match extension id: $extensionKey != ${extensionConfig.id}"
-        }
-        require(extensionKey in providersById) {
-            "Configured pipeline extension is not loaded: $extensionKey"
-        }
-        val contributionIds = contributionsByExtension[extensionKey]
-            .orEmpty()
-            .map { binding -> PipelineExtensionLoader.contributionId(binding.contribution) }
-            .toSet()
-        extensionConfig.contributions.forEach { (contributionKey, contributionConfig) ->
-            require(contributionKey == contributionConfig.id) {
-                "Configured pipeline contribution key does not match contribution id in " +
-                    "$extensionKey: $contributionKey != ${contributionConfig.id}"
-            }
-            require(contributionKey in contributionIds) {
-                "Configured pipeline contribution is not loaded: $extensionKey/$contributionKey"
-            }
-        }
-    }
-}
-
-internal fun PipelineExtensionRuntime.close() {
-    var firstFailure: Throwable? = null
-    closeables.asReversed().forEach { closeable ->
-        try {
-            closeable.close()
-        } catch (failure: Throwable) {
-            if (firstFailure == null) {
-                firstFailure = failure
-            } else {
-                firstFailure.addSuppressed(failure)
-            }
-        }
-    }
-    firstFailure?.let { throw it }
-}
-
-private fun closeAfterLoadFailure(closeable: AutoCloseable, failure: Throwable) {
-    closeAfterLoadFailure(listOf(closeable), failure)
-}
-
-private fun closeAfterLoadFailure(closeables: Iterable<AutoCloseable>, failure: Throwable) {
-    closeables.forEach { closeable ->
-        try {
-            closeable.close()
-        } catch (closeFailure: Throwable) {
-            failure.addSuppressed(closeFailure)
-        }
-    }
-}
-
-private fun PipelineRunner.closeAfterRun(runtime: PipelineExtensionRuntime): PipelineRunner =
-    if (runtime.closeables.isEmpty()) {
-        this
-    } else {
-        CloseablePipelineRunner(this, runtime.closeables)
-    }
-
-internal class CloseablePipelineRunner(
-    private val delegate: PipelineRunner,
-    private val closeables: List<AutoCloseable>,
-) : PipelineRunner {
-    override fun run(config: ProjectConfig): PipelineResult {
-        var primaryFailure: Throwable? = null
-        try {
-            return delegate.run(config)
-        } catch (failure: Throwable) {
-            primaryFailure = failure
-            throw failure
-        } finally {
-            closeAll(primaryFailure)
-        }
-    }
-
-    private fun closeAll(primaryFailure: Throwable?) {
-        var closeFailure: Throwable? = null
-        closeables.asReversed().forEach { closeable ->
-            try {
-                closeable.close()
-            } catch (failure: Throwable) {
-                if (primaryFailure != null) {
-                    primaryFailure.addSuppressed(failure)
-                } else if (closeFailure == null) {
-                    closeFailure = failure
-                } else {
-                    closeFailure.addSuppressed(failure)
-                }
-            }
-        }
-        if (primaryFailure == null && closeFailure != null) {
-            throw closeFailure
-        }
-    }
-}
 
 internal fun buildGeneratedSourceRunner(project: Project, config: ProjectConfig): PipelineRunner =
     buildSourceRunner(project, config, exportEnabled = true, generatedSourcesOnly = true)
 
 internal fun buildRunner(project: Project, config: ProjectConfig, exportEnabled: Boolean): PipelineRunner =
     buildSourceRunner(project, config, exportEnabled)
+
+internal fun builtInAuthoringSourceProviders(): List<SourceProvider> = KeelPipeline.authoringSourceProviders()
+
+internal fun builtInAnalysisSourceProviders(): List<SourceProvider> = KeelPipeline.analysisSourceProviders()
+
+internal fun builtInAuthoringGeneratorProviders(): List<GeneratorProvider> = KeelPipeline.authoringGeneratorProviders()
+
+internal fun builtInAnalysisGeneratorProviders(): List<GeneratorProvider> = KeelPipeline.analysisGeneratorProviders()
+
+internal fun builtInCapabilityDescriptors(): List<PipelineCapabilityDescriptor> = KeelPipeline.capabilityDescriptors()
+
+internal fun loadPipelineExtensionRuntime(project: Project, config: ProjectConfig): PipelineExtensionRuntime {
+    val configuration = project.configurations.findByName(KEEL_PIPELINE_CONFIGURATION_NAME)
+        ?: return com.only4.keel.plugin.pipeline.core.emptyPipelineExtensionRuntime()
+    return loadPipelineExtensionRuntime(
+        files = configuration.files,
+        parent = PipelinePlugin::class.java.classLoader,
+        config = config,
+    )
+}

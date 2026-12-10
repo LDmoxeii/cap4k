@@ -179,8 +179,8 @@ class AgentSnapshotCodecTest {
                         AgentAnalysisSource("source-b", "module-b\\build\\analysis"),
                         AgentAnalysisSource("source-a", "module-a/build/analysis"),
                     ),
-                    plannedOutputPaths = listOf("analysis\\flows\\index.json", "analysis/flows/index.json"),
-                    availableOutputPaths = listOf("analysis\\flows\\index.json"),
+                    plannedOutputPaths = listOf("build\\keel\\views\\flows\\index.json", "build/keel/views/flows/index.json"),
+                    availableOutputPaths = listOf("build\\keel\\views\\flows\\index.json"),
                     diagnosticIds = listOf("graph.z", "graph.a", "graph.a"),
                 ),
                 AgentAnalysisPartition(
@@ -219,8 +219,8 @@ class AgentSnapshotCodecTest {
         assertEquals(listOf("nodes", "relationships"), graph.counts.keys.toList())
         assertEquals(listOf("source-a", "source-b"), graph.sources.map { it.id })
         assertEquals(listOf("module-a/build/analysis", "module-b/build/analysis"), graph.sources.map { it.path })
-        assertEquals(listOf("analysis/flows/index.json"), graph.plannedOutputPaths)
-        assertEquals(listOf("analysis/flows/index.json"), graph.availableOutputPaths)
+        assertEquals(listOf("build/keel/views/flows/index.json"), graph.plannedOutputPaths)
+        assertEquals(listOf("build/keel/views/flows/index.json"), graph.availableOutputPaths)
         assertEquals(listOf("graph.a", "graph.z"), graph.diagnosticIds)
 
         val analysisReference = encoded.manifest.sections.single { section -> section.id == "analysis" }
@@ -340,7 +340,7 @@ class AgentSnapshotCodecTest {
                 evidence = listOf(
                     AgentEvidence(
                         kind = "plan",
-                        path = "build/cap4k/plan.json",
+                        path = "build/keel/plan.json",
                         freshness = AgentEvidenceFreshness.UNKNOWN,
                         reason = "live source freshness cannot be proven",
                         nextAction = PipelinePublicTasks.PLAN,

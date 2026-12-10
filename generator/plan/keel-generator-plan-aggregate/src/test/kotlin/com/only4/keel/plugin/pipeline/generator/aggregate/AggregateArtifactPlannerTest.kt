@@ -328,8 +328,8 @@ class AggregateArtifactPlannerTest {
         generatedItems.forEach { item ->
             assertEquals(ArtifactOutputKind.GENERATED_SOURCE, item.outputKind, item.templateId)
             assertEquals(ConflictPolicy.OVERWRITE, item.conflictPolicy, item.templateId)
-            assertTrue(item.outputPath.contains("/build/generated/cap4k/main/kotlin/"), item.outputPath)
-            assertTrue(item.resolvedOutputRoot.endsWith("build/generated/cap4k/main/kotlin"), item.resolvedOutputRoot)
+            assertTrue(item.outputPath.contains("/build/generated/keel/main/kotlin/"), item.outputPath)
+            assertTrue(item.resolvedOutputRoot.endsWith("build/generated/keel/main/kotlin"), item.resolvedOutputRoot)
         }
         assertEquals(ArtifactOutputKind.CHECKED_IN_SOURCE, plan.single { it.templateId == "aggregate/factory.kt.peb" }.outputKind)
         assertAggregateElement(
@@ -555,14 +555,14 @@ class AggregateArtifactPlannerTest {
                 val contentId = itemsByType.getValue("ContentId")
                 assertEquals("domain", contentId.moduleRole)
                 assertEquals(
-                    "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/content/ContentId.kt",
+                    "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/content/ContentId.kt",
                     contentId.outputPath,
                 )
                 assertEquals("com.acme.demo.domain.aggregates.content", contentId.context["packageName"])
                 assertEquals(StrongIdKind.OWN_ID.name, contentId.context["kind"])
                 assertEquals(ArtifactOutputKind.GENERATED_SOURCE, contentId.outputKind)
                 assertEquals(ConflictPolicy.OVERWRITE, contentId.conflictPolicy)
-                assertEquals("demo-domain/build/generated/cap4k/main/kotlin", contentId.resolvedOutputRoot)
+                assertEquals("demo-domain/build/generated/keel/main/kotlin", contentId.resolvedOutputRoot)
                 assertAggregateElement(
                     contentId,
                     aggregate = "Content",
@@ -577,14 +577,14 @@ class AggregateArtifactPlannerTest {
                 val authorId = itemsByType.getValue("AuthorId")
                 assertEquals("domain", authorId.moduleRole)
                 assertEquals(
-                    "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/shared/ids/AuthorId.kt",
+                    "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/shared/ids/AuthorId.kt",
                     authorId.outputPath,
                 )
                 assertEquals("com.acme.demo.domain.shared.ids", authorId.context["packageName"])
                 assertEquals(StrongIdKind.REFERENCE.name, authorId.context["kind"])
                 assertEquals(ArtifactOutputKind.GENERATED_SOURCE, authorId.outputKind)
                 assertEquals(ConflictPolicy.OVERWRITE, authorId.conflictPolicy)
-                assertEquals("demo-domain/build/generated/cap4k/main/kotlin", authorId.resolvedOutputRoot)
+                assertEquals("demo-domain/build/generated/keel/main/kotlin", authorId.resolvedOutputRoot)
                 assertAggregateElement(
                     authorId,
                     aggregate = "",
@@ -599,7 +599,7 @@ class AggregateArtifactPlannerTest {
                 val contentRefId = itemsByType.getValue("ContentRefId")
                 assertEquals("domain", contentRefId.moduleRole)
                 assertEquals(
-                    "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/content/ContentRefId.kt",
+                    "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/content/ContentRefId.kt",
                     contentRefId.outputPath,
                 )
                 assertEquals("com.acme.demo.domain.aggregates.content", contentRefId.context["packageName"])
@@ -1293,7 +1293,7 @@ class AggregateArtifactPlannerTest {
 
         assertFalse(plan.any { it.templateId == "aggregate/schema_base.kt.peb" })
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/model/user_message/UserMessage.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/model/user_message/UserMessage.kt",
             entityItem.outputPath,
         )
         assertEquals(
@@ -1301,7 +1301,7 @@ class AggregateArtifactPlannerTest {
             factory.outputPath,
         )
         assertEquals(
-            "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/persistence/repositories/UserMessageRepository.kt",
+            "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/persistence/repositories/UserMessageRepository.kt",
             repositoryItem.outputPath,
         )
         assertEquals("com.only4.keel.ddd.domain.repo.schema", schemaItem.context["schemaRuntimePackage"])
@@ -4701,7 +4701,7 @@ class AggregateArtifactPlannerTest {
         assertEquals(5, planItems.size)
         assertFalse(planItems.any { it.templateId == "aggregate/schema_base.kt.peb" })
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/_share/meta/video_post/SVideoPost.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/_share/meta/video_post/SVideoPost.kt",
             planItems.first { it.templateId == "aggregate/schema.kt.peb" }.outputPath,
         )
         assertEquals(
@@ -4725,7 +4725,7 @@ class AggregateArtifactPlannerTest {
             planItems.first { it.templateId == "aggregate/schema.kt.peb" }.context.containsKey("repositorySupportQuerydsl"),
         )
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt",
             planItems.first { it.templateId == "aggregate/entity.kt.peb" }.outputPath,
         )
         val entityContext = planItems.first { it.templateId == "aggregate/entity.kt.peb" }.context
@@ -4740,7 +4740,7 @@ class AggregateArtifactPlannerTest {
             entityContext["idField"],
         )
         assertEquals(
-            "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/domain/repositories/VideoPostRepository.kt",
+            "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/domain/repositories/VideoPostRepository.kt",
             planItems.first { it.templateId == "aggregate/repository.kt.peb" }.outputPath,
         )
         val repositoryContext = planItems.first { it.templateId == "aggregate/repository.kt.peb" }.context
@@ -4817,10 +4817,10 @@ class AggregateArtifactPlannerTest {
         val planItems = planAggregate(aggregateConfig(), model)
 
         assertTrue(planItems.any {
-            it.outputPath == "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/video/VideoFile.kt"
+            it.outputPath == "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/video/VideoFile.kt"
         })
         assertTrue(planItems.any {
-            it.outputPath == "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/_share/meta/video/SVideoFile.kt"
+            it.outputPath == "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/_share/meta/video/SVideoFile.kt"
         })
         assertFalse(planItems.any { it.outputPath.endsWith("/VideoFileRepository.kt") })
         assertFalse(planItems.any { it.outputPath.endsWith("/VideoFileFactory.kt") })
@@ -5221,7 +5221,7 @@ class AggregateArtifactPlannerTest {
         val schemaFields = schemaPlan.context.getValue("fields") as List<Map<String, Any?>>
 
         assertEquals(
-            "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/model/video_post/enums/Visibility.kt",
+            "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/model/video_post/enums/Visibility.kt",
             localEnum.outputPath,
         )
         assertEquals(

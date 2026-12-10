@@ -12,8 +12,8 @@
 - field 的 `type` 必须写 formal Kotlin-style type expression，不能写 `self`；nullability 属于 type expression，不再使用独立 `nullable`。
 - `domain_event.fields` 是生成事件的完整 payload；省略或留空时生成无 payload 的 marker event。
 - `domain_event.aggregates` 只表达归属和放置，不会隐式生成 Aggregate、Entity、Strong ID 或 snapshot 字段。
-- Domain Event field 的 resolved semantic type graph 不得直接或嵌套包含 cap4k 已知的 Aggregate/Entity；应显式使用标量、Strong ID、Value Object、enum 或专用不可变 snapshot。
-- analysis outputs 是 observation evidence，不满足本页 Design JSON contract，也不能通过 `sources.designJson.files` 回灌。design inputs 只来自作者显式维护的 design files。
+- Domain Event field 的 resolved semantic type graph 不得直接或嵌套包含 Keel 已知的 Aggregate/Entity；应显式使用标量、Strong ID、Value Object、enum 或专用不可变 snapshot。
+- Analysis outputs are observation evidence, not Design JSON input. Flow graph and detail data cannot be registered through `sources.design-json.options.files`.
 
 ## 支持的 Normal Tags
 
@@ -198,9 +198,9 @@ Provider 的本地实现和 generated RPC Consumer remote Handler 都以各自�
 | `integration_event` | 表达 service boundary published language；必须声明 `eventName`。 |
 | `domain_service` | 用于跨对象领域判断，不放 HTTP、message、database protocol。 |
 
-## Analysis 输出边界
+## Analysis 片段边界
 
-analysis outputs 是 observation evidence，不是 Design JSON input。Flow 图数据、archify candidates、detail 子图和 Aggregate Structure 结构证据都不能加入 `sources.designJson.files`。不要为了回灌这些文件而把 `repository` 等 analysis-only 形状添加为 normal tag；`repository` 不在受支持的 Normal Tags 中。
+Flow analysis observes existing graph relationships and emits separate flow JSON and archify candidates. Those files are not Design JSON: do not add them to `sources.design-json.options.files` or invent a tag for them. `repository` is not a supported normal tag.
 
 跨上下文复用 Integration Event 时，可以复制 outbound published-language contract，并显式把 artifact variant 改为 inbound。这个修改是消费上下文的新设计决策；Analyzer 和 Generator 都不会自动改变 event direction。
 

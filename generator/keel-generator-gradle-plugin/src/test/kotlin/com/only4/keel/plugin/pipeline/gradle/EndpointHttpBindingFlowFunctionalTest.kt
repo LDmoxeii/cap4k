@@ -32,8 +32,8 @@ class EndpointHttpBindingFlowFunctionalTest {
 
         val analysisResult = FunctionalFixtureSupport.runner(
             projectDir,
-            "cap4kAnalysisPlan",
-            "cap4kAnalysisGenerate",
+            "keelAnalysisPlan",
+            "keelAnalysisGenerate",
             "--no-parallel",
         ).build()
         assertTrue(analysisResult.output.contains("BUILD SUCCESSFUL"), analysisResult.output)

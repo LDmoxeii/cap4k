@@ -10,9 +10,9 @@ verification 是 authoring 螺旋的反馈面。它不只是证明某个命令�
 
 - 业务规则是否在 domain/application 的手写位置，而不是 adapter 或 build-owned generated source。
 - Command、Query、Capability、Subscriber 和 Scheduled Reaction 是否各自承担正确职责。
-- `design/design.json`、schema、`types.enumManifest`、`types.valueObjectManifest` 和 source 是否使用一致命名。
+- `design/design.json`、schema、`types.enumManifests`、`types.valueObjectManifests` 和 source 是否使用一致命名。
 - module placement 是否符合 [Architecture](../architecture/index.md)。
-- `build/cap4k/plan.json` 中的 `outputPath`、`templateId`、`moduleRole` 和 `conflictPolicy` 是否保护生成骨架与手写逻辑。
+- `build/keel/plan.json` 中的 `outputPath`、`templateId`、`moduleRole` 和 `conflictPolicy` 是否保护生成骨架与手写逻辑。
 
 静态审查适合发现“看起来能跑，但边界已经错位”的问题。比如 adapter 中出现发布条件判断，或 Query handler 中出现状态变更，即使 smoke path 仍然成功，也应该反馈到 technical design。
 
@@ -45,9 +45,9 @@ HTTP examples 是运行路径证据。参考项目的 [Run The Reference Project
 generation evidence 说明 generator 如何理解输入和 ownership。参考项目中：
 
 - committed evidence：`design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、tests 和 `.http`。
-- local generated evidence：运行 README generation 入口后出现的 `build/cap4k/plan.json`。
+- local generated evidence：运行 generation 入口后出现的 `build/keel/plan.json`。
 
-`build/cap4k/plan.json` 适合审查 generator output ownership。它可以暴露 module placement、template choice、output kind 和 conflict policy 问题。它不应该被解释为业务规则来源，也不应该替代 source 和 tests。
+`build/keel/plan.json` 适合审查 generator output ownership。它可以暴露 module placement、template choice、output kind 和 conflict policy 问题。它不应该被解释为业务规则来源，也不应该替代 source 和 tests。
 
 当 plan evidence 和 source 不一致时，反馈路径通常是：
 
@@ -57,7 +57,7 @@ generation evidence 说明 generator 如何理解输入和 ownership。参考项
 
 ## Analysis Evidence
 
-analysis evidence 说明现有代码结构如何连接。运行 README analysis 入口后，本地 `build/cap4k/analysis-plan.json` 是 analysis generation plan evidence，`build/keel/views/flows/` 保存 flow 图数据、archify candidates、detail 子图和 `index.json`。它们和 `build/cap4k/plan.json` 一样，是本地 generated evidence，不是提交源码真相。
+analysis evidence 说明现有代码结构如何连接。运行 README analysis 入口后，`build/keel/analysis-plan.json` 记录计划，`build/keel/views/flows/` 生成 Flow JSON、archify candidates 与 detail 子图。它们和 `build/keel/plan.json` 一样，是本地 generated evidence，不是提交源码真相。
 
 analysis flow 可以帮助作者看到 controller、subscriber、job、Command、Query 和 Capability flow 的连接方式。若 flow 显示 adapter 直接推进状态、Subscriber 过度分支、polling fallback 产生第二套事实来源，反馈应该回到 technical design 或 implementation surface。
 

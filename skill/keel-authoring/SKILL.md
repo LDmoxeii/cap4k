@@ -15,7 +15,7 @@ This skill is for business projects that consume keel public capabilities. Do no
 
 1. Read `routing.yaml` and select the smallest matching operation route.
 2. Generate or refresh the read-only Keel Agent API snapshot for the current project.
-3. Read `build/cap4k/agent/manifest.json` first, then only the route's `agent_sections` whose manifest status makes them useful.
+3. Read `build/keel/agent/manifest.json` first, then only the route's `agent_sections` whose manifest status makes them useful.
 4. Load only the route's `required_reads`.
 
 If Gradle fails before the Agent API task starts, use the ordinary Gradle failure as evidence and do not claim a snapshot exists. An `invalid` snapshot is diagnostic evidence and accompanies task failure; a `partial` snapshot may be a successful result with optional unavailable sections.

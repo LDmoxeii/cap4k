@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarEntry
@@ -26,12 +25,12 @@ class PipelinePluginFunctionalTest {
     private val legacyAggregateTypeEntity = listOf("Aggregate", "TYPE_ENTITY").joinToString(".")
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders command and query files from repository config`() {
+    fun `keelGenerate renders command and query files from repository config`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generate")
         copyFixture(projectDir)
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -89,12 +88,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders contract first list and page query envelopes`() {
+    fun `keelGenerate renders contract first list and page query envelopes`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generate-list-page")
         copyFixture(projectDir)
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -152,12 +151,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders explicit default values in generated design source`() {
+    fun `keelGenerate renders explicit default values in generated design source`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-default-values")
         copyFixture(projectDir, "design-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val generatedFile = projectDir.resolve(
@@ -176,7 +175,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate fails fast for invalid design default value`() {
+    fun `keelGenerate fails fast for invalid design default value`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-invalid-default-value")
         copyFixture(projectDir, "design-default-value-invalid-sample")
         val generatedFile = projectDir.resolve(
@@ -184,7 +183,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .buildAndFail()
 
         assertTrue(result.output.contains("invalid default value for semantic field"))
@@ -195,15 +194,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate supports unified query template override for all query names`() {
+    fun `keelGenerate supports unified query template override for all query names`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-list-page-override")
         copyFixture(projectDir)
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.appendTemplateOverrideBlock()
+        projectDir.appendTemplateOverrideBlock()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val listQueryFile = projectDir.resolve(
@@ -253,15 +251,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate supports migration friendly override design templates`() {
+    fun `keelGenerate supports migration friendly override design templates`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-helper-override")
         copyFixture(projectDir)
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.appendTemplateOverrideBlock()
+        projectDir.appendTemplateOverrideBlock()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val commandFile = projectDir.resolve(
@@ -323,15 +320,15 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan includes query handler artifacts when enabled`() {
+    fun `keelPlan includes query handler artifacts when enabled`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-query-handler-plan")
         copyFixture(projectDir, "design-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json").toFile()
+        val planFile = projectDir.resolve("build/keel/plan.json").toFile()
         val content = planFile.readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -349,12 +346,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders query handlers with the unified query contract`() {
+    fun `keelGenerate renders query handlers with the unified query contract`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-query-handler-generate")
         copyFixture(projectDir, "design-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val defaultHandlerFile = projectDir.resolve(
@@ -434,15 +431,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate supports override query handler templates`() {
+    fun `keelGenerate supports override query handler templates`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-query-handler-override")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.appendTemplateOverrideBlock()
+        projectDir.appendTemplateOverrideBlock()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val defaultContent = projectDir.resolve(
@@ -465,18 +461,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan fails fast when design query handler lacks adapter module path`() {
+    fun `keelPlan fails fast when design query handler lacks adapter module path`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-query-handler-missing-adapter")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace("        adapterModulePath.set(\"demo-adapter\")", "        adapterModulePath.set(\"\")")
-        )
+        projectDir.updateKeelYaml { it.withoutModule("adapter") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
@@ -484,20 +476,20 @@ class PipelinePluginFunctionalTest {
                 "adapter module is required"
             )
         )
-        assertFalse(projectDir.resolve("build/cap4k/plan.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/plan.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan includes capability and capability handler artifacts from fixture`() {
+    fun `keelPlan includes capability and capability handler artifacts from fixture`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-capability-plan")
         copyFixture(projectDir, "design-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json").toFile()
+        val planFile = projectDir.resolve("build/keel/plan.json").toFile()
         val content = planFile.readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -518,12 +510,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders capability and capability handler files from fixture`() {
+    fun `keelGenerate renders capability and capability handler files from fixture`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-capability-generate")
         copyFixture(projectDir, "design-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val capabilityFile = projectDir.resolve(
@@ -554,15 +546,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate supports override capability and capability handler templates`() {
+    fun `keelGenerate supports override capability and capability handler templates`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-capability-override")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.appendTemplateOverrideBlock()
+        projectDir.appendTemplateOverrideBlock()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val capabilityContent = projectDir.resolve(
@@ -579,21 +570,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan fails fast when design capability lacks application module path`() {
+    fun `keelPlan fails fast when design capability lacks application module path`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-capability-missing-application")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace(
-                "        applicationModulePath.set(\"demo-application\")",
-                "        applicationModulePath.set(\"\")",
-            )
-        )
+        projectDir.updateKeelYaml { it.withoutModule("application") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
@@ -601,17 +585,17 @@ class PipelinePluginFunctionalTest {
                 "application module is required"
             )
         )
-        assertFalse(projectDir.resolve("build/cap4k/plan.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/plan.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate resolves short type from project type registry`() {
+    fun `keelGenerate resolves short type from project type registry`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-type-registry")
         copyFixture(projectDir, "design-type-registry-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val generatedFile = projectDir.resolve(
@@ -627,7 +611,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate fails when same-package sibling application call name is used as a short type`() {
+    fun `keelGenerate fails when same-package sibling application call name is used as a short type`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-sibling-short-type")
         copyFixture(projectDir, "design-type-registry-sample")
         projectDir.resolve("iterate/design/registry_design.json").writeText(
@@ -656,7 +640,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .buildAndFail()
         assertTrue(result.output.contains("failed to resolve semantic type for field"))
         assertTrue(result.output.contains("fileSpec (VideoPostProcessingFileSpecQry)"))
@@ -665,7 +649,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate fails on ambiguous short type`() {
+    fun `keelGenerate fails on ambiguous short type`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-ambiguous-short-type")
         copyFixture(projectDir, "design-sample")
 
@@ -683,7 +667,7 @@ class PipelinePluginFunctionalTest {
         designFile.writeText(designEntries.toString())
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .buildAndFail()
 
         assertTrue(result.output.contains("failed to resolve semantic type for field"))
@@ -693,12 +677,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate keeps existing files on rerun because default conflict policy is skip`() {
+    fun `keelGenerate keeps existing files on rerun because default conflict policy is skip`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-rerun")
         copyFixture(projectDir)
 
         FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val commandFile = projectDir.resolve(
@@ -707,7 +691,7 @@ class PipelinePluginFunctionalTest {
         commandFile.writeText("sentinel")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -716,16 +700,16 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan and cap4kGenerate support manifest driven design inputs`() {
+    fun `keelPlan and keelGenerate support manifest driven design inputs`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-manifest")
         copyFixture(projectDir, "design-manifest-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertTrue(projectDir.resolve("build/cap4k/plan.json").readText().contains("\"diagnostics\""))
+        assertTrue(projectDir.resolve("build/keel/plan.json").readText().contains("\"diagnostics\""))
         assertTrue(
             projectDir.resolve(
                 "demo-application/src/main/kotlin/com/acme/demo/application/commands/video/encrypt/GenerateVideoHlsKeyCmd.kt"
@@ -735,15 +719,15 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan and cap4kGenerate produce aggregate artifacts from db schema`() {
+    fun `keelPlan and keelGenerate produce aggregate artifacts from db schema`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate")
         copyFixture(projectDir, "aggregate-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json").toFile()
+        val planFile = projectDir.resolve("build/keel/plan.json").toFile()
         val factoryFile = projectDir.resolve(
             "demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/factory/VideoPostFactory.kt"
         )
@@ -842,7 +826,7 @@ class PipelinePluginFunctionalTest {
                 "demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt"
             ),
             outputKind = "GENERATED_SOURCE",
-            resolvedOutputRoot = "demo-domain/build/generated/cap4k/main/kotlin",
+            resolvedOutputRoot = "demo-domain/build/generated/keel/main/kotlin",
             conflictPolicy = "OVERWRITE",
         )
         assertPlanItemMetadata(
@@ -857,39 +841,28 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan applies template conflict policy overrides predictably across mixed aggregate surfaces`() {
+    fun `keelPlan applies template conflict policy overrides predictably across mixed aggregate surfaces`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-conflict-policy")
         copyFixture(projectDir, "aggregate-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        val originalTemplatesBlock = """
-            |    templates {
-            |        overrideDirs.from("template-overrides")
-            |    }
-            """.trimMargin()
-        require(buildFileContent.contains(originalTemplatesBlock)) {
-            "aggregate-sample fixture templates block changed"
-        }
-        buildFile.writeText(
-            buildFileContent.replace(
-                originalTemplatesBlock,
-                """
-                |    templates {
-                |        overrideDirs.from("template-overrides")
-                |        templateConflictPolicies.put("aggregate/factory.kt.peb", "OVERWRITE")
-                |        templateConflictPolicies.put("aggregate/behavior.kt.peb", "FAIL")
-                |        templateConflictPolicies.put("aggregate/entity.kt.peb", "FAIL")
-                |    }
-                """.trimMargin(),
+        projectDir.updateKeelYaml {
+            it.upsertSectionChild(
+                section = "templates",
+                key = "templateConflictPolicies",
+                childBlock = listOf(
+                    "  templateConflictPolicies:",
+                    "    aggregate/factory.kt.peb: OVERWRITE",
+                    "    aggregate/behavior.kt.peb: FAIL",
+                    "    aggregate/entity.kt.peb: FAIL",
+                ),
             )
-        )
+        }
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kPlan")
+            .runner(projectDir, "keelPlan")
             .build()
 
-        val planContent = projectDir.resolve("build/cap4k/plan.json").readText()
+        val planContent = projectDir.resolve("build/keel/plan.json").readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertPlanItemMetadata(
@@ -915,7 +888,7 @@ class PipelinePluginFunctionalTest {
                 "demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt"
             ),
             outputKind = "GENERATED_SOURCE",
-            resolvedOutputRoot = "demo-domain/build/generated/cap4k/main/kotlin",
+            resolvedOutputRoot = "demo-domain/build/generated/keel/main/kotlin",
             conflictPolicy = "FAIL",
         )
     }
@@ -927,10 +900,10 @@ class PipelinePluginFunctionalTest {
         copyFixture(projectDir, "aggregate-minimal-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
-        val planContent = projectDir.resolve("build/cap4k/plan.json").readText()
+        val planContent = projectDir.resolve("build/keel/plan.json").readText()
         val schemaFile = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/_share/meta/video_post/SVideoPost.kt")
         )
@@ -982,7 +955,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerateSources writes only generated source and cap4kGenerate preserves behavior scaffold`() {
+    fun `keelGenerateSources writes only generated source and keelGenerate preserves behavior scaffold`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generated-sources")
         copyFixture(projectDir, "aggregate-minimal-sample")
 
@@ -1000,7 +973,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val generateSourcesResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
 
         assertTrue(generateSourcesResult.output.contains("BUILD SUCCESSFUL"))
@@ -1012,7 +985,7 @@ class PipelinePluginFunctionalTest {
         generatedEntityFile.writeText("sentinel")
 
         val secondGenerateSourcesResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
 
         assertTrue(secondGenerateSourcesResult.output.contains("BUILD SUCCESSFUL"))
@@ -1021,7 +994,7 @@ class PipelinePluginFunctionalTest {
         assertFalse(behaviorFile.toFile().exists())
 
         val generateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
 
         assertTrue(generateResult.output.contains("BUILD SUCCESSFUL"))
@@ -1029,7 +1002,7 @@ class PipelinePluginFunctionalTest {
         behaviorFile.writeText("sentinel behavior")
 
         val secondGenerateResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
 
         assertTrue(secondGenerateResult.output.contains("BUILD SUCCESSFUL"))
@@ -1038,21 +1011,10 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerateSources filters checked in aggregate artifacts before rendering`() {
+    fun `keelGenerateSources filters checked in aggregate artifacts before rendering`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generated-sources-render-filter")
         copyFixture(projectDir, "aggregate-minimal-sample")
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText() +
-                """
-
-                cap4k {
-                    templates {
-                        overrideDirs.from("codegen/templates")
-                    }
-                }
-                """.trimIndent()
-        )
+        projectDir.appendTemplateOverrideBlock()
         val brokenBehaviorTemplate = projectDir.resolve("codegen/templates/aggregate/behavior.kt.peb")
         Files.createDirectories(brokenBehaviorTemplate.parent)
         brokenBehaviorTemplate.writeText("{{ use() }}")
@@ -1065,7 +1027,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -1093,7 +1055,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val initialResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate", "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerate", "keelGenerateSources")
             .build()
         assertTrue(initialResult.output.contains("BUILD SUCCESSFUL"))
         assertTrue(converter.toFile().exists())
@@ -1102,10 +1064,10 @@ class PipelinePluginFunctionalTest {
             manifest.readText().replace("    \"persistence\": { \"kind\": \"json\" },", "")
         )
 
-        val refreshedResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerateSources").build()
+        val refreshedResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerateSources").build()
 
         assertTrue(refreshedResult.output.contains("BUILD SUCCESSFUL"))
-        assertEquals(TaskOutcome.SUCCESS, refreshedResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, refreshedResult.task(":keelGenerateSources")?.outcome)
         assertFalse(converter.toFile().exists())
         assertTrue(
             projectDir.resolve(
@@ -1127,44 +1089,40 @@ class PipelinePluginFunctionalTest {
                 "\"package\": \"com.acme.demo.domain.shared.values\",\n    \"persistence\": { \"kind\": \"json\" },",
             )
         )
-        val generatedRoot = projectDir.resolve("demo-domain/build/generated/cap4k/main/kotlin")
+        val generatedRoot = projectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
         val converter = generatedRoot.resolve(
             "com/acme/demo/domain/shared/values/OrderAddressJsonAttributeConverter.kt"
         )
 
-        val initialResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerateSources").build()
-        assertEquals(TaskOutcome.SUCCESS, initialResult.task(":cap4kGenerateSources")?.outcome)
+        val initialResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerateSources").build()
+        assertEquals(TaskOutcome.SUCCESS, initialResult.task(":keelGenerateSources")?.outcome)
         assertTrue(converter.toFile().exists())
-        assertTrue(projectDir.resolve("build/cap4k/generated-source-managed-roots.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/generated-source-managed-roots.json").toFile().exists())
 
         writeValueObjectProjectionOnlyBuild(projectDir, includeManifestSource = false)
-        val refreshedResult = FunctionalFixtureSupport.runner(projectDir, "cap4kGenerateSources").build()
+        val refreshedResult = FunctionalFixtureSupport.runner(projectDir, "keelGenerateSources").build()
 
         assertTrue(refreshedResult.output.contains("BUILD SUCCESSFUL"))
-        assertEquals(TaskOutcome.SUCCESS, refreshedResult.task(":cap4kGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, refreshedResult.task(":keelGenerateSources")?.outcome)
         assertFalse(converter.toFile().exists())
         assertFalse(generatedRoot.toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerateSources writes aggregate projection generated source when enabled alone`() {
+    fun `keelGenerateSources writes aggregate projection generated source when enabled alone`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-projection-generated-sources")
         copyFixture(projectDir, "aggregate-minimal-sample")
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText()
-                .replace("\r\n", "\n")
-                .replace(
-                    """        aggregate {
-        }""",
-                    """        aggregateProjection {
-            }""",
-                )
-        )
+        projectDir.updateKeelYaml {
+            it.replaceSectionChild(
+                section = "generators",
+                oldKey = "aggregate",
+                childBlock = listOf("  aggregate-projection: {}"),
+            )
+        }
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
 
         val projectionFile = projectDir.resolve(
@@ -1189,7 +1147,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerateSources uses explicit design input without auxiliary source tasks`() {
+    fun `keelGenerateSources uses explicit design input without auxiliary source tasks`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generated-sources-design-only")
         copyFixture(projectDir, "aggregate-minimal-sample")
         val designFile = projectDir.resolve("design/design.json")
@@ -1212,23 +1170,20 @@ class PipelinePluginFunctionalTest {
             ]
             """.trimIndent()
         )
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText() +
-                """
-
-                cap4k {
-                    sources {
-                        designJson {
-                            files.from("design/design.json")
-                        }
-                    }
-                }
-                """.trimIndent()
-        )
+        projectDir.updateKeelYaml {
+            it.upsertSectionChild(
+                section = "sources",
+                key = "design-json",
+                childBlock = listOf(
+                    "  design-json:",
+                    "    options:",
+                    "      files: [design/design.json]",
+                ),
+            )
+        }
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources")
+            .runner(projectDir, "keelGenerateSources")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -1236,25 +1191,20 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerateSources does not become up to date for live db input`() {
+    fun `keelGenerateSources does not become up to date for live db input`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-generated-sources-live-db")
         copyFixture(projectDir, "aggregate-minimal-sample")
+        projectDir.updateKeelYaml {
+            it.replaceScalar(listOf("sources", "db", "options", "url"), "jdbc:mysql://localhost:3306/demo")
+                .replaceScalar(listOf("sources", "db", "options", "username"), "cap4k")
+                .replaceScalar(listOf("sources", "db", "options", "password"), "secret")
+        }
         val buildFile = projectDir.resolve("build.gradle.kts")
         buildFile.writeText(
             buildFile.readText() +
                 """
 
-                cap4k {
-                    sources {
-                        db {
-                            url.set("jdbc:mysql://localhost:3306/demo")
-                            username.set("cap4k")
-                            password.set("secret")
-                        }
-                    }
-                }
-
-                tasks.named("cap4kGenerateSources") {
+                tasks.named("keelGenerateSources") {
                     setActions(emptyList())
                     doLast {
                         outputs.files.files.forEachIndexed { index, outputDir ->
@@ -1267,26 +1217,26 @@ class PipelinePluginFunctionalTest {
         )
 
         val firstResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources", "--build-cache")
+            .runner(projectDir, "keelGenerateSources", "--build-cache")
             .build()
         val secondResult = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerateSources", "--build-cache")
+            .runner(projectDir, "keelGenerateSources", "--build-cache")
             .build()
 
-        assertEquals(TaskOutcome.SUCCESS, firstResult.task(":cap4kGenerateSources")?.outcome)
-        assertEquals(TaskOutcome.SUCCESS, secondResult.task(":cap4kGenerateSources")?.outcome)
-        assertFalse(secondResult.output.contains(":cap4kGenerateSources UP-TO-DATE"))
-        assertFalse(secondResult.output.contains(":cap4kGenerateSources FROM-CACHE"))
+        assertEquals(TaskOutcome.SUCCESS, firstResult.task(":keelGenerateSources")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, secondResult.task(":keelGenerateSources")?.outcome)
+        assertFalse(secondResult.output.contains(":keelGenerateSources UP-TO-DATE"))
+        assertFalse(secondResult.output.contains(":keelGenerateSources FROM-CACHE"))
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate keeps owned direct parent bindings forward only`() {
+    fun `keelGenerate keeps owned direct parent bindings forward only`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-relation")
         copyFixture(projectDir, "aggregate-relation-sample")
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .build()
 
         val rootEntityFile = projectDir.resolve(
@@ -1361,8 +1311,8 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate fails fast when parent table has no parent ref`() {
-        val result = runCap4kGenerateWithSchema(
+    fun `keelGenerate fails fast when parent table has no parent ref`() {
+        val result = runKeelGenerateWithSchema(
             """
             create table video_post (id bigint primary key comment '@Managed=identifier.database-identity;');
             create table video_post_item (id bigint primary key comment '@Managed=identifier.database-identity;', video_post_id bigint not null);
@@ -1379,8 +1329,8 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate rejects removed db annotations through generic path`() {
-        val tableResult = runCap4kGenerateWithSchema(
+    fun `keelGenerate rejects removed db annotations through generic path`() {
+        val tableResult = runKeelGenerateWithSchema(
             """
             create table video_post (
                 id bigint primary key comment '@Managed=identifier.database-identity;',
@@ -1390,7 +1340,7 @@ class PipelinePluginFunctionalTest {
             comment on table video_post is '@AggregateRoot=true;';
             """.trimIndent()
         )
-        val columnResult = runCap4kGenerateWithSchema(
+        val columnResult = runKeelGenerateWithSchema(
             """
             create table video_post (
                 id bigint primary key comment '@Managed=identifier.database-identity;',
@@ -1422,7 +1372,7 @@ class PipelinePluginFunctionalTest {
         val adapterBuildFile = projectDir.resolve("demo-adapter/build.gradle.kts").readText().trim()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val generatedEntity = projectDir.resolve(
@@ -1448,15 +1398,14 @@ class PipelinePluginFunctionalTest {
         val domainBuildFile = projectDir.resolve("demo-domain/build.gradle.kts").readText().trim()
         val applicationBuildFile = projectDir.resolve("demo-application/build.gradle.kts").readText().trim()
         val adapterBuildFile = projectDir.resolve("demo-adapter/build.gradle.kts").readText().trim()
-        val fixtureBuildFile = projectDir.resolve("build.gradle.kts")
 
         val planResult = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
-        fixtureBuildFile.writeText(fixtureBuildFile.readText().replace("h2/demo", "h2/generate"))
+        projectDir.updateKeelYaml { it.replaceExactlyOnce("h2/demo", "h2/generate") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         data class ApplicationSideCell(
@@ -1643,36 +1592,20 @@ class PipelinePluginFunctionalTest {
                 );
                 """.trimIndent()
         )
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val patchedBuildFile = buildFile.readText().replace("\r\n", "\n")
-            .replace(
-                """
-                |                    "uuid_native_record",
-                |                )
-                """.trimMargin(),
-                """
-                |                    "uuid_native_record",
-                |                    "audit_log",
-                |                )
-                """.trimMargin(),
-            )
-            .replace(
-                """
-                |    generators {
-                """.trimMargin(),
-                """
-                |    managedFields {
-                |        identifierDefaultPolicy.set("identifier.database-identity")
-                |    }
-                |    generators {
-                """.trimMargin(),
-            )
-        buildFile.writeText(patchedBuildFile)
-        assertTrue(patchedBuildFile.contains("""identifierDefaultPolicy.set("identifier.database-identity")"""))
-        assertTrue(patchedBuildFile.contains("\"audit_log\""))
+        projectDir.updateKeelYaml { yaml ->
+            yaml.appendListItem(listOf("sources", "db", "options", "includeTables"), "audit_log")
+                .upsertSectionChild(
+                    section = "managedFields",
+                    key = "identifierDefaultPolicy",
+                    childBlock = listOf("  identifierDefaultPolicy: identifier.database-identity"),
+                )
+        }
+        val patchedKeelYaml = projectDir.resolve("keel.yaml").readText()
+        assertTrue(patchedKeelYaml.contains("identifierDefaultPolicy: identifier.database-identity"))
+        assertTrue(patchedKeelYaml.contains("- audit_log"))
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
         val generatedVideoPost = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
@@ -1708,7 +1641,7 @@ class PipelinePluginFunctionalTest {
         )
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
         val generatedVideoPost = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
@@ -1747,18 +1680,18 @@ class PipelinePluginFunctionalTest {
             );
                         """.trimIndent()
         )
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val patchedBuildFile = buildFile.readText().replace(
-            Regex(
-                """includeTables\.set\(\s*listOf\(\s*"video_post",\s*"uuid_string_record",\s*"uuid_native_record",\s*\)\s*\)"""
-            ),
-            "includeTables.set(listOf(\"video\", \"audit_log\"))",
-        )
-        buildFile.writeText(patchedBuildFile)
-        assertTrue(patchedBuildFile.contains("includeTables.set(listOf(\"video\", \"audit_log\"))"))
+        projectDir.updateKeelYaml {
+            it.replaceList(
+                path = listOf("sources", "db", "options", "includeTables"),
+                values = listOf("video", "audit_log"),
+            )
+        }
+        val patchedKeelYaml = projectDir.resolve("keel.yaml").readText()
+        assertTrue(patchedKeelYaml.contains("- video"))
+        assertTrue(patchedKeelYaml.contains("- audit_log"))
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .buildAndFail()
 
         assertTrue(
@@ -1776,12 +1709,12 @@ class PipelinePluginFunctionalTest {
         copyFixture(projectDir, "aggregate-enum-sample")
 
         val planResult = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
         val generateResult = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
-        val planFile = projectDir.resolve("build/cap4k/plan.json")
+        val planFile = projectDir.resolve("build/keel/plan.json")
         val generatedEntity = projectDir.resolve(
             generatedSource("demo-domain/src/main/kotlin/com/acme/demo/domain/aggregates/video_post/VideoPost.kt")
         ).readText()
@@ -1849,7 +1782,7 @@ class PipelinePluginFunctionalTest {
         )
         checkedInEnum.writeText(authoredContent)
         val repeatedResult = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate", "cap4kGenerateSources")
+            .withArguments("keelPlan", "keelGenerate", "keelGenerateSources")
             .build()
         assertTrue(repeatedResult.output.contains("BUILD SUCCESSFUL"))
         assertEquals(authoredContent, checkedInEnum.readText())
@@ -1857,7 +1790,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate renders addon artifacts through normal plan semantics`() {
+    fun `keelGenerate renders addon artifacts through normal plan semantics`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-addon")
         copyFixture(projectDir, "aggregate-enum-sample")
         functionalAddonJar(projectDir)
@@ -1871,37 +1804,36 @@ class PipelinePluginFunctionalTest {
                 .replace(
                     """
                     |plugins {
-                    |    id("io.github.ldmoxeii.cap4k.pipeline")
+                    |    id("io.github.ldmoxeii.keel.pipeline")
                     |}
                     """.trimMargin(),
                     """
                     |plugins {
-                    |    id("io.github.ldmoxeii.cap4k.pipeline")
+                    |    id("io.github.ldmoxeii.keel.pipeline")
                     |}
                     |
                     |dependencies {
-                    |    cap4kPipelineExtension(files("local-addons/functional-test-addon.jar"))
+                    |    keelPipeline(files("local-addons/functional-test-addon.jar"))
                     |}
                     """.trimMargin(),
                 )
-                .replace(
-                    """
-                    |    generators {
-                    """.trimMargin(),
-                    """
-                    |    templates {
-                    |        templateConflictPolicies.put("$templateId", "OVERWRITE")
-                    |    }
-                    |    generators {
-                    """.trimMargin(),
-                )
         )
+        projectDir.updateKeelYaml {
+            it.upsertSectionChild(
+                section = "templates",
+                key = "templateConflictPolicies",
+                childBlock = listOf(
+                    "  templateConflictPolicies:",
+                    "    $templateId: OVERWRITE",
+                ),
+            )
+        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
-        val planContent = projectDir.resolve("build/cap4k/plan.json").readText()
+        val planContent = projectDir.resolve("build/keel/plan.json").readText()
         val generatedAddonArtifact = projectDir.resolve(
             "demo-adapter/src/main/kotlin/com/acme/demo/adapter/addon/AddonGeneratedMarker.kt"
         )
@@ -1920,7 +1852,7 @@ class PipelinePluginFunctionalTest {
         assertTrue(generatedAddonArtifact.toFile().exists())
         assertTrue(generatedAddonArtifact.readText().contains("val source: String = \"addon-jar\""))
 
-        val overrideTemplate = projectDir.resolve("cap4k-templates").resolve(templateId)
+        val overrideTemplate = projectDir.resolve("keel-templates").resolve(templateId)
         Files.createDirectories(overrideTemplate.parent)
         overrideTemplate.writeText(
             """
@@ -1931,20 +1863,10 @@ class PipelinePluginFunctionalTest {
             |}
             """.trimMargin()
         )
-        buildFile.writeText(
-            buildFile.readText().replace(
-                """
-                |    templates {
-                """.trimMargin(),
-                """
-                |    templates {
-                |        overrideDirs.from("cap4k-templates")
-                """.trimMargin(),
-            )
-        )
+        projectDir.ensureTemplateOverrideDir("keel-templates")
 
         val overrideResult = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         assertTrue(overrideResult.output.contains("BUILD SUCCESSFUL"))
@@ -1954,15 +1876,15 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan skips unsupported tables when aggregate policy is skip`() {
+    fun `keelPlan skips unsupported tables when aggregate policy is skip`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-skip")
         copyFixture(projectDir, "aggregate-policy-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
-        val planJson = projectDir.resolve("build/cap4k/plan.json").readText()
+        val planJson = projectDir.resolve("build/keel/plan.json").readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(planJson.contains("\"unsupportedTables\""))
@@ -1977,7 +1899,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan includes managed field defaults and resolved policies`() {
+    fun `keelPlan includes managed field defaults and resolved policies`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-managed-field-plan")
         copyFixture(projectDir, "aggregate-provider-persistence-sample")
 
@@ -2000,39 +1922,24 @@ class PipelinePluginFunctionalTest {
                 """.trimIndent()
         )
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        val patchedBuildFile = buildFileContent
-            .replace(
-                """
-                |                    "uuid_native_record",
-                |                )
-                """.trimMargin(),
-                """
-                |                    "uuid_native_record",
-                |                    "audit_log",
-                |                )
-                """.trimMargin(),
-            )
-            .replace(
-                """
-                |    generators {
-                """.trimMargin(),
-                """
-                |    managedFields {
-                |        columnPolicyDefaults.put(" created_by ", "database.generated-always")
-                |    }
-                |    generators {
-                """.trimMargin(),
-            )
-        buildFile.writeText(patchedBuildFile)
-        assertTrue(patchedBuildFile.contains("\"audit_log\""))
+        projectDir.updateKeelYaml { yaml ->
+            yaml.appendListItem(listOf("sources", "db", "options", "includeTables"), "audit_log")
+                .upsertSectionChild(
+                    section = "managedFields",
+                    key = "columnPolicyDefaults",
+                    childBlock = listOf(
+                        "  columnPolicyDefaults:",
+                        "    created_by: database.generated-always",
+                    ),
+                )
+        }
+        assertTrue(projectDir.resolve("keel.yaml").readText().contains("- audit_log"))
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
-        val planJson = projectDir.resolve("build/cap4k/plan.json").readText()
+        val planJson = projectDir.resolve("build/keel/plan.json").readText()
         val planObject = jsonMapper.readTree(planJson).requireObjectNode()
         val defaults = planObject.requireObjectNode("managedFieldDefaults")
         val resolvedPoliciesArray = planObject.requireArrayNode("managedFieldPolicies")
@@ -2101,15 +2008,12 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan writes diagnostics envelope before failing on unsupported aggregate table`() {
+    fun `keelPlan writes diagnostics envelope before failing on unsupported aggregate table`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-fail-diagnostics")
         copyFixture(projectDir, "aggregate-sample")
-        projectDir.resolve("build.gradle.kts").writeText(
-            projectDir.resolve("build.gradle.kts").readText().replace(
-                "            includeTables.set(listOf(\"video_post\"))",
-                "            includeTables.set(listOf(\"video_post\", \"audit_log\"))",
-            )
-        )
+        projectDir.updateKeelYaml {
+            it.appendListItem(listOf("sources", "db", "options", "includeTables"), "audit_log")
+        }
         projectDir.resolve("schema.sql").writeText(
             projectDir.resolve("schema.sql").readText() +
                 """
@@ -2123,10 +2027,10 @@ class PipelinePluginFunctionalTest {
         )
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json").toFile()
+        val planFile = projectDir.resolve("build/keel/plan.json").toFile()
 
         assertTrue(result.output.contains("db table audit_log is unsupported for aggregate generation: composite_primary_key"))
         assertTrue(planFile.exists())
@@ -2139,95 +2043,79 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan fails fast on partial aggregate configuration`() {
+    fun `keelPlan fails fast on partial aggregate configuration`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-aggregate-invalid")
         copyFixture(projectDir, "aggregate-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace(
-                "        adapterModulePath.set(\"demo-adapter\")",
-                "        adapterModulePath.set(\"\")",
-            )
-        )
+        projectDir.updateKeelYaml { it.withoutModule("adapter") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
             result.output.contains(
-                "project.domainModulePath, project.applicationModulePath, and project.adapterModulePath are required when aggregate is configured."
+                "adapter module is required"
             )
         )
-        assertFalse(projectDir.resolve("build/cap4k/plan.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/plan.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan fails during configuration when auxiliary db field is set without aggregate trio`() {
+    fun `keelPlan fails when db source is declared without url`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-invalid")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText()
-                .replace("\r\n", "\n")
-                .replace(
-                    """
-                    |    sources {
-                    """.trimMargin(),
-                    """
-                    |    sources {
-                    |        db {
-                    |            enabled.set(true)
-                    |            schema.set("PUBLIC")
-                    |        }
-                    """.trimMargin()
-                )
-        )
+        projectDir.updateKeelYaml {
+            it.upsertSectionChild(
+                section = "sources",
+                key = "db",
+                childBlock = listOf(
+                    "  db:",
+                    "    options:",
+                    "      schema: PUBLIC",
+                ),
+            )
+        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
             result.output.contains(
-                "sources.db.url is required when db is enabled."
+                "db.url is required"
             )
         )
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan ignores blank db include and exclude tables without triggering aggregate validation`() {
+    fun `keelPlan ignores blank db include and exclude tables without triggering aggregate validation`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-blank-db-lists")
         copyFixture(projectDir, "design-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText()
-                .replace("\r\n", "\n")
-                .replace(
-                    """
-                    |    }
-                    |    generators {
-                    """.trimMargin(),
-                    """
-                    |        db {
-                    |            includeTables.set(listOf("   "))
-                    |            excludeTables.set(listOf(""))
-                    |        }
-                    |    }
-                    |    generators {
-                    """.trimMargin()
-                )
-        )
+        projectDir.updateKeelYaml {
+            it.upsertSectionChild(
+                section = "sources",
+                key = "db",
+                childBlock = listOf(
+                    "  db:",
+                    "    options:",
+                    "      url: jdbc:h2:mem:blank-db-lists;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false",
+                    "      username: sa",
+                    "      password: secret",
+                    "      includeTables: [\"   \"]",
+                    "      excludeTables: [\"\"]",
+                ),
+            )
+        }
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json").toFile()
+        val planFile = projectDir.resolve("build/keel/plan.json").toFile()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -2235,16 +2123,16 @@ class PipelinePluginFunctionalTest {
     }
 
     @OptIn(ExperimentalPathApi::class)
-@Test
-    fun `cap4kAnalysisPlan and cap4kAnalysisGenerate produce flow artifacts from ir analysis fixture`() {
+    @Test
+    fun `keelAnalysisPlan and keelAnalysisGenerate produce flow artifacts from ir analysis fixture`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow")
         copyFixture(projectDir, "flow-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisPlan", "cap4kAnalysisGenerate")
+            .withArguments("keelAnalysisPlan", "keelAnalysisGenerate")
             .build()
 
-        val analysisPlanFile = projectDir.resolve("build/cap4k/analysis-plan.json")
+        val analysisPlanFile = projectDir.resolve("build/keel/analysis-plan.json")
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(analysisPlanFile.toFile().exists())
@@ -2254,31 +2142,35 @@ class PipelinePluginFunctionalTest {
         assertTrue(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
         assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
     }
-@Test
-    fun `cap4kAnalysisGenerate keeps the complete inbound causal chain in one flow`() {
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun `keelAnalysisGenerate keeps the complete inbound causal chain in one flow`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow-causal-chain")
         copyFixture(projectDir, "flow-causal-chain-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisPlan", "cap4kAnalysisGenerate")
+            .withArguments("keelAnalysisPlan", "keelAnalysisGenerate")
             .build()
 
         val flowDir = projectDir.resolve("build/keel/views/flows")
         val entryFile = flowDir.resolve("mediaprocessingcompletedintegrationevent.json")
+        val candidateFile = flowDir.resolve("mediaprocessingcompletedintegrationevent.architecture.json")
         val indexFile = flowDir.resolve("index.json")
         val entry = jsonMapper.readTree(entryFile.toFile()).requireObjectNode()
         val index = jsonMapper.readTree(indexFile.toFile()).requireObjectNode()
-
-        assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertTrue(projectDir.resolve("build/cap4k/analysis-plan.json").toFile().exists())
-        assertTrue(entryFile.toFile().exists())
-        assertTrue(indexFile.toFile().exists())
-        assertEquals("MediaProcessingCompletedIntegrationEvent", entry.requireObjectNode("entry").get("id").asText())
-        assertEquals("event", entry.get("trigger").asText())
         val visibleNodeIds = entry.requireArrayNode("nodes")
             .filter { node -> node.get("role").asText() != "detail" }
             .map { node -> node.get("id").asText() }
             .toSet()
+
+        assertTrue(result.output.contains("BUILD SUCCESSFUL"))
+        assertTrue(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
+        assertTrue(entryFile.toFile().exists())
+        assertTrue(candidateFile.toFile().exists())
+        assertTrue(indexFile.toFile().exists())
+        assertEquals("MediaProcessingCompletedIntegrationEvent", entry.requireObjectNode("entry").get("id").asText())
+        assertEquals("event", entry.get("trigger").asText())
         assertEquals(
             setOf(
                 "MediaProcessingCompletedIntegrationEvent",
@@ -2300,8 +2192,10 @@ class PipelinePluginFunctionalTest {
         assertEquals(3, index.requireArrayNode("flows").single().get("detailCount").asInt())
         assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
     }
+
+    @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kAnalysisPlan consumes graph even when aggregate structure metadata is incomplete`() {
+    fun `keelAnalysisPlan consumes graph even when aggregate structure metadata is incomplete`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow-missing-metadata")
         copyFixture(projectDir, "flow-sample")
         val nodesFile = projectDir.resolve("analysis/app/build/cap4k-code-analysis/nodes.json")
@@ -2319,44 +2213,64 @@ class PipelinePluginFunctionalTest {
         nodesFile.writeText(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(nodes))
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisPlan")
+            .withArguments("keelAnalysisPlan")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertTrue(projectDir.resolve("build/cap4k/analysis-plan.json").toFile().exists())
-        assertTrue(projectDir.resolve("build/cap4k/analysis-plan.json").readText().contains("\"templateId\": \"flow/index.json.peb\""))
-    }
-
-@OptIn(ExperimentalPathApi::class)
-    @Test
-    fun `cap4kPlan and cap4kGenerate ignore flow generators`() {
-        val projectDir = Files.createTempDirectory("pipeline-functional-main-ignores-analysis")
-        copyFixture(projectDir, "flow-sample")
-
-        val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
-            .build()
-
-        assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertFalse(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
-        assertFalse(projectDir.resolve("build/cap4k/analysis-plan.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/analysis-plan.json").readText().contains("\"templateId\": \"flow/index.json.peb\""))
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kAnalysisPlan depends on compileKotlin when flow input is produced during compilation`() {
+    fun `keelAnalysisGenerate flow artifacts use the fixed output root`() {
+        val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow-fixed-root")
+        copyFixture(projectDir, "flow-sample")
+
+        val result = FunctionalFixtureSupport.runner(projectDir)
+            .withArguments("keelAnalysisPlan", "keelAnalysisGenerate")
+            .build()
+
+        val analysisPlanFile = projectDir.resolve("build/keel/analysis-plan.json")
+
+        assertTrue(result.output.contains("BUILD SUCCESSFUL"))
+        assertTrue(analysisPlanFile.readText().contains("\"outputPath\": \"build/keel/views/flows/ordercontroller-submit.json\""))
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.architecture.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel-flows/index.json").toFile().exists())
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun `keelPlan and keelGenerate ignore analysis generators`() {
+        val projectDir = Files.createTempDirectory("pipeline-functional-main-ignores-analysis")
+        copyFixture(projectDir, "flow-sample")
+
+        val result = FunctionalFixtureSupport.runner(projectDir)
+            .withArguments("keelPlan", "keelGenerate")
+            .build()
+
+        assertTrue(result.output.contains("BUILD SUCCESSFUL"))
+        assertFalse(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun `keelAnalysisPlan depends on compileKotlin when flow input is produced during compilation`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-flow-compile")
         copyFixture(projectDir, "flow-compile-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisPlan")
+            .withArguments("keelAnalysisPlan")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(projectDir.resolve("build/cap4k-code-analysis/nodes.json").toFile().exists())
-        assertTrue(projectDir.resolve("build/cap4k/analysis-plan.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
         assertTrue(
-            projectDir.resolve("build/cap4k/analysis-plan.json")
+            projectDir.resolve("build/keel/analysis-plan.json")
                 .readText()
                 .contains("\"templateId\": \"flow/index.json.peb\"")
         )
@@ -2364,7 +2278,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `wrapper task depending on cap4kAnalysisGenerate still infers compileKotlin dependency`() {
+    fun `wrapper task depending on keelAnalysisGenerate still infers compileKotlin dependency`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-flow-wrapper")
         copyFixture(projectDir, "flow-compile-sample")
         val buildFile = projectDir.resolve("build.gradle.kts")
@@ -2372,14 +2286,14 @@ class PipelinePluginFunctionalTest {
             buildFile.readText().replace("\r\n", "\n") +
                 """
 
-                tasks.register("cap4kAnalysisGenerateWrapper") {
-                    dependsOn("cap4kAnalysisGenerate")
+                tasks.register("keelAnalysisGenerateWrapper") {
+                    dependsOn("keelAnalysisGenerate")
                 }
                 """.trimIndent()
         )
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisGenerateWrapper")
+            .withArguments("keelAnalysisGenerateWrapper")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -2391,29 +2305,29 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kAnalysisPlan fails clearly when ir analysis fixture misses rels json`() {
+    fun `keelAnalysisPlan fails clearly when ir analysis fixture misses rels json`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-flow-invalid")
         copyFixture(projectDir, "flow-sample")
         projectDir.resolve("analysis/app/build/cap4k-code-analysis/rels.json").toFile().delete()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kAnalysisPlan")
+            .withArguments("keelAnalysisPlan")
             .buildAndFail()
 
         assertTrue(result.output.contains("Analyzer partition 'graph' is invalid: Required rels.json is missing."))
-        assertFalse(projectDir.resolve("build/cap4k/analysis-plan.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
     }
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan domain event flow emits domain event and domain event handler templates`() {
+    fun `keelPlan domain event flow emits domain event and domain event handler templates`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-plan")
         copyFixture(projectDir, "design-domain-event-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
-        val planFile = projectDir.resolve("build/cap4k/plan.json")
+        val planFile = projectDir.resolve("build/keel/plan.json")
         val planContent = planFile.readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -2424,7 +2338,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate domain event flow writes domain event and domain event subscriber artifacts`() {
+    fun `keelGenerate domain event flow writes domain event and domain event subscriber artifacts`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-generate")
         copyFixture(projectDir, "design-domain-event-sample")
         val designFile = projectDir.resolve("design/design.json")
@@ -2433,7 +2347,7 @@ class PipelinePluginFunctionalTest {
         designFile.writeText(designEntries.toString())
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val eventFile = projectDir.resolve(
@@ -2482,28 +2396,23 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate domain event flow supports custom Kotlin package root`() {
+    fun `keelGenerate domain event flow supports custom Kotlin package root`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-layout")
         copyFixture(projectDir, "design-domain-event-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace("\r\n", "\n").replace(
-                "cap4k {\n",
-                """
-                cap4k {
-                    layout {
-                        designDomainEvent {
-                            packageRoot.set("domain.model")
-                            packageSuffix.set("events")
-                        }
-                    }
-                """.trimIndent() + "\n",
+        projectDir.updateKeelYaml {
+            it.appendTopLevelSection(
+                section = "artifactLayout",
+                childBlock = listOf(
+                    "  designDomainEvent:",
+                    "    packageRoot: domain.model",
+                    "    packageSuffix: events",
+                ),
             )
-        )
+        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan", "cap4kGenerate")
+            .withArguments("keelPlan", "keelGenerate")
             .build()
 
         val eventFile = projectDir.resolve(
@@ -2518,25 +2427,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kGenerate domain event flow supports override template replacement for event and handler`() {
+    fun `keelGenerate domain event flow supports override template replacement for event and handler`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-override")
         copyFixture(projectDir, "design-domain-event-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace("\r\n", "\n") +
-                """
-
-                cap4k {
-                    templates {
-                        overrideDirs.from("codegen/templates")
-                    }
-                }
-                """.trimIndent()
-        )
+        projectDir.appendTemplateOverrideBlock()
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate")
+            .withArguments("keelGenerate")
             .build()
 
         val eventFile = projectDir.resolve(
@@ -2557,21 +2455,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan domain event flow fails when design domain event misses domain module path`() {
+    fun `keelPlan domain event flow fails when design domain event misses domain module path`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-no-domain")
         copyFixture(projectDir, "design-domain-event-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace(
-                "        domainModulePath.set(\"demo-domain\")\n",
-                "",
-            )
-        )
+        projectDir.updateKeelYaml { it.withoutModule("domain") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
@@ -2583,21 +2474,14 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan domain event flow fails when domain subscriber misses application module path`() {
+    fun `keelPlan domain event flow fails when domain subscriber misses application module path`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-domain-subscriber-no-application")
         copyFixture(projectDir, "design-domain-event-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace(
-                "        applicationModulePath.set(\"demo-application\")\n",
-                "",
-            )
-        )
+        projectDir.updateKeelYaml { it.withoutModule("application") }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(
@@ -2609,7 +2493,7 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan domain event flow succeeds when aggregate source data exists`() {
+    fun `keelPlan domain event flow succeeds when aggregate source data exists`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-aggregate-source")
         copyFixture(projectDir, "design-domain-event-sample")
         val designFile = projectDir.resolve("design/design.json")
@@ -2623,65 +2507,53 @@ class PipelinePluginFunctionalTest {
             """.trimIndent()
         )
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace(
-                "includeTables.set(listOf(\"order\"))",
-                "includeTables.set(listOf(\"video_post\"))",
-            ) +
-                """
-
-                cap4k {
-                    project {
-                        applicationModulePath.set("demo-application")
-                        adapterModulePath.set("demo-adapter")
-                    }
-                    managedFields {
-                        identifierDefaultPolicy.set("identifier.database-identity")
-                    }
-                }
-                """.trimIndent()
-        )
+        projectDir.updateKeelYaml { yaml ->
+            yaml.replaceList(listOf("sources", "db", "options", "includeTables"), listOf("video_post"))
+                .upsertSectionChild(
+                    section = "modules",
+                    key = "adapter",
+                    childBlock = listOf("  adapter: demo-adapter"),
+                )
+                .upsertSectionChild(
+                    section = "managedFields",
+                    key = "identifierDefaultPolicy",
+                    childBlock = listOf("  identifierDefaultPolicy: identifier.database-identity"),
+                )
+        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertTrue(projectDir.resolve("build/cap4k/plan.json").toFile().exists())
-        assertTrue(projectDir.resolve("build/cap4k/plan.json").readText().contains("\"templateId\": \"design/domain_event.kt.peb\""))
+        assertTrue(projectDir.resolve("build/keel/plan.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/plan.json").readText().contains("\"templateId\": \"design/domain_event.kt.peb\""))
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `cap4kPlan domain event flow fails clearly when aggregate source data cannot resolve aggregate`() {
+    fun `keelPlan domain event flow fails clearly when aggregate source data cannot resolve aggregate`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-design-domain-event-missing-aggregate-metadata")
         copyFixture(projectDir, "design-domain-event-sample")
 
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        val buildFileContent = buildFile.readText().replace("\r\n", "\n")
-        buildFile.writeText(
-            buildFileContent.replace(
-                "includeTables.set(listOf(\"order\"))",
-                "includeTables.set(listOf(\"video_post\"))",
-            )
-        )
+        projectDir.updateKeelYaml {
+            it.replaceList(listOf("sources", "db", "options", "includeTables"), listOf("video_post"))
+        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kPlan")
+            .withArguments("keelPlan")
             .buildAndFail()
 
         assertTrue(result.output.contains("domain_event OrderCreated references missing aggregate metadata: Order"))
     }
 
     @Test
-    fun `cap4kGenerate removes known only danmaku next generator bugs`() {
+    fun `keelGenerate removes known only danmaku next generator bugs`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-known-bug-parity")
         copyCompileFixture(projectDir, "known-bug-parity-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("cap4kGenerate", "build")
+            .withArguments("keelGenerate", "build")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
@@ -2873,7 +2745,7 @@ class PipelinePluginFunctionalTest {
                 FunctionalTestPipelineExtensionProvider::class.java.name,
             )
             output.writeTextEntry(
-                "cap4k/addons/functional-test-addon/aggregate/addon_marker.kt.peb",
+                "keel/addons/functional-test-addon/aggregate/addon_marker.kt.peb",
                 """
                 |package {{ packageName }}
                 |
@@ -2905,51 +2777,49 @@ class PipelinePluginFunctionalTest {
     }
 
     private fun writeValueObjectProjectionOnlyBuild(projectDir: Path, includeManifestSource: Boolean) {
-        val manifestBlock = if (includeManifestSource) {
-            """
-            types {
-                valueObjectManifest {
-                    files.from("design/value-objects.json")
-                }
-            }
-            """.trimIndent()
-        } else {
-            ""
-        }
         projectDir.resolve("build.gradle.kts").writeText(
             """
             plugins {
-                id("io.github.ldmoxeii.cap4k.pipeline")
-            }
-
-            cap4k {
-                project {
-                    basePackage.set("com.acme.demo")
-                    domainModulePath.set("demo-domain")
-                }
-                $manifestBlock
+                id("io.github.ldmoxeii.keel.pipeline")
             }
             """.trimIndent()
+        )
+        projectDir.resolve("keel.yaml").writeText(
+            buildString {
+                appendLine("project:")
+                appendLine("  basePackage: com.acme.demo")
+                appendLine("  layout: multi-module")
+                appendLine("modules:")
+                appendLine("  domain: demo-domain")
+                if (includeManifestSource) {
+                    appendLine("sources:")
+                    appendLine("  value-object-manifest:")
+                    appendLine("    options:")
+                    appendLine("      files: [design/value-objects.json]")
+                    appendLine("types:")
+                    appendLine("  valueObjectManifests:")
+                    appendLine("  - design/value-objects.json")
+                }
+            }
         )
     }
 
     private fun generatedSource(relativePath: String): String =
-        relativePath.replace("/src/main/kotlin/", "/build/generated/cap4k/main/kotlin/")
+        relativePath.replace("/src/main/kotlin/", "/build/generated/keel/main/kotlin/")
 
-    private fun runCap4kGenerateWithSchema(schema: String): GenerateResult {
+    private fun runKeelGenerateWithSchema(schema: String): GenerateResult {
         val projectDir = Files.createTempDirectory("pipeline-functional-db-comment-contract")
         copyFixture(projectDir, "aggregate-relation-sample")
         projectDir.resolve("schema.sql").writeText(schema)
-        val buildFile = projectDir.resolve("build.gradle.kts")
-        buildFile.writeText(
-            buildFile.readText().replace(
-                """includeTables.set(listOf("video_post", "video_post_item", "user_profile"))""",
-                """includeTables.set(listOf("video_post", "video_post_item"))""",
+        projectDir.updateKeelYaml {
+            it.replaceList(
+                path = listOf("sources", "db", "options", "includeTables"),
+                values = listOf("video_post", "video_post_item"),
             )
-        )
+        }
 
         val result = FunctionalFixtureSupport
-            .runner(projectDir, "cap4kGenerate")
+            .runner(projectDir, "keelGenerate")
             .buildAndFail()
 
         return GenerateResult(success = false, output = result.output)
@@ -2996,17 +2866,208 @@ class PipelinePluginFunctionalTest {
     }
 
     private fun Path.appendTemplateOverrideBlock() {
-        writeText(
-            readText().replace("\r\n", "\n") +
-                """
+        ensureTemplateOverrideDir("codegen/templates")
+    }
 
-                cap4k {
-                    templates {
-                        overrideDirs.from("codegen/templates")
-                    }
-                }
-                """.trimIndent()
-        )
+    /** 在 keel.yaml 的 templates.overrideDirs 中确保包含指定目录。 */
+    private fun Path.ensureTemplateOverrideDir(dir: String) {
+        updateKeelYaml { yaml ->
+            yaml.ensureTopLevelSection("templates")
+                .upsertSectionChild(
+                    section = "templates",
+                    key = "overrideDirs",
+                    childBlock = listOf("  overrideDirs:", "  - $dir"),
+                )
+                .appendListItem(listOf("templates", "overrideDirs"), dir)
+        }
+    }
+
+    /** 读取并改写 keel.yaml；行尾统一为 \n，避免 Windows 换行干扰锚点。 */
+    private fun Path.updateKeelYaml(transform: (String) -> String) {
+        val file = resolve("keel.yaml")
+        require(Files.isRegularFile(file)) {
+            "Expected keel.yaml at $file"
+        }
+        val original = file.readText().replace("\r\n", "\n")
+        file.writeText(transform(original))
+    }
+
+    /** 在指定顶层段内替换或插入子块。 */
+    private fun String.upsertSectionChild(
+        section: String,
+        key: String,
+        childBlock: List<String>,
+    ): String {
+        val lines = split("\n").toMutableList()
+        val header = lines.indexOfFirst { it == "$section:" }
+        if (header < 0) {
+            return appendTopLevelSection(section, childBlock)
+        }
+        val end = lines.childBlockEndExclusive(header, 0)
+        val child = lines.childIndex(header, end, indent = 2, key = key)
+        if (child == null) {
+            lines.addAll(header + 1, childBlock)
+        } else {
+            lines.replaceBlock(child, lines.childBlockEndExclusive(child, 2), childBlock)
+        }
+        return lines.joinToString("\n")
+    }
+
+    /** 用新块替换段内已有子块；子块缺失时直接失败。 */
+    private fun String.replaceSectionChild(
+        section: String,
+        oldKey: String,
+        childBlock: List<String>,
+    ): String {
+        val lines = split("\n").toMutableList()
+        val header = lines.requireSection(section)
+        val end = lines.childBlockEndExclusive(header, 0)
+        val child = lines.childIndex(header, end, indent = 2, key = oldKey)
+            ?: error("keel.yaml 的 $section 段缺少 $oldKey 子块")
+        lines.replaceBlock(child, lines.childBlockEndExclusive(child, 2), childBlock)
+        return lines.joinToString("\n")
+    }
+
+    /** 顶层段缺失时追加；已存在时保持不变。 */
+    private fun String.ensureTopLevelSection(section: String): String =
+        if (split("\n").any { it == "$section:" }) this else appendTopLevelSection(section, emptyList())
+
+    /** 在文件末尾追加顶层段。 */
+    private fun String.appendTopLevelSection(section: String, childBlock: List<String>): String {
+        val lines = split("\n").toMutableList()
+        require(lines.none { it == "$section:" }) {
+            "keel.yaml 已存在 $section 段，不能重复追加"
+        }
+        while (lines.lastOrNull()?.isBlank() == true) {
+            lines.removeAt(lines.lastIndex)
+        }
+        lines += "$section:"
+        lines += childBlock
+        lines += ""
+        return lines.joinToString("\n")
+    }
+
+    /** 删除 modules 段中的指定模块角色。 */
+    private fun String.withoutModule(role: String): String {
+        val lines = split("\n").toMutableList()
+        val header = lines.requireSection("modules")
+        val end = lines.childBlockEndExclusive(header, 0)
+        val index = lines.childIndex(header, end, indent = 2, key = role)
+            ?: error("keel.yaml 的 modules 段缺少 $role 模块")
+        lines.removeAt(index)
+        return lines.joinToString("\n")
+    }
+
+    /** 按路径替换标量值，例如 sources.db.options.url。 */
+    private fun String.replaceScalar(path: List<String>, value: String): String {
+        val lines = split("\n").toMutableList()
+        val index = lines.resolvePath(path)
+        val indent = (path.size - 1) * 2
+        lines[index] = " ".repeat(indent) + "${path.last()}: $value"
+        return lines.joinToString("\n")
+    }
+
+    /** 按路径整体替换列表块。 */
+    private fun String.replaceList(path: List<String>, values: List<String>): String {
+        val lines = split("\n").toMutableList()
+        val index = lines.resolvePath(path)
+        val indent = (path.size - 1) * 2
+        val block = mutableListOf(" ".repeat(indent) + "${path.last()}:")
+        values.forEach { value -> block += " ".repeat(indent) + "- $value" }
+        lines.replaceBlock(index, lines.childBlockEndExclusive(index, indent), block)
+        return lines.joinToString("\n")
+    }
+
+    private fun MutableList<String>.replaceBlock(start: Int, end: Int, block: List<String>) {
+        subList(start, end).clear()
+        addAll(start, block)
+    }
+
+    /** 按路径向列表块追加条目；条目已存在时不重复写入。 */
+    private fun String.appendListItem(path: List<String>, item: String): String {
+        val lines = split("\n").toMutableList()
+        val index = lines.resolvePath(path)
+        val indent = (path.size - 1) * 2
+        val end = lines.childBlockEndExclusive(index, indent)
+        if (lines.subList(index + 1, end).any { it.trim() == "- $item" }) {
+            return this
+        }
+        var insertAt = index + 1
+        for (cursor in index + 1 until end) {
+            if (lines[cursor].trimStart().startsWith("- ")) {
+                insertAt = cursor + 1
+            }
+        }
+        lines.add(insertAt, " ".repeat(indent) + "- $item")
+        return lines.joinToString("\n")
+    }
+
+    /** 只替换唯一一次出现的文本，出现次数不符时失败。 */
+    private fun String.replaceExactlyOnce(oldValue: String, newValue: String): String {
+        val occurrences = Regex(Regex.escape(oldValue)).findAll(this).count()
+        require(occurrences == 1) {
+            "keel.yaml 中 $oldValue 出现 $occurrences 次，期望恰好一次"
+        }
+        return replace(oldValue, newValue)
+    }
+
+    private fun MutableList<String>.requireSection(section: String): Int {
+        val header = indexOfFirst { it == "$section:" }
+        require(header >= 0) { "keel.yaml 缺少 $section 段" }
+        return header
+    }
+
+    private fun MutableList<String>.childIndex(
+        parentStart: Int,
+        parentEnd: Int,
+        indent: Int,
+        key: String,
+    ): Int? {
+        val prefix = " ".repeat(indent) + "$key:"
+        for (index in parentStart + 1 until parentEnd) {
+            if (this[index].startsWith(prefix)) {
+                return index
+            }
+        }
+        return null
+    }
+
+    private fun MutableList<String>.childBlockEndExclusive(start: Int, indent: Int): Int {
+        var index = start + 1
+        while (index < size) {
+            val line = this[index]
+            if (line.isBlank()) {
+                index++
+                continue
+            }
+            val lineIndent = line.indexOfFirst { it != ' ' }.let { if (it < 0) line.length else it }
+            if (lineIndent > indent) {
+                index++
+                continue
+            }
+            if (lineIndent == indent && line.trimStart().startsWith("-")) {
+                index++
+                continue
+            }
+            break
+        }
+        return index
+    }
+
+    private fun MutableList<String>.resolvePath(path: List<String>): Int {
+        require(path.isNotEmpty()) { "配置路径不能为空" }
+        var current = indexOfFirst { it == "${path.first()}:" }
+        require(current >= 0) { "keel.yaml 缺少 ${path.first()} 段" }
+        for (depth in 1 until path.size) {
+            val indent = depth * 2
+            val end = childBlockEndExclusive(current, indent - 2)
+            val next = childIndex(current, end, indent, path[depth])
+            require(next != null) {
+                "keel.yaml 缺少配置路径: ${path.take(depth + 1).joinToString(".")}"
+            }
+            current = next
+        }
+        return current
     }
 
     private fun assertGeneratedOwnIdShape(generatedEntity: String, idType: String) {

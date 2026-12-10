@@ -6,12 +6,12 @@
 
 | File | Producer | Scope |
 | --- | --- | --- |
-| `build/cap4k/plan.json` | `cap4kPlan` | ordinary source generation plan |
-| `build/cap4k/analysis-plan.json` | `cap4kAnalysisPlan` | analysis output plan |
+| `build/keel/plan.json` | `keelPlan` | ordinary source generation plan |
+| `build/keel/analysis-plan.json` | `keelAnalysisPlan` | analysis output plan |
 
 这些文件都在 `build/` 下，是本地 generated evidence，不是 committed source truth。
 
-每个 plan report 顶层包含 `outcome`：成功计划为 `SUCCEEDED`；`PipelineDiagnosticsException` 产生的诊断计划为 `FAILED`。失败任务仍会写出 diagnostics/evidence 供排错，但 `FAILED` report 不能因为 configuration/local-input identity 匹配就被解释为可生成的 fresh/OK evidence；`cap4kAgentSnapshot` 会把它归一化为 `invalid` 并要求重新运行对应 plan task。
+每个 plan report 顶层包含 `outcome`：成功计划为 `SUCCEEDED`；`PipelineDiagnosticsException` 产生的诊断计划为 `FAILED`。失败任务仍会写出 diagnostics/evidence 供排错，但 `FAILED` report 不能因为 configuration/local-input identity 匹配就被解释为可生成的 fresh/OK evidence；`keelAgentSnapshot` 会把它归一化为 `invalid` 并要求重新运行对应 plan task。
 
 ## Review Fields
 
@@ -48,8 +48,8 @@
 | `outputKind` | 含义 |
 | --- | --- |
 | `CHECKED_IN_SOURCE` | first-materialized committed source skeleton or type source，通常位于 `<module>/src/main/kotlin`；existing file 固定 SKIP。 |
-| `GENERATED_SOURCE` | build-owned generated source，位于 `<module>/build/generated/cap4k/main/kotlin`。 |
-| `GENERATED_RESOURCE` | build-owned generated resource，位于 `<module>/build/generated/cap4k/main/resources`；例如生成的 Spring auto-configuration metadata。 |
+| `GENERATED_SOURCE` | build-owned generated source，位于 `<module>/build/generated/keel/main/kotlin`。 |
+| `GENERATED_RESOURCE` | build-owned generated resource，位于 `<module>/build/generated/keel/main/resources`；例如生成的 Spring auto-configuration metadata。 |
 | `OUTPUT_ARTIFACT` | non-source evidence output；内置 flow planner 使用此 ownership。 |
 <!-- /CAPABILITY_CONTRACT:OUTPUT_KINDS -->
 
@@ -67,4 +67,4 @@
 
 ## Analysis Plan
 
-`analysis-plan.json` 属于 analysis/observation output。它应把 source id `ir-analysis` route 到 generator id `flow`，并把 planned paths 固定在 `build/keel/views/flows/`。不要把它读成 ordinary source generation plan。
+`analysis-plan.json` 属于 analysis/observation output。它应把 source id `ir-analysis` route 到 generator id `flow`，planned paths 固定在 `build/keel/views/flows/`。不要把它读成 ordinary source generation plan。

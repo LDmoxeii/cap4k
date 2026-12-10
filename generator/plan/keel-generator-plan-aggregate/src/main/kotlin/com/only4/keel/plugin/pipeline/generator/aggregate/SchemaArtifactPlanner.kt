@@ -8,6 +8,7 @@ import com.only4.keel.plugin.pipeline.api.EntityModel
 import com.only4.keel.plugin.pipeline.api.OwnedRelationCardinality
 import com.only4.keel.plugin.pipeline.api.OwnedRelationPersistenceShape
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
+import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.SchemaModel
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -195,8 +196,11 @@ internal class SchemaArtifactPlanner : AggregateArtifactFamilyPlanner {
 }
 
 internal fun requireRelativeModule(config: ProjectConfig, role: String): String {
-    val value = config.modules[role] ?: error("$role module is required")
+    val value = config.moduleRootOrNull(role) ?: error("$role module is required")
     if (value.isBlank()) {
+        if (config.layout == ProjectLayout.SINGLE_MODULE) {
+            return ""
+        }
         throw IllegalArgumentException("$role module must be a valid relative filesystem path: $value")
     }
     if (value.startsWith(":")) {

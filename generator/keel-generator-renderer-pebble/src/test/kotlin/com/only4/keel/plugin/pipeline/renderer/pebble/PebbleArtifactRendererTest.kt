@@ -473,7 +473,7 @@ class PebbleArtifactRendererTest {
     fun `value object json converter template renders top level generated adapter`() {
         val content = renderTemplate(
             templateId = ProjectConfig().artifactLayout.valueObjectJsonConverter.id,
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/shared/values/MoneyJsonAttributeConverter.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/shared/values/MoneyJsonAttributeConverter.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.domain.shared.values",
                 "typeName" to "MoneyJsonAttributeConverter",
@@ -1425,7 +1425,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate projection and schema templates render normalized field-like types`() {
         val projectionContent = renderTemplate(
             templateId = "aggregate_projection/entity.kt.peb",
-            outputPath = "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/application/projections/video_post/VideoPostProjection.kt",
+            outputPath = "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/application/projections/video_post/VideoPostProjection.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.adapter.application.projections.video_post",
                 "typeName" to "VideoPostProjection",
@@ -1613,7 +1613,7 @@ class PebbleArtifactRendererTest {
         val catalogFqn = "com.acme.demo.domain._share.managed.ManagedFieldCatalogContribution"
         val catalogSource = renderTemplate(
             templateId = "aggregate/managed_field_catalog.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/${catalogFqn.replace('.', '/')}.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/${catalogFqn.replace('.', '/')}.kt",
             context = mapOf(
                 "packageName" to catalogFqn.substringBeforeLast('.'),
                 "typeName" to catalogFqn.substringAfterLast('.'),
@@ -1719,7 +1719,7 @@ class PebbleArtifactRendererTest {
         ): String =
             renderTemplate(
                 templateId = "aggregate/strong_id.kt.peb",
-                outputPath = "demo-domain/build/generated/cap4k/main/kotlin/${packageName.replace('.', '/')}/OrderId.kt",
+                outputPath = "demo-domain/build/generated/keel/main/kotlin/${packageName.replace('.', '/')}/OrderId.kt",
                 context = mapOf(
                     "packageName" to packageName,
                     "typeName" to "OrderId",
@@ -1853,11 +1853,11 @@ class PebbleArtifactRendererTest {
                     generatorId = "aggregate",
                     moduleRole = "domain",
                     templateId = "aggregate/behavior.kt.peb",
-                    outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/Category.kt",
+                    outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/Category.kt",
                     context = mapOf("packageName" to "com.acme.demo"),
                     conflictPolicy = ConflictPolicy.SKIP,
                     outputKind = ArtifactOutputKind.GENERATED_SOURCE,
-                    resolvedOutputRoot = "demo-domain/build/generated/cap4k/main/kotlin",
+                    resolvedOutputRoot = "demo-domain/build/generated/keel/main/kotlin",
                 )
             ),
             config = ProjectConfig(
@@ -1875,14 +1875,14 @@ class PebbleArtifactRendererTest {
         )
 
         assertEquals(ArtifactOutputKind.GENERATED_SOURCE, rendered.single().outputKind)
-        assertEquals("demo-domain/build/generated/cap4k/main/kotlin", rendered.single().resolvedOutputRoot)
+        assertEquals("demo-domain/build/generated/keel/main/kotlin", rendered.single().resolvedOutputRoot)
     }
 
     @Test
     fun `aggregate entity template renders behavior safe mutable class shape`() {
         val content = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/category/Category.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/category/Category.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.domain.aggregates.category",
                 "typeName" to "Category",
@@ -2333,7 +2333,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate projection template renders scalar jpa projection without relation graph`() {
         val content = renderTemplate(
             templateId = "aggregate_projection/entity.kt.peb",
-            outputPath = "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/application/projections/category/CategoryProjection.kt",
+            outputPath = "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/application/projections/category/CategoryProjection.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.adapter.application.projections.category",
                 "typeName" to "CategoryProjection",
@@ -2418,7 +2418,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate projection template respects disabled jpa entity metadata`() {
         val content = renderTemplate(
             templateId = "aggregate_projection/entity.kt.peb",
-            outputPath = "demo-adapter/build/generated/cap4k/main/kotlin/com/acme/demo/adapter/application/projections/category/CategoryProjection.kt",
+            outputPath = "demo-adapter/build/generated/keel/main/kotlin/com/acme/demo/adapter/application/projections/category/CategoryProjection.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.adapter.application.projections.category",
                 "typeName" to "CategoryProjection",
@@ -2471,7 +2471,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate entity template keeps explicit column flags for application side id fields`() {
         val content = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/category/Category.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/category/Category.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.domain.aggregates.category",
                 "typeName" to "Category",
@@ -2521,7 +2521,7 @@ class PebbleArtifactRendererTest {
             embeddedId: Boolean,
         ): String = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/$typeName.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/$typeName.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo",
                 "typeName" to "${typeName}Entity",
@@ -2578,7 +2578,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate entity template renders aggregate root strong id as embedded id`() {
         val content = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/content/Content.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/content/Content.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.domain.aggregates.content",
                 "typeName" to "Content",
@@ -2728,7 +2728,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate entity template renders owned child strong id as embedded id`() {
         val content = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/demo/domain/order/OrderLine.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/demo/domain/order/OrderLine.kt",
             context = mapOf(
                 "packageName" to "com.demo.domain.order",
                 "typeName" to "OrderLine",
@@ -2784,7 +2784,7 @@ class PebbleArtifactRendererTest {
     fun `aggregate entity template renders imported scalar types with short names`() {
         val content = renderTemplate(
             templateId = "aggregate/entity.kt.peb",
-            outputPath = "demo-domain/build/generated/cap4k/main/kotlin/com/acme/demo/domain/aggregates/content/Content.kt",
+            outputPath = "demo-domain/build/generated/keel/main/kotlin/com/acme/demo/domain/aggregates/content/Content.kt",
             context = mapOf(
                 "packageName" to "com.acme.demo.domain.aggregates.content",
                 "typeName" to "Content",

@@ -2,7 +2,7 @@
 
 `cap4k-reference-content-studio` 是 cap4k public docs 共用的可运行参考项目。它展示一个小而完整的内容发布系统：创建内容草稿，提交审核，审核通过后启动媒体处理，通过 HTTP integration-event callback 标记媒体处理成功，最后让内容进入 `PUBLISHED` 状态。
 
-本章所有 examples 页面都只围绕这个 sibling repo 展开。public docs 解释设计意图和阅读顺序；参考项目保存完整代码、设计输入、测试与 `.http` 文件，分析输出在本地 `build/` 下生成。
+本章所有 examples 页面都只围绕这个 sibling repo 展开。public docs 解释设计意图和阅读顺序；参考项目保存完整代码、设计输入、生成计划、测试、`.http` 文件和分析证据。
 
 ## Four Modules
 
@@ -30,17 +30,17 @@
 参考项目的主要设计输入在 sibling repo 的 `design/` 和 schema 中：
 
 - `design/design.json`：描述 command、query、capability、domain event、integration event、domain service 等 building blocks。
-- `design/value-objects.json`：通过 `types.valueObjectManifest` 管理 `MediaProcessingResultSnapshot`。
-- `design/enums.json`：通过 `types.enumManifest` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
+- `design/value-objects.json`：通过 `types.valueObjectManifests` 管理 `MediaProcessingResultSnapshot`。
+- `design/enums.json`：通过 `types.enumManifests` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
 - `cap4k-reference-content-studio-start/src/main/resources/db/schema/content-studio-schema.sql`：提供 generator 读取的数据库结构和字段类型标记，例如 `media_processing_task.result_snapshot`。
 
 这些输入不会替团队写业务决策。它们定义生成骨架需要消费的事实；状态推进、发布规则、外部能力语义和幂等判断仍在手写代码里表达。
 
 ## Generated Plan
 
-`build/cap4k/plan.json` 是运行 README generation 命令后产生的本地 generation ownership 证据面。`plan.json` 列出 generator 计划写入的 output path、`generatorId`、`templateId`、`moduleRole`、`conflictPolicy` 和 output kind。
+`build/keel/plan.json` 是运行 README generation 命令后产生的本地 generation ownership 证据面。`plan.json` 列出 generator 计划写入的 output path、`generatorId`、`templateId`、`moduleRole`、`conflictPolicy` 和 output kind。
 
-它不属于 sibling repo 的提交源码面。已提交的 inspection surfaces 是 design inputs、schema、source、tests 和 `.http`。
+它不属于 sibling repo 的提交源码面。inspection surfaces 是 design inputs、schema、source、tests 和 `.http` examples。Analysis outputs 是运行后本地产生的证据。
 
 阅读 plan 时，重点不是把它当作业务说明，而是确认这些问题：
 
@@ -72,6 +72,6 @@
 - `http/query.http`
 - `http/media-processing.http`
 
-分析证据面用于观察 controller、subscriber、job、Capability 和 application flow 的结构。运行 README analysis 命令后，本地 `build/cap4k/analysis-plan.json` 提供 analysis generation plan，`build/keel/views/flows/` 提供 flow 图数据、archify candidates、detail 子图与 `index.json`。这些输出不进入提交源码面。
+分析证据面用于观察 controller、subscriber、job、Capability 和 application flow 的结构。运行 README analysis 命令后，本地 `build/keel/analysis-plan.json` 提供 plan evidence，`build/keel/views/flows/` 提供 flow JSON、archify candidates、detail 子图和 index。这些产物不进入提交源码面。
 
 下一步可以按目标进入 [Run The Reference Project](run-the-reference-project.md)、[Default Publication Flow](default-publication-flow.md)、[Value Object And Type Inputs](value-object-and-type-inputs.md) 或 [Generation And Analysis Evidence](generation-and-analysis-evidence.md)。
