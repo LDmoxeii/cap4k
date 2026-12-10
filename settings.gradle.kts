@@ -41,6 +41,11 @@ include(
 )
 include("contract:keel-contract-api")
 include(
+    "model:keel-model-schema",
+    "model:keel-model-loader",
+    "model:keel-model-view",
+)
+include(
     "analyzer:keel-analyzer-metadata",
     "analyzer:keel-analyzer-core",
     "analyzer:keel-analyzer-compiler",

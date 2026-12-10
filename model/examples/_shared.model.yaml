@@ -1,0 +1,23 @@
+project:
+  name: qifu-website-demand
+  description: 官网需求管理
+
+contexts:
+  website.demand:
+    description: 官网需求提交与跟进
+
+types:
+  DemandStatus:
+    kind: enum
+    storage: string
+    values:
+      - { name: NEW, value: 1, description: 新提交 }
+      - { name: ACCEPTED, value: 2, description: 已接单 }
+
+  DemandSummary:
+    kind: read-model
+    description: 需求单分页项，只产 DTO
+    fields:
+      demandId: { type: uuid, required: true }
+      code: { type: string, required: true }
+      status: { type: DemandStatus, required: true }

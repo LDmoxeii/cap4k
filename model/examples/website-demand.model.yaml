@@ -1,0 +1,71 @@
+aggregates:
+  WebsiteDemand:
+    context: website.demand
+    table: website_demand
+    description: 官网需求单
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      customerId: { type: uuid, references: WebsiteCustomer, required: true }
+      status: { type: DemandStatus, required: true }
+      content: { type: text, required: true }
+      createdAt: { type: datetime, managed: enrichment.audit-time.created-at, required: true }
+
+operations:
+  SubmitWebsiteDemand:
+    kind: command
+    context: website.demand
+    input:
+      domain: { type: string, required: true }
+      companyName: { type: string, required: true }
+    output:
+      success: { type: boolean, required: true }
+
+  AcceptWebsiteDemand:
+    kind: command
+    context: website.demand
+    input:
+      demandId: { type: uuid, required: true }
+
+  PageWebsiteDemandFollowUps:
+    kind: query
+    context: website.demand
+    description: 分页查询租户内需求单
+    input:
+      pageNum:  { type: int, required: true }
+      pageSize: { type: int, required: true }
+    output:
+      totalCount: { type: long, required: true }
+      items: { type: "list<DemandSummary>", required: true }
+      statusCounts: { type: "map<string,int>", required: true }
+
+  ResolveWebsiteUser:
+    kind: capability
+    context: website.demand
+    input:
+      mobile: { type: string, required: true }
+    output:
+      userId: { type: long }
+
+events:
+  WebsiteDemandAccepted:
+    kind: domain
+    aggregate: WebsiteDemand
+    description: 需求被接单
+    fields:
+      demandId: { type: uuid, required: true }
+      acceptedBy: { type: long }
+
+  WebsiteDemandSubmitted:
+    kind: integration
+    aggregate: WebsiteDemand
+    eventName: website.demand.submitted
+    fields:
+      demandId: { type: uuid, required: true }
+      code: { type: string, max: 64, required: true }
+
+endpoints:
+  AcceptWebsiteDemand:
+    transport: http
+    method: POST
+    path: /website/demand/{id}/accept
+    operationId: website.demand.accept

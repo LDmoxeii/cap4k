@@ -1,0 +1,18 @@
+aggregates:
+  WebsiteCustomer:
+    context: website.demand
+    table: website_customer
+    description: 官网客户
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      tenantId: { type: long, managed: scope.tenant, required: true }
+      rootOrgId: { type: long, managed: initialization.request-context, required: true }
+      companyName: { type: string, max: 255, required: true }
+      domain: { type: string, max: 255, required: true }
+      updatedUserId: { type: long, managed: enrichment.audit-actor.updated-user-id }
+      createdAt: { type: datetime, managed: enrichment.audit-time.created-at, required: true }
+      updatedAt: { type: datetime, managed: enrichment.audit-time.updated-at, required: true }
+    unique:
+      - { columns: [tenantId, companyName] }
+    indexes:
+      - { columns: [domain] }

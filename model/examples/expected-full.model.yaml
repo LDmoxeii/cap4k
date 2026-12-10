@@ -1,0 +1,116 @@
+aggregates:
+  WebsiteCustomer:
+    context: website.demand
+    description: 官网客户
+    fields:
+      id: { managed: identifier.uuid7, type: uuid }
+      tenantId: { managed: scope.tenant, required: true, type: long }
+      rootOrgId: { managed: initialization.request-context, required: true, type: long }
+      companyName: { max: 255, required: true, type: string }
+      domain: { max: 255, required: true, type: string }
+      updatedUserId: { managed: enrichment.audit-actor.updated-user-id, type: long }
+      createdAt: { managed: enrichment.audit-time.created-at, required: true, type: datetime }
+      updatedAt: { managed: enrichment.audit-time.updated-at, required: true, type: datetime }
+    indexes:
+      - { columns: [domain] }
+    table: website_customer
+    unique:
+      - { columns: [tenantId, companyName] }
+  WebsiteDemand:
+    context: website.demand
+    description: 官网需求单
+    fields:
+      id: { managed: identifier.uuid7, type: uuid }
+      customerId: { references: WebsiteCustomer, required: true, type: uuid }
+      status: { required: true, type: DemandStatus }
+      content: { required: true, type: text }
+      createdAt: { managed: enrichment.audit-time.created-at, required: true, type: datetime }
+    table: website_demand
+contexts:
+  website.demand:
+    description: 官网需求提交与跟进
+endpoints:
+  AcceptWebsiteDemand:
+    method: POST
+    operationId: website.demand.accept
+    path: /website/demand/{id}/accept
+    transport: http
+  PageWebsiteDemandFollowUps:
+    method: POST
+    operationId: website.demand.followup.page
+    path: /website/demand/page
+    transport: http
+  SubmitWebsiteDemand:
+    method: POST
+    operationId: website.demand.submit
+    path: /website/demand/submit
+    transport: http
+  WebsiteDemandCallback:
+    event: crm.demand.updated
+    input:
+      demandId: { required: true, type: uuid }
+      changedAt: { required: true, type: datetime }
+    transport: event
+events:
+  WebsiteDemandAccepted:
+    aggregate: WebsiteDemand
+    description: 需求被接单
+    fields:
+      demandId: { required: true, type: uuid }
+      acceptedBy: { type: long }
+    kind: domain
+  WebsiteDemandSubmitted:
+    aggregate: WebsiteDemand
+    eventName: website.demand.submitted
+    fields:
+      demandId: { required: true, type: uuid }
+      code: { max: 64, required: true, type: string }
+    kind: integration
+operations:
+  AcceptWebsiteDemand:
+    context: website.demand
+    input:
+      demandId: { required: true, type: uuid }
+    kind: command
+  PageWebsiteDemandFollowUps:
+    context: website.demand
+    description: 分页查询租户内需求单
+    input:
+      pageNum: { required: true, type: int }
+      pageSize: { required: true, type: int }
+    kind: query
+    output:
+      totalCount: { required: true, type: long }
+      items: { required: true, type: "list<DemandSummary>" }
+      statusCounts: { required: true, type: "map<string,int>" }
+  ResolveWebsiteUser:
+    context: website.demand
+    input:
+      mobile: { required: true, type: string }
+    kind: capability
+    output:
+      userId: { type: long }
+  SubmitWebsiteDemand:
+    context: website.demand
+    input:
+      domain: { required: true, type: string }
+      companyName: { required: true, type: string }
+    kind: command
+    output:
+      success: { required: true, type: boolean }
+project:
+  description: 官网需求管理
+  name: qifu-website-demand
+types:
+  DemandStatus:
+    kind: enum
+    values:
+      - { description: 新提交, name: NEW, value: 1 }
+      - { description: 已接单, name: ACCEPTED, value: 2 }
+  DemandSummary:
+    description: 需求单分页项，只产 DTO
+    fields:
+      demandId: { required: true, type: uuid }
+      code: { required: true, type: string }
+      status: { required: true, type: DemandStatus }
+    kind: read-model
