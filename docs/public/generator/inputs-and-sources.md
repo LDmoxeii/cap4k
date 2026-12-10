@@ -67,9 +67,9 @@ compiler analysis output root 是 `build/cap4k-code-analysis`。analysis generat
 - `rels.json`
 - `aggregate-elements.json`；没有 Aggregate element 时也必须存在并写为 `[]`
 
-`design-elements.json` 仍是可选 input。Compiler analysis 会输出以上三个必需文件以及 `design-elements.json`，共四个文件。`cap4kAnalysisPlan` / `cap4kAnalysisGenerate` 使用 source id `ir-analysis`，并 route 到 generator ids `flow` 和 `drawing-board`。
+`design-elements.json` 仍是可选 input。Compiler analysis 会输出以上三个必需文件以及 `design-elements.json`，共四个文件。`cap4kAnalysisPlan` / `cap4kAnalysisGenerate` 使用 source id `ir-analysis`，并 route 到 generator id `flow`。
 
-这条路径用于观察已经存在的代码结构。Drawing Board 的普通 tag 文件可以作为显式 Design JSON 输入；独立的 `drawing_board_aggregate_elements.json` 只提供 Aggregate element 结构证据，不是 Design JSON。Analysis 路径不会生成普通 source skeleton，也不是 `cap4kPlan` / `cap4kGenerate` 的输入替身。
+这条路径用于观察已经存在的代码结构。Flow 输出固定在 `build/keel/views/flows/`，不会生成普通 source skeleton，也不是 `cap4kPlan` / `cap4kGenerate` 的输入替身。analysis output 不是 Design JSON input。
 
 ## Reference Project Examples
 
@@ -80,7 +80,7 @@ compiler analysis output root 是 `build/cap4k-code-analysis`。analysis generat
 - `design/enums.json`：通过 `types.enumManifest` 管理 `ReleasePolicy` 和 `MediaProcessingResultStatus`。
 - start module schema：表达 aggregate table、type marker、引用和 persistence surface。
 - root Gradle extension：声明 module path、types、sources 和 analysis configuration。
-- `analysis/flows` 与 `analysis/drawing-board`：提交后的 analysis evidence，可和本地 analysis plan 对照。
+- 本地 `build/keel/views/flows/`：运行 analysis 入口后生成的 flow evidence，可和本地 analysis plan 对照；它不进入提交源码面。
 
 读 reference project 时，不要把本地 `build/cap4k/plan.json` 或 `build/cap4k/analysis-plan.json` 当作 committed source truth。它们是在本地运行相关任务后得到的 generated evidence，用来审查输入和输出是否一致。
 

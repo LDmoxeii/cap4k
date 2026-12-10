@@ -22,10 +22,10 @@ cap4k {
 | `project` | base package 与 module path。 |
 | `types` | type registry、enum manifest、value-object manifest。 |
 | `sources` | design JSON、DB/schema、IR analysis input。 |
-| `generators` | aggregate、aggregate projection、flow、drawing-board generator block。 |
+| `generators` | aggregate、aggregate projection、flow generator block。 |
 | `managedFields` | 项目级 managed-field 精确策略默认值。 |
 | `templates` | source generation template preset、override dirs、conflict policies。 |
-| `layout` | package layout 与 analysis output root。 |
+| `layout` | package layout。 |
 | `pipelineExtensions` | Pipeline Extension provider 与 contribution 级选项。 |
 
 ## `project { }`
@@ -101,7 +101,6 @@ sources {
 | `aggregate` | `unsupportedTablePolicy` | DB/schema driven aggregate family。 |
 | `aggregateProjection` | block presence | aggregate projection generator configuration marker。 |
 | `flow` | none | analysis output generator id `flow`。 |
-| `drawingBoard` | none | analysis output generator id `drawing-board`。 |
 
 ```kotlin
 generators {
@@ -109,11 +108,10 @@ generators {
         unsupportedTablePolicy.set("FAIL")
     }
     flow { }
-    drawingBoard { }
 }
 ```
 
-`flow` 与 `drawingBoard` 都由对应 block 的存在显式启用；只配置 `sources.irAnalysis` 不会隐式生成任一类 analysis artifact。
+`flow` 由 block 的存在显式启用；只配置 `sources.irAnalysis` 不会隐式生成 flow artifact。Flow 输出根固定为 `build/keel/views/flows`，不提供 output-root 配置。
 
 ## `managedFields { }`
 
@@ -158,11 +156,11 @@ addon template override 与 built-in template override 共用 `templates.overrid
 
 默认 `ddd-default` Kotlin templates 会生成纯编译期分析 metadata：
 
-- `com.only4.cap4k.analysis.metadata.DesignBlockMetadata` 支持 Drawing Board 普通 tag 证据恢复；
-- `com.only4.cap4k.analysis.metadata.AggregateElementMetadata` 支持 metadata-dependent Flow Analysis 与 Drawing Board Aggregate element 结构证据；该结构证据不是 Design JSON。
+- `com.only4.cap4k.analysis.metadata.DesignBlockMetadata` 支持 design projection 证据；
+- `com.only4.cap4k.analysis.metadata.AggregateElementMetadata` 支持 metadata-dependent Flow Analysis 与 Aggregate Structure 观察；该结构证据不是 Design JSON。
 
 业务模块由 pipeline 以与插件版本一致的
-`compileOnly("io.github.ldmoxeii:cap4k-analysis-metadata:<cap4k-version>")` 引入该 contract；它不属于业务 runtime dependency。自定义 template 可以删除 annotation，但这表示显式放弃对应分析能力。随后配置 `generators { drawingBoard { } }` 或 `generators { flow { } }` 时会 fail fast，并列出缺失 symbol、受影响能力和恢复方法；不会生成看似完整的残缺结果。恢复方式是还原默认 template，或补回对应 annotation 并确保上述 `compileOnly` dependency 存在。
+`compileOnly("io.github.ldmoxeii:cap4k-analysis-metadata:<cap4k-version>")` 引入该 contract；它不属于业务 runtime dependency。自定义 template 可以删除 annotation，但这表示显式放弃对应分析能力；分析诊断会列出缺失 symbol、受影响能力和恢复方法。恢复方式是还原默认 template，或补回对应 annotation 并确保上述 `compileOnly` dependency 存在。
 
 ## `layout { }`
 
@@ -174,12 +172,6 @@ package layout blocks 使用这些字段：
 | `packageSuffix` | appended suffix。 |
 | `defaultPackage` | entry package 为空时的 fallback segment。 |
 
-analysis output root blocks 使用这些字段：
-
-| Field | 说明 |
-| --- | --- |
-| `outputRoot` | generated analysis artifact root。 |
-
 常用 blocks：
 
 ```kotlin
@@ -189,12 +181,10 @@ layout {
     designCapability { packageRoot.set("application.capabilities") }
     designCapabilityHandler { packageRoot.set("adapter.application.capabilities") }
     designEndpoint { packageRoot.set("contract.endpoints") }
-    flow { outputRoot.set("analysis/flows") }
-    drawingBoard { outputRoot.set("analysis/drawing-board") }
 }
 ```
 
-公开 layout blocks 包括 `aggregate`, `aggregateSchema`, `aggregateRepository`, `aggregateSharedEnum`, `designCommand`, `designQuery`, `designCapability`, `designQueryHandler`, `designCapabilityHandler`, `designEndpoint`, `designDomainEvent`, `designDomainEventHandler`, `designIntegrationEvent`, `designIntegrationEventSubscriber`, `flow`, `drawingBoard`。`designEndpoint` 与 `designIntegrationEvent` 默认输出到 contract role；`designIntegrationEventSubscriber` 仍输出到 application role。
+公开 layout blocks 包括 `aggregate`, `aggregateSchema`, `aggregateRepository`, `aggregateSharedEnum`, `designCommand`, `designQuery`, `designCapability`, `designQueryHandler`, `designCapabilityHandler`, `designEndpoint`, `designDomainEvent`, `designDomainEventHandler`, `designIntegrationEvent`, `designIntegrationEventSubscriber`。`designEndpoint` 与 `designIntegrationEvent` 默认输出到 contract role；`designIntegrationEventSubscriber` 仍输出到 application role。Flow 输出不经过 layout 配置。
 
 ## `pipelineExtensions { }`
 

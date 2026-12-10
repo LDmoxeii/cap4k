@@ -131,10 +131,6 @@ open class Cap4kLayoutExtension @Inject constructor(objects: ObjectFactory) {
         .convention("adapter.domain.repositories")
     val aggregateSharedEnum: PackageLayoutExtension = objects.newInstance(PackageLayoutExtension::class.java)
         .convention(packageRoot = "domain", packageSuffix = "enums", defaultPackage = "shared")
-    val flow: OutputRootLayoutExtension = objects.newInstance(OutputRootLayoutExtension::class.java)
-        .convention("flows")
-    val drawingBoard: OutputRootLayoutExtension = objects.newInstance(OutputRootLayoutExtension::class.java)
-        .convention("design")
     val designEndpoint: PackageLayoutExtension = objects.newInstance(PackageLayoutExtension::class.java)
         .convention("contract.endpoints")
     val designCommand: PackageLayoutExtension = objects.newInstance(PackageLayoutExtension::class.java)
@@ -170,14 +166,6 @@ open class Cap4kLayoutExtension @Inject constructor(objects: ObjectFactory) {
 
     fun aggregateSharedEnum(block: PackageLayoutExtension.() -> Unit) {
         aggregateSharedEnum.block()
-    }
-
-    fun flow(block: OutputRootLayoutExtension.() -> Unit) {
-        flow.block()
-    }
-
-    fun drawingBoard(block: OutputRootLayoutExtension.() -> Unit) {
-        drawingBoard.block()
     }
 
     fun designEndpoint(block: PackageLayoutExtension.() -> Unit) { designEndpoint.block() }
@@ -236,15 +224,6 @@ open class PackageLayoutExtension @Inject constructor(objects: ObjectFactory) {
     }
 }
 
-open class OutputRootLayoutExtension @Inject constructor(objects: ObjectFactory) {
-    val outputRoot: Property<String> = objects.property(String::class.java)
-
-    fun convention(outputRoot: String): OutputRootLayoutExtension {
-        this.outputRoot.convention(outputRoot)
-        return this
-    }
-}
-
 open class Cap4kSourcesExtension @Inject constructor(objects: ObjectFactory) {
     val designJson: DesignJsonSourceExtension = objects.newInstance(DesignJsonSourceExtension::class.java)
     val db: DbSourceExtension = objects.newInstance(DbSourceExtension::class.java)
@@ -286,7 +265,6 @@ open class Cap4kGeneratorsExtension @Inject constructor(objects: ObjectFactory) 
     val aggregate: AggregateGeneratorExtension = objects.newInstance(AggregateGeneratorExtension::class.java)
     val aggregateProjection: AggregateProjectionGeneratorExtension =
         objects.newInstance(AggregateProjectionGeneratorExtension::class.java)
-    val drawingBoard: DrawingBoardGeneratorExtension = objects.newInstance(DrawingBoardGeneratorExtension::class.java)
     val flow: FlowGeneratorExtension = objects.newInstance(FlowGeneratorExtension::class.java)
     val endpointRpc: EndpointRpcGeneratorExtension = objects.newInstance(EndpointRpcGeneratorExtension::class.java)
 
@@ -298,11 +276,6 @@ open class Cap4kGeneratorsExtension @Inject constructor(objects: ObjectFactory) 
     fun aggregateProjection(block: AggregateProjectionGeneratorExtension.() -> Unit) {
         aggregateProjection.configured = true
         aggregateProjection.block()
-    }
-
-    fun drawingBoard(block: DrawingBoardGeneratorExtension.() -> Unit) {
-        drawingBoard.configured = true
-        drawingBoard.block()
     }
 
     fun flow(block: FlowGeneratorExtension.() -> Unit) {
@@ -329,10 +302,6 @@ open class ManagedFieldsExtension @Inject constructor(objects: ObjectFactory) {
 }
 
 open class AggregateProjectionGeneratorExtension @Inject constructor(objects: ObjectFactory) {
-    internal var configured: Boolean = false
-}
-
-open class DrawingBoardGeneratorExtension @Inject constructor(objects: ObjectFactory) {
     internal var configured: Boolean = false
 }
 

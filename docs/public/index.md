@@ -57,7 +57,7 @@ reference/index.md -> gradle-plugin.md | generator-dsl.md | design-json.md | val
 - `cap4k-reference-content-studio-domain`、`cap4k-reference-content-studio-application`、`cap4k-reference-content-studio-adapter`、`cap4k-reference-content-studio-start` 四个模块。
 - `design/design.json`、`design/value-objects.json`、`design/enums.json` 等生成输入。
 - 默认内容发布流程、`MediaProcessingResultSnapshot` Value Object 示例和媒体处理 Capability 示例。
-- `plan.json`、`analysis-plan.json`、`analysis/flows`、`analysis/drawing-board` 等审阅和分析证据。
+- 本地 `build/cap4k/plan.json`、`build/cap4k/analysis-plan.json` 与 `build/keel/views/flows/` 等审阅和分析证据；这些是本地生成输出，不作为提交源码。
 
 公开文档会解释概念和路径。先读 [reference-content-studio](examples/reference-content-studio.md) 了解参考项目结构和使用方式；需要运行锚点时，再读 [run-the-reference-project](examples/run-the-reference-project.md)。参考项目提供完整代码、`.http` 执行锚点和证据文件。
 

@@ -66,21 +66,8 @@ class ArtifactLayoutResolverTest {
     }
 
     @Test
-    fun `resolves default output roots`() {
-        assertEquals("flows", resolver.flowOutputRoot())
-        assertEquals("design", resolver.drawingBoardOutputRoot())
-    }
-
-    @Test
-    fun `normalizes configured output roots to slash separated paths`() {
-        val resolver = ArtifactLayoutResolver(
-            basePackage = "com.acme.demo",
-            artifactLayout = ArtifactLayoutConfig(
-                flow = OutputRootLayout(outputRoot = "build\\cap4k\\flows"),
-            ),
-        )
-
-        assertEquals("build/cap4k/flows", resolver.flowOutputRoot())
+    fun `flow output root is a fixed build view path`() {
+        assertEquals("build/keel/views/flows", ArtifactLayoutResolver.FLOW_OUTPUT_ROOT)
     }
 
     @Test
@@ -118,7 +105,10 @@ class ArtifactLayoutResolverTest {
                 typeName = "UserMessage",
             ),
         )
-        assertEquals("flows/user_message/create.yaml", resolver.projectResourcePath("flows", "user_message/create.yaml"))
+        assertEquals(
+            "build/keel/views/flows/user_message/create.yaml",
+            resolver.projectResourcePath(ArtifactLayoutResolver.FLOW_OUTPUT_ROOT, "user_message/create.yaml"),
+        )
     }
 
     @Test
@@ -127,7 +117,6 @@ class ArtifactLayoutResolverTest {
             "domain.aggregates",
             ArtifactLayoutResolver.validatePackageFragment("domain.aggregates", "layout.aggregate.packageRoot"),
         )
-        assertEquals("build/cap4k/flows", ArtifactLayoutResolver.normalizeOutputRoot("build\\cap4k\\flows", "flow"))
     }
 
     @Test
@@ -168,48 +157,4 @@ class ArtifactLayoutResolverTest {
         }
     }
 
-    @Test
-    fun `rejects invalid flow output roots`() {
-        listOf(
-            "",
-            " ",
-            " flows",
-            "../flows",
-            "flows/..",
-            "/flows",
-            "\\flows",
-            java.io.File("/flows").absolutePath,
-        ).forEach { outputRoot ->
-            val exception = assertThrows(IllegalArgumentException::class.java) {
-                ArtifactLayoutResolver(
-                    basePackage = "com.acme.demo",
-                    artifactLayout = ArtifactLayoutConfig(
-                        flow = OutputRootLayout(outputRoot = outputRoot),
-                    ),
-                )
-            }
-
-            assertEquals(
-                "flow outputRoot must be a valid relative filesystem path: $outputRoot",
-                exception.message,
-            )
-        }
-    }
-
-    @Test
-    fun `rejects invalid drawing board output root with drawing board label`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
-            ArtifactLayoutResolver(
-                basePackage = "com.acme.demo",
-                artifactLayout = ArtifactLayoutConfig(
-                    drawingBoard = OutputRootLayout(outputRoot = "../design"),
-                ),
-            )
-        }
-
-        assertEquals(
-            "drawing-board outputRoot must be a valid relative filesystem path: ../design",
-            exception.message,
-        )
-    }
 }

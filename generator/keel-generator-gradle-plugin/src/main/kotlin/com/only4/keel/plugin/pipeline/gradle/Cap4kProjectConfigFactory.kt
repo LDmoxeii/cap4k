@@ -6,7 +6,6 @@ import com.only4.keel.plugin.pipeline.api.ArtifactLayoutConfig
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
-import com.only4.keel.plugin.pipeline.api.OutputRootLayout
 import com.only4.keel.plugin.pipeline.api.ManagedFieldDefaultsConfig
 import com.only4.keel.plugin.pipeline.api.PackageLayout
 import com.only4.keel.plugin.pipeline.api.PipelineContributionConfig
@@ -43,7 +42,6 @@ class Cap4kProjectConfigFactory {
         val generatorStates = GeneratorStates(
             aggregateConfigured = extension.generators.aggregate.configured,
             aggregateProjectionConfigured = extension.generators.aggregateProjection.configured,
-            drawingBoardConfigured = extension.generators.drawingBoard.configured,
             flowConfigured = extension.generators.flow.configured,
             endpointRpcConfigured = extension.generators.endpointRpc.configured,
         )
@@ -238,9 +236,6 @@ class Cap4kProjectConfigFactory {
         if (states.aggregateProjectionConfigured) {
             put("aggregate-projection", GeneratorConfig())
         }
-        if (states.drawingBoardConfigured) {
-            put("drawing-board", GeneratorConfig())
-        }
         if (states.flowConfigured) {
             put("flow", GeneratorConfig())
         }
@@ -263,8 +258,6 @@ class Cap4kProjectConfigFactory {
             aggregateSchema = extension.layout.aggregateSchema.toPackageLayout("aggregateSchema"),
             aggregateRepository = extension.layout.aggregateRepository.toPackageLayout("aggregateRepository"),
             aggregateSharedEnum = extension.layout.aggregateSharedEnum.toPackageLayout("aggregateSharedEnum"),
-            flow = extension.layout.flow.toOutputRootLayout("flow"),
-            drawingBoard = extension.layout.drawingBoard.toOutputRootLayout("drawing-board"),
             designEndpoint = extension.layout.designEndpoint.toPackageLayout("designEndpoint"),
             designCommand = extension.layout.designCommand.toPackageLayout("designCommand"),
             designQuery = extension.layout.designQuery.toPackageLayout("designQuery"),
@@ -443,7 +436,6 @@ private data class SourceStates(
 private data class GeneratorStates(
     val aggregateConfigured: Boolean,
     val aggregateProjectionConfigured: Boolean,
-    val drawingBoardConfigured: Boolean,
     val flowConfigured: Boolean,
     val endpointRpcConfigured: Boolean,
 )
@@ -468,11 +460,6 @@ private fun PackageLayoutExtension.toPackageLayout(familyName: String): PackageL
         packageRoot = packageRoot.validPackageFragment("layout.$familyName.packageRoot"),
         packageSuffix = packageSuffix.validPackageFragment("layout.$familyName.packageSuffix"),
         defaultPackage = defaultPackage.validPackageFragment("layout.$familyName.defaultPackage"),
-    )
-
-private fun OutputRootLayoutExtension.toOutputRootLayout(familyName: String): OutputRootLayout =
-    OutputRootLayout(
-        outputRoot = ArtifactLayoutResolver.normalizeOutputRoot(outputRoot.rawValue(), familyName)
     )
 
 private fun Property<String>.validPackageFragment(label: String): String {

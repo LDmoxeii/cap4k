@@ -15,7 +15,6 @@ dependencies {
     implementation(project(":generator:keel-generator-agent"))
     implementation(project(":generator:keel-generator-core"))
     implementation(project(":generator:plan:keel-generator-plan-aggregate"))
-    implementation(project(":generator:diagram:keel-generator-drawing-board"))
     implementation(project(":generator:diagram:keel-generator-diagram"))
     implementation(project(":generator:keel-generator-renderer-api"))
     implementation(project(":generator:keel-generator-renderer-pebble"))

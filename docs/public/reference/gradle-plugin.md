@@ -20,7 +20,7 @@ plugins {
 | `cap4kGenerate` | `managed_outputs` | `true` | source-generation plan | 写出 source-generation plan 中的文件 |
 | `cap4kGenerateSources` | `managed_outputs` | `true` | generated source/resource task config | `<module>/build/generated/cap4k/main/kotlin` 与 `<module>/build/generated/cap4k/main/resources` |
 | `cap4kAnalysisPlan` | `build_evidence_only` | `false` | `sources.irAnalysis.inputDirs` | `build/cap4k/analysis-plan.json` |
-| `cap4kAnalysisGenerate` | `managed_outputs` | `false` | analysis plan | 导出 analysis artifacts，尤其是 flow 和 drawing-board |
+| `cap4kAnalysisGenerate` | `managed_outputs` | `false` | analysis plan | 导出 flow evidence 与 archify architecture candidates |
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
 `build/cap4k/*` 是 `build/` 下的本地 generated evidence，不是 committed source truth。
@@ -57,6 +57,6 @@ cap4k {
 | `cap4kAgentSnapshot` | read-only project/capability inspection；默认不连接 live external source。 |
 | `cap4kPlan` / `cap4kGenerate` | ordinary source generation，读取 DB/schema、design JSON 和 type manifests。 |
 | `cap4kGenerateSources` | 输出 `GENERATED_SOURCE` 与 `GENERATED_RESOURCE`，roots 分别在 `<module>/build/generated/cap4k/main/kotlin` 与 `<module>/build/generated/cap4k/main/resources`。 |
-| `cap4kAnalysisPlan` / `cap4kAnalysisGenerate` | analysis/observation path，使用 source id `ir-analysis` 和 generator ids `flow`、`drawing-board`。 |
+| `cap4kAnalysisPlan` / `cap4kAnalysisGenerate` | analysis/observation path，使用 source id `ir-analysis` 和 generator id `flow`；输出固定在 `build/keel/views/flows/`。 |
 
 新项目结构由官方 GitHub Template 或团队自己的模板/人工流程建立；pipeline plugin 不提供项目初始化 task 或 DSL。

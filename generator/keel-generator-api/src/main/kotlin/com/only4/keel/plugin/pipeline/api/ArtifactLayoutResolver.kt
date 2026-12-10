@@ -1,8 +1,5 @@
 package com.only4.keel.plugin.pipeline.api
 
-import java.nio.file.InvalidPathException
-import java.nio.file.Path
-
 class ArtifactLayoutResolver(
     private val basePackage: String,
     private val artifactLayout: ArtifactLayoutConfig = ArtifactLayoutConfig(),
@@ -10,7 +7,6 @@ class ArtifactLayoutResolver(
 
     init {
         validatePackageLayouts()
-        validateOutputRoots()
     }
 
     fun aggregateEntityPackage(entityPackage: String): String =
@@ -70,12 +66,6 @@ class ArtifactLayoutResolver(
     fun designDomainServicePackage(designPackage: String): String =
         packageFromLayout(artifactLayout.designDomainServicePackage, designPackage)
 
-    fun flowOutputRoot(): String =
-        normalizeOutputRoot(artifactLayout.flow.outputRoot, "flow")
-
-    fun drawingBoardOutputRoot(): String =
-        normalizeOutputRoot(artifactLayout.drawingBoard.outputRoot, "drawing-board")
-
     fun kotlinSourcePath(moduleRoot: String, packageName: String, typeName: String): String =
         joinPath(
             kotlinSourceRoot(moduleRoot),
@@ -116,12 +106,6 @@ class ArtifactLayoutResolver(
         }
     }
 
-    private fun validateOutputRoots() {
-        outputRootLayouts().forEach { (name, layout) ->
-            normalizeOutputRoot(layout.outputRoot, name)
-        }
-    }
-
     private fun packageLayouts(): List<Pair<String, PackageLayout>> = listOf(
         "aggregate" to artifactLayout.aggregate,
         "aggregateSchema" to artifactLayout.aggregateSchema,
@@ -140,12 +124,9 @@ class ArtifactLayoutResolver(
         "designDomainServicePackage" to artifactLayout.designDomainServicePackage,
     )
 
-    private fun outputRootLayouts(): List<Pair<String, OutputRootLayout>> = listOf(
-        "flow" to artifactLayout.flow,
-        "drawing-board" to artifactLayout.drawingBoard,
-    )
-
     companion object {
+        const val FLOW_OUTPUT_ROOT: String = "build/keel/views/flows"
+
         private val packageFragmentRegex = Regex("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*")
 
         fun joinPackage(vararg fragments: String): String =
@@ -170,31 +151,5 @@ class ArtifactLayoutResolver(
             return value
         }
 
-        fun normalizeOutputRoot(value: String, familyName: String): String {
-            validateOutputRoot("$familyName outputRoot", value)
-            return joinPath(value)
-        }
-
-        private fun validateOutputRoot(label: String, value: String) {
-            val normalized = value.replace('\\', '/')
-            val segments = normalized.split('/')
-            require(
-                value.isNotBlank() &&
-                    value.trim() == value &&
-                    !normalized.startsWith("/") &&
-                    !normalized.startsWith("\\") &&
-                    !isAbsolutePath(value) &&
-                    ".." !in segments,
-            ) {
-                "$label must be a valid relative filesystem path: $value"
-            }
-        }
-
-        private fun isAbsolutePath(value: String): Boolean =
-            try {
-                Path.of(value).isAbsolute
-            } catch (_: InvalidPathException) {
-                false
-            }
     }
 }

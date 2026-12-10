@@ -481,7 +481,6 @@ class PipelinePluginTest {
                 "query-handler" to GeneratorConfig(),
                 "integration-event" to GeneratorConfig(),
                 "integration-subscriber" to GeneratorConfig(),
-                "drawing-board" to GeneratorConfig(),
                 "flow" to GeneratorConfig(),
             ),
         )
@@ -596,7 +595,6 @@ class PipelinePluginTest {
                 "integration-event" to GeneratorConfig(),
                 "integration-subscriber" to GeneratorConfig(),
                 "types-value-object" to GeneratorConfig(),
-                "drawing-board" to GeneratorConfig(),
                 "flow" to GeneratorConfig(),
             ),
         )
@@ -946,31 +944,6 @@ class PipelinePluginTest {
         )
 
         assertEquals(listOf(":analysis:compileKotlin"), dependencies.map { it.path })
-    }
-
-    @Test
-    fun `drawing board with ir analysis depends on relevant compile task only`() {
-        val projectDir = tempProjectDir("pipeline-plugin-drawing-board")
-        val project = ProjectBuilder.builder()
-            .withProjectDir(projectDir)
-            .build()
-        project.tasks.register("compileKotlin")
-
-        val dependencies = inferDependencies(
-            project,
-            projectConfig(
-                sources = mapOf(
-                    "ir-analysis" to SourceConfig(
-                        options = mapOf(
-                            "inputDirs" to listOf(project.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath)
-                        ),
-                    )
-                ),
-                generators = mapOf("drawing-board" to GeneratorConfig()),
-            )
-        )
-
-        assertEquals(listOf(":compileKotlin"), dependencies.map { it.path })
     }
 
     @Test

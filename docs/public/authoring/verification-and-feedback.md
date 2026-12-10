@@ -44,7 +44,7 @@ HTTP examples 是运行路径证据。参考项目的 [Run The Reference Project
 
 generation evidence 说明 generator 如何理解输入和 ownership。参考项目中：
 
-- committed evidence：`design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、tests、`.http`、`analysis/flows`、`analysis/drawing-board`。
+- committed evidence：`design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、tests 和 `.http`。
 - local generated evidence：运行 README generation 入口后出现的 `build/cap4k/plan.json`。
 
 `build/cap4k/plan.json` 适合审查 generator output ownership。它可以暴露 module placement、template choice、output kind 和 conflict policy 问题。它不应该被解释为业务规则来源，也不应该替代 source 和 tests。
@@ -57,19 +57,7 @@ generation evidence 说明 generator 如何理解输入和 ownership。参考项
 
 ## Analysis Evidence
 
-analysis evidence 说明现有代码结构如何连接。参考项目中，已提交的 analysis inspection surfaces 包括：
-
-- `analysis/flows/index.json`
-- `analysis/flows/*.json`
-- `analysis/flows/*.mmd`
-- `analysis/drawing-board/drawing_board_capability.json`
-- `analysis/drawing-board/drawing_board_command.json`
-- `analysis/drawing-board/drawing_board_domain_event.json`
-- `analysis/drawing-board/drawing_board_integration_event.json`
-- `analysis/drawing-board/drawing_board_query.json`
-- `analysis/drawing-board/drawing_board_aggregate_elements.json`（Aggregate element 结构证据，不是 Design JSON）
-
-运行 README analysis 入口后，本地 `build/cap4k/analysis-plan.json` 可作为 analysis generation plan evidence。它和 `build/cap4k/plan.json` 一样，是本地 generated evidence，不是提交源码真相。
+analysis evidence 说明现有代码结构如何连接。运行 README analysis 入口后，本地 `build/cap4k/analysis-plan.json` 是 analysis generation plan evidence，`build/keel/views/flows/` 保存 flow 图数据、archify candidates、detail 子图和 `index.json`。它们和 `build/cap4k/plan.json` 一样，是本地 generated evidence，不是提交源码真相。
 
 analysis flow 可以帮助作者看到 controller、subscriber、job、Command、Query 和 Capability flow 的连接方式。若 flow 显示 adapter 直接推进状态、Subscriber 过度分支、polling fallback 产生第二套事实来源，反馈应该回到 technical design 或 implementation surface。
 

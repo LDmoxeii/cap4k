@@ -74,7 +74,6 @@ include(
 )
 include(
     "generator:diagram:keel-generator-diagram",
-    "generator:diagram:keel-generator-drawing-board",
 )
 
 rootProject.name = "keel"

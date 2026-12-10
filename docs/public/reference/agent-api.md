@@ -64,7 +64,7 @@ Agent validation 的状态闭集是 `verified`、`unknown`、`failed`。它只�
 
 `analysis.json` 使用 `cap4k.agent.analysis.v2`，固定公开 `graph`、`designProjection`、`aggregateStructure` 三个分区。每个分区独立报告 `requested`、`status`、`counts`、`sources`、`freshness`、`plannedOutputPaths`、`availableOutputPaths`、`diagnosticIds`、`nextAction` 与 `reason`。`sources` 的稳定 identity 和本地路径用于解释跨模块合并与冲突证据；读取方不得用另一个分区的成功掩盖当前分区的不完整。
 
-section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`；`drawing-board` 请求 `designProjection` 与 `aggregateStructure`。未请求分区仍保留当前观察事实和诊断，但不会把 section 顶层状态降级。没有任何分区被请求时，section 为 `unavailable`。
+section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`。当前没有公开 generator 请求 `designProjection` 或 `aggregateStructure`；这两个分区仍保留当前观察事实和诊断，但不会把 section 顶层状态降级。没有任何分区被请求时，section 为 `unavailable`。
 
 每个分区分别区分 `plannedOutputPaths` 与 `availableOutputPaths`。只运行 `cap4kAnalysisPlan` 时，fresh plan 可以证明将生成什么，但不能证明 artifacts 已存在；相应 requested 分区为 `partial` 并给出 `cap4kAnalysisGenerate`。只有该分区的计划输出都存在且不早于当前 plan 时，才把 outputs 报告为 available。
 

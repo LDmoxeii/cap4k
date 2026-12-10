@@ -1,6 +1,6 @@
 # Generation And Analysis Evidence
 
-`cap4k-reference-content-studio` 提供一组可追踪 evidence surfaces，用来检查设计输入、schema、generated plan、analysis plan、flow output、drawing-board output 和测试之间是否一致。本页说明这些文件分别回答什么问题。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
+`cap4k-reference-content-studio` 提供一组可追踪 evidence surfaces，用来检查设计输入、schema、generated plan、analysis plan、flow output 和测试之间是否一致。本页说明这些文件分别回答什么问题。已提交的 inspection surfaces 是 design inputs、schema、source、tests 和 `.http`。
 
 `build/cap4k/plan.json` 与 `build/cap4k/analysis-plan.json` 是运行 README generation / analysis 命令后的本地 generated evidence。
 
@@ -45,39 +45,33 @@ README 中列出的 generation 入口是：
 
 运行 README 中的 generation 命令后，可以在本地查看 `build/cap4k/plan.json`。
 
-不要把本地 generated plan 当作已提交的 source truth；提交面仍然是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
+不要把本地 generated plan 当作已提交的 source truth；提交面仍然是 design inputs、schema、source、tests 和 `.http`。
 
 ## Analysis Plan
 
-`build/cap4k/analysis-plan.json` 是运行 `cap4kAnalysisPlan` 后产生的本地 analysis generation 计划文件。它描述 drawing-board 和 flow analysis 产物如何从已存在代码结构中生成。README 中列出的 analysis 入口是：
+`build/cap4k/analysis-plan.json` 是运行 `cap4kAnalysisPlan` 后产生的本地 analysis generation 计划文件。它描述 flow 产物如何从已存在代码结构中生成。README 中列出的 analysis 入口是：
 
 ```bash
 ./gradlew cap4kAnalysisPlan cap4kAnalysisGenerate
 ```
 
-阅读 `analysis-plan.json` 时，重点看它是否把 command、query、capability、domain event、integration event 和 flow output 放进可审查的 project evidence surface，而不是把它当成业务规则来源。
+阅读 `analysis-plan.json` 时，重点看 flow planned paths 是否全部位于固定的 `build/keel/views/flows/`，以及它是否被误当成业务规则来源。
 
 ## Flow Output
 
-`analysis/flows` 保存 controller、subscriber 和 application flow 的结构化输出：
+`build/keel/views/flows/` 保存 controller、subscriber 和 application flow 的结构化输出：
 
-- `analysis/flows/index.json`
-- `analysis/flows/*.json`
-- `analysis/flows/*.mmd`
+```text
+build/keel/views/flows/
+├── index.json
+├── <slug>.json
+├── <slug>.architecture.json
+└── detail/
+    ├── <detailId>.json
+    └── <detailId>.architecture.json
+```
 
-参考项目中包含 controller flow 文件，也包含 inbound integration subscriber flow 文件。它们可以帮助对照 `http/content.http`、`http/review.http`、`http/media-processing.http` 和 application subscribers，检查 framework HTTP/message transport reachability、typed inbound subscriber dispatch/reaction、Command dispatch 和 Subscriber reaction 是否连接正确。
-
-## Drawing Board Output
-
-`analysis/drawing-board` 保存按 building-block 分类的 drawing-board evidence：
-
-- `analysis/drawing-board/drawing_board_capability.json`
-- `analysis/drawing-board/drawing_board_command.json`
-- `analysis/drawing-board/drawing_board_domain_event.json`
-- `analysis/drawing-board/drawing_board_integration_event.json`
-- `analysis/drawing-board/drawing_board_query.json`
-
-这些文件适合用来快速确认项目里有哪些 Command、Query、Capability 和 Event 锚点。默认发布路径可以从 Command、Domain Event 和 Integration Event drawing board 中找到对应入口。
+参考项目中包含 controller flow 与 inbound integration subscriber flow。它们可以帮助对照 `http/content.http`、`http/review.http`、`http/media-processing.http` 和 application subscribers，检查 framework HTTP/message transport reachability、typed inbound subscriber dispatch/reaction、Command dispatch 和 Subscriber reaction 是否连接正确。`<slug>.architecture.json` 交给 archify 渲染；`detail/` 保存折叠路径的完整下钻子图。该目录是本地 generated evidence，不进入提交源码面。
 
 ## Tests As Evidence
 
@@ -101,7 +95,7 @@ README 中列出的 generation 入口是：
 3. 运行 README generation 命令后，再读本地 `build/cap4k/plan.json`，确认 generator output ownership。
 4. 再读真实 Kotlin 文件，确认 generated skeleton 与 handwritten logic 的边界。
 5. 再读 tests，确认行为、runtime path 和合同。
-6. 最后读已提交的 `analysis/flows` 和 `analysis/drawing-board`。
-7. 运行 README analysis 命令后，再读取本地 `build/cap4k/analysis-plan.json`，从结构证据回看 controller、subscriber、job、Capability 和 application flow。
+6. 运行 README analysis 命令后，读取本地 `build/cap4k/analysis-plan.json`，确认 flow planned paths。
+7. 再读取本地 `build/keel/views/flows/index.json`、入口图数据与 detail 子图，从结构证据回看 controller、subscriber、job、Capability 和 application flow。
 
 这组 evidence surfaces 共同服务于一个目标：让 public docs 中的概念、架构规则和 examples 页面都能回到同一个 sibling repo 中检查，而不是依赖不可追踪的叙述。

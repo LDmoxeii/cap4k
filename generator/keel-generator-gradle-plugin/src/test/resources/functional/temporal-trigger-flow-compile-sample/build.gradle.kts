@@ -36,11 +36,6 @@ cap4k {
             inputDirs.from(analysisOutputDir)
         }
     }
-    layout {
-        flow {
-            outputRoot.set("flows")
-        }
-    }
     generators {
         flow {
         }

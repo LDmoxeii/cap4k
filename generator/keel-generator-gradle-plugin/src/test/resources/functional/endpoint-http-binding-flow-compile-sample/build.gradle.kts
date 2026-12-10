@@ -17,11 +17,6 @@ cap4k {
             )
         }
     }
-    layout {
-        flow {
-            outputRoot.set("flows")
-        }
-    }
     generators {
         flow {}
     }

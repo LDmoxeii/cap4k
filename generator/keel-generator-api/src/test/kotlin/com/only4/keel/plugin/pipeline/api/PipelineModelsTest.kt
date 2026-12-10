@@ -140,33 +140,6 @@ class PipelineModelsTest {
     }
 
     @Test
-    fun `design block preserves explicit empty artifacts for drawing board output`() {
-        val omittedArtifacts = DesignBlockModel(
-            tag = "query",
-            packageName = "order.read",
-            name = "FindOrder",
-            artifacts = listOf(
-                ArtifactSelectionModel(family = "query"),
-                ArtifactSelectionModel(family = "query-handler"),
-            ),
-            artifactsDeclared = false,
-            request = semanticValue("FindOrder.Request", SemanticValueRole.QUERY_REQUEST),
-        )
-        val explicitEmptyArtifacts = DesignBlockModel(
-            tag = "query",
-            packageName = "order.read",
-            name = "FindOrder",
-            artifacts = emptyList(),
-            artifactsDeclared = true,
-            request = semanticValue("FindOrder.Request", SemanticValueRole.QUERY_REQUEST),
-        )
-
-        assertFalse(omittedArtifacts.includeDesignJsonArtifacts)
-        assertTrue(explicitEmptyArtifacts.includeDesignJsonArtifacts)
-        assertEquals(emptyList<ArtifactSelectionModel>(), explicitEmptyArtifacts.designJsonArtifacts)
-    }
-
-    @Test
     fun `design spec entry exposes public v2 fields and nullable artifact selections`() {
         val requestFields = listOf(SemanticFieldSnapshot(name = "keyword", typeExpression = "String?"))
         val responseFields = listOf(SemanticFieldSnapshot(name = "orderNo", typeExpression = "String"))
@@ -316,7 +289,7 @@ class PipelineModelsTest {
             AnalyzerContractCatalog.GRAPH.consumerCapabilityIds,
         )
         assertEquals(
-            listOf("drawing_board_aggregate_elements.json"),
+            emptyList<String>(),
             AnalyzerContractCatalog.AGGREGATE_STRUCTURE.outputIds,
         )
         assertEquals(AgentSnapshotStatus.UNAVAILABLE, analyzerSnapshotStatus(emptyList()))

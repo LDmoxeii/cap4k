@@ -149,7 +149,7 @@ try {
 
     $readmePath = Join-Path $tempRoot 'README.md'
     $readme = Get-Content -LiteralPath $readmePath -Raw -Encoding UTF8
-    $readme = $readme.Replace('- `cap4kAnalysisGenerate`：生成代码分析、流程和 drawing-board 等证据。', '')
+    $readme = $readme.Replace('- `cap4kAnalysisGenerate`：生成 flow 图数据、archify candidates 与分析证据。', '')
     Set-Content -LiteralPath $readmePath -Value $readme -Encoding utf8NoBOM
     Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)PUBLIC_TASKS drift.*cap4kAnalysisGenerate')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination $readmePath -Force

@@ -36,8 +36,6 @@ class Cap4kProjectConfigFactoryTest {
         assertEquals("domain.aggregates", extension.layout.aggregate.packageRoot.get())
         assertEquals("domain._share.meta", extension.layout.aggregateSchema.packageRoot.get())
         assertEquals("adapter.domain.repositories", extension.layout.aggregateRepository.packageRoot.get())
-        assertEquals("flows", extension.layout.flow.outputRoot.get())
-        assertEquals("design", extension.layout.drawingBoard.outputRoot.get())
         assertEquals("domain.aggregates", extension.layout.designDomainEvent.packageRoot.get())
         assertEquals("events", extension.layout.designDomainEvent.packageSuffix.get())
         assertEquals("application.subscribers.domain", extension.layout.designDomainEventHandler.packageRoot.get())
@@ -261,7 +259,7 @@ class Cap4kProjectConfigFactoryTest {
         assertTrue("aggregate" in methodNames)
         assertTrue("aggregateProjection" in methodNames)
         assertTrue("flow" in methodNames)
-        assertTrue("drawingBoard" in methodNames)
+        assertFalse("drawingBoard" in methodNames)
         listOf(
             "designCommand",
             "designQuery",
@@ -339,12 +337,6 @@ class Cap4kProjectConfigFactoryTest {
                 packageRoot.set("adapter.persistence")
                 packageSuffix.set("repositories")
             }
-            flow {
-                outputRoot.set("build/cap4k/flows")
-            }
-            drawingBoard {
-                outputRoot.set("build/cap4k/design")
-            }
             designDomainEvent {
                 packageRoot.set("domain.model")
                 packageSuffix.set("events")
@@ -367,8 +359,6 @@ class Cap4kProjectConfigFactoryTest {
         assertEquals("schema", config.artifactLayout.aggregateSchema.packageSuffix)
         assertEquals("adapter.persistence", config.artifactLayout.aggregateRepository.packageRoot)
         assertEquals("repositories", config.artifactLayout.aggregateRepository.packageSuffix)
-        assertEquals("build/cap4k/flows", config.artifactLayout.flow.outputRoot)
-        assertEquals("build/cap4k/design", config.artifactLayout.drawingBoard.outputRoot)
         assertEquals("domain.model", config.artifactLayout.designDomainEvent.packageRoot)
         assertEquals("events", config.artifactLayout.designDomainEvent.packageSuffix)
         assertEquals("application.integration", config.artifactLayout.designIntegrationEvent.packageRoot)
@@ -413,46 +403,6 @@ class Cap4kProjectConfigFactoryTest {
 
         assertEquals(
             "layout.aggregate.packageRoot must be a valid relative Kotlin package fragment:  domain.aggregates ",
-            error.message,
-        )
-    }
-
-    @Test
-    fun `factory rejects invalid layout output root`() {
-        val project = ProjectBuilder.builder().build()
-        val extension = project.extensions.create("cap4k", Cap4kExtension::class.java)
-
-        extension.project {
-            basePackage.set("com.acme.demo")
-        }
-        extension.layout.flow.outputRoot.set("../flows")
-
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            Cap4kProjectConfigFactory().build(project, extension)
-        }
-
-        assertEquals(
-            "flow outputRoot must be a valid relative filesystem path: ../flows",
-            error.message,
-        )
-    }
-
-    @Test
-    fun `factory rejects layout output root with surrounding whitespace`() {
-        val project = ProjectBuilder.builder().build()
-        val extension = project.extensions.create("cap4k", Cap4kExtension::class.java)
-
-        extension.project {
-            basePackage.set("com.acme.demo")
-        }
-        extension.layout.flow.outputRoot.set(" flows ")
-
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            Cap4kProjectConfigFactory().build(project, extension)
-        }
-
-        assertEquals(
-            "flow outputRoot must be a valid relative filesystem path:  flows ",
             error.message,
         )
     }
@@ -1393,17 +1343,16 @@ class Cap4kProjectConfigFactoryTest {
             }
         }
         extension.generators {
-            drawingBoard {}
             flow {}
         }
 
         val config = Cap4kProjectConfigFactory().build(project, extension)
 
-        assertEquals(setOf("drawing-board", "flow"), config.generators.keys)
+        assertEquals(setOf("flow"), config.generators.keys)
     }
 
     @Test
-    fun `ir analysis input dirs create source without flow or drawing board generator keys`() {
+    fun `ir analysis input dirs create source without analysis generator keys`() {
         val project = ProjectBuilder.builder().build()
         val extension = project.extensions.create("cap4k", Cap4kExtension::class.java)
 

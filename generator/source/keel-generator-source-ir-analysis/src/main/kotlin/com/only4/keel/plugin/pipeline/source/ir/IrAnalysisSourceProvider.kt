@@ -191,7 +191,7 @@ class IrAnalysisSourceProvider : SourceProvider {
             }
 
             val designCandidates = inputNodes.filter { node ->
-                node.type.lowercase() in DRAWING_BOARD_CANDIDATE_NODE_TYPES
+                node.type.lowercase() in DESIGN_CANDIDATE_NODE_TYPES
             }
             if (!designElementsFile.exists() && designCandidates.isNotEmpty()) {
                 designDiagnostics += diagnostic(
@@ -590,11 +590,10 @@ class IrAnalysisSourceProvider : SourceProvider {
     private companion object {
         const val DESIGN_BLOCK_METADATA_FQ = "com.only4.keel.analysis.metadata.DesignBlockMetadata"
         const val AGGREGATE_ELEMENT_METADATA_FQ = "com.only4.keel.analysis.metadata.AggregateElementMetadata"
-        const val DRAWING_BOARD_CAPABILITY = "Drawing Board"
         const val FLOW_ANALYSIS_CAPABILITY = "Flow Analysis"
         const val ENDPOINT_HTTP_BINDING_NODE_TYPE = "endpointhttpbinding"
         const val ENDPOINT_HTTP_BINDING_NODE_PREFIX = "endpoint-http:"
-        val DRAWING_BOARD_CANDIDATE_NODE_TYPES = setOf(
+        val DESIGN_CANDIDATE_NODE_TYPES = setOf(
             "command",
             "commandhandler",
             "query",

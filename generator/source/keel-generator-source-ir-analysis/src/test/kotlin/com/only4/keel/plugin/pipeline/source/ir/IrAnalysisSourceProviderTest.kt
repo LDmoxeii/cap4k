@@ -470,7 +470,7 @@ class IrAnalysisSourceProviderTest {
     }
 
     @Test
-    fun `drawing board fails fast with symbol capability and recovery when design metadata is missing`() {
+    fun `analysis fails fast with symbol capability and recovery when design metadata is missing`() {
         val dir = Files.createTempDirectory("cap4k-ir-missing-design-metadata")
         dir.resolve("nodes.json").writeText(
             """[{"id":"demo.application.queries.FindOrderQry.Request","name":"FindOrderQry.Request","fullName":"demo.application.queries.FindOrderQry.Request","type":"query","missingMetadata":["com.only4.keel.analysis.metadata.DesignBlockMetadata"],"metadataOwner":"demo.application.queries.FindOrderQry"}]"""
@@ -478,7 +478,7 @@ class IrAnalysisSourceProviderTest {
         dir.resolve("rels.json").writeText("[]")
         dir.writeEmptyAggregateElements()
 
-        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("drawing-board")))
+        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("flow")))
 
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.designProjection.status)
         assertTrue(snapshot.designProjection.diagnostics.any { it.id.contains("missing-design-sidecar") })
@@ -489,7 +489,7 @@ class IrAnalysisSourceProviderTest {
     }
 
     @Test
-    fun `drawing board fails fast when repository aggregate metadata is missing`() {
+    fun `analysis fails fast when repository aggregate metadata is missing`() {
         val dir = Files.createTempDirectory("cap4k-ir-missing-repository-metadata")
         dir.resolve("nodes.json").writeText(
             """[{"id":"demo.adapter.domain.repositories.OrderJpaRepositoryAdapter","name":"OrderJpaRepositoryAdapter","fullName":"demo.adapter.domain.repositories.OrderJpaRepositoryAdapter","type":"repository","missingMetadata":["com.only4.keel.analysis.metadata.AggregateElementMetadata"],"metadataOwner":"demo.adapter.domain.repositories.OrderJpaRepositoryAdapter"}]"""
@@ -497,7 +497,7 @@ class IrAnalysisSourceProviderTest {
         dir.resolve("rels.json").writeText("[]")
         dir.writeEmptyAggregateElements()
 
-        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("drawing-board")))
+        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("flow")))
 
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.aggregateStructure.status)
         assertTrue(snapshot.aggregateStructure.diagnostics.any { it.id.contains("missing-aggregate-metadata") })
@@ -536,7 +536,7 @@ class IrAnalysisSourceProviderTest {
         dir.resolve("rels.json").writeText("[]")
         dir.writeEmptyAggregateElements()
 
-        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("drawing-board", "flow")))
+        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("flow")))
 
         assertEquals(AgentSnapshotStatus.OK, snapshot.graph.status)
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.designProjection.status)
@@ -546,7 +546,7 @@ class IrAnalysisSourceProviderTest {
     }
 
     @Test
-    fun `drawing board rejects candidate graph when design elements are absent even without legacy completeness fields`() {
+    fun `analysis rejects candidate graph when design elements are absent even without legacy completeness fields`() {
         val dir = Files.createTempDirectory("cap4k-ir-legacy-incomplete-drawing")
         dir.resolve("nodes.json").writeText(
             """[{"id":"FindOrderQry.Request","name":"Request","fullName":"demo.FindOrderQry.Request","type":"query"}]"""
@@ -554,7 +554,7 @@ class IrAnalysisSourceProviderTest {
         dir.resolve("rels.json").writeText("[]")
         dir.writeEmptyAggregateElements()
 
-        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("drawing-board")))
+        val snapshot = IrAnalysisSourceProvider().collect(config(dir.toString(), generators = setOf("flow")))
 
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.designProjection.status)
         assertTrue(snapshot.designProjection.diagnostics.any { it.id.contains("missing-design-sidecar") })
@@ -562,7 +562,7 @@ class IrAnalysisSourceProviderTest {
     }
 
     @Test
-    fun `drawing board validates metadata completeness independently for every input directory`() {
+    fun `analysis validates metadata completeness independently for every input directory`() {
         val completeDir = Files.createTempDirectory("cap4k-ir-complete-module")
         completeDir.resolve("nodes.json").writeText(
             """[{"id":"CompleteQry.Request","name":"Request","fullName":"demo.CompleteQry.Request","type":"query"}]"""
@@ -580,7 +580,7 @@ class IrAnalysisSourceProviderTest {
         incompleteDir.writeEmptyAggregateElements()
 
         val snapshot = IrAnalysisSourceProvider().collect(
-            config(completeDir.toString(), incompleteDir.toString(), generators = setOf("drawing-board"))
+            config(completeDir.toString(), incompleteDir.toString(), generators = setOf("flow"))
         )
 
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.designProjection.status)
@@ -590,7 +590,7 @@ class IrAnalysisSourceProviderTest {
     }
 
     @Test
-    fun `drawing board accepts an empty input directory alongside a complete module`() {
+    fun `analysis accepts an empty input directory alongside a complete module`() {
         val completeDir = Files.createTempDirectory("cap4k-ir-complete-module")
         completeDir.resolve("nodes.json").writeText(
             """[{"id":"CompleteQry.Request","name":"Request","fullName":"demo.CompleteQry.Request","type":"query"}]"""
@@ -606,7 +606,7 @@ class IrAnalysisSourceProviderTest {
         emptyDir.writeEmptyAggregateElements()
 
         val snapshot = IrAnalysisSourceProvider().collect(
-            config(completeDir.toString(), emptyDir.toString(), generators = setOf("drawing-board"))
+            config(completeDir.toString(), emptyDir.toString(), generators = setOf("flow"))
         )
 
         assertEquals(listOf("Complete"), snapshot.designProjection.designBlocks.map { it.name })

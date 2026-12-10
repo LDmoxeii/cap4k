@@ -24,7 +24,7 @@ Keel 的生成器不替代业务判断。它把已建模的业务意图、设计
 - Clean Architecture 分层：把 domain、application、adapter、start 的责任和依赖方向拆清楚。
 - 生成器支撑作者流程：用 `design.json`、`types.valueObjectManifest`、`types.enumManifest`、Gradle DSL 和源代码分析输入生成可审阅骨架。
 - 明确所有权边界：通过 `cap4kAgentSnapshot`、`cap4kPlan` 和生成计划先审阅输出类型、目标 root、冲突策略、模板与 author-owned surface，再执行生成。
-- 分析证据：通过 `cap4kAnalysisPlan` 与 `cap4kAnalysisGenerate` 输出流程、依赖和 drawing-board 证据，辅助实现后的复盘。
+- 分析证据：通过 `cap4kAnalysisPlan` 与 `cap4kAnalysisGenerate` 输出 flow 图数据与 archify architecture candidates，辅助实现后的复盘。
 - 参考项目锚点：`cap4k-reference-content-studio` 提供四层多模块项目、发布流程、Value Object 类型输入和外部能力边界示例。
 
 ## 两条最短路径
@@ -87,7 +87,7 @@ plugins {
 - `cap4kGenerate`：按计划生成 checked-in source 或 output artifact。
 - `cap4kGenerateSources`：生成参与源码集的 generated source。
 - `cap4kAnalysisPlan`：生成 `build/cap4k/analysis-plan.json`。
-- `cap4kAnalysisGenerate`：生成代码分析、流程和 drawing-board 等证据。
+- `cap4kAnalysisGenerate`：生成 flow 图数据、archify candidates 与分析证据。
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
 精确字段、输出路径和任务关系见 [Gradle plugin reference](docs/public/reference/gradle-plugin.md)。

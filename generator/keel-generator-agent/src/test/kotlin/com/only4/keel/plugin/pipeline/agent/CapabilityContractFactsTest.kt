@@ -267,15 +267,6 @@ class CapabilityContractFactsTest {
             tasks = listOf(PipelinePublicTasks.ANALYSIS_PLAN, PipelinePublicTasks.ANALYSIS_GENERATE),
             boundaries = emptyList(),
         ),
-        PipelineCapabilityDescriptor.builtIn(
-            providerId = "drawing-board",
-            displayName = "Drawing Board Generator",
-            kind = PipelineCapabilityKind.GENERATOR,
-            module = "keel-generator-drawing-board",
-            executionLanes = listOf(PipelineExecutionLane.ANALYSIS),
-            tasks = listOf(PipelinePublicTasks.ANALYSIS_PLAN, PipelinePublicTasks.ANALYSIS_GENERATE),
-            boundaries = emptyList(),
-        ),
     )
 
     private fun generatorDescriptor() = PipelineCapabilityDescriptor.builtIn(

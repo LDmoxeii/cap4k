@@ -20,7 +20,6 @@ val analysisOutputDir = layout.buildDirectory.dir("cap4k-code-analysis")
 cap4k {
     project { basePackage.set("demo") }
     sources { irAnalysis { inputDirs.from(analysisOutputDir) } }
-    layout { flow { outputRoot.set("flows") } }
-    generators { flow {} }
+        generators { flow {} }
     templates { overrideDirs.from("template-overrides") }
 }

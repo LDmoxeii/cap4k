@@ -50,29 +50,30 @@ class EndpointHttpBindingFlowFunctionalTest {
         assertTrue(relsText.contains("\"type\":\"EndpointHttpBindingToQuery\""), relsText)
         assertFalse(nodesText.contains("apipayload"), nodesText)
 
-        val flowDir = projectDir.resolve("flows")
-        val commandFlowFile = flowDir.resolve("endpoint_http_booking_create.json")
-        val commandMermaidFile = flowDir.resolve("endpoint_http_booking_create.mmd")
+        val flowDir = projectDir.resolve("build/keel/views/flows")
+        val commandFlowFile = flowDir.resolve("endpoint-http-booking-create.json")
+        val commandCandidateFile = flowDir.resolve("endpoint-http-booking-create.architecture.json")
         val indexFile = flowDir.resolve("index.json")
         assertTrue(commandFlowFile.toFile().exists())
-        assertTrue(commandMermaidFile.toFile().exists())
+        assertTrue(commandCandidateFile.toFile().exists())
         assertTrue(indexFile.toFile().exists())
-        assertFalse(flowDir.resolve("endpoint_http_resource_get.json").toFile().exists())
+        assertFalse(flowDir.resolve("endpoint-http-resource-get.json").toFile().exists())
 
         val commandFlow = jsonMapper.readTree(commandFlowFile.toFile())
         val index = jsonMapper.readTree(indexFile.toFile())
-        val mermaid = commandMermaidFile.readText()
-        assertEquals("endpoint-http:booking.create", commandFlow.get("entryId").asText())
-        assertEquals("endpointhttpbinding", commandFlow.get("entryType").asText())
-        assertEquals(2, commandFlow.get("nodeCount").asInt())
-        assertEquals(1, commandFlow.get("edgeCount").asInt())
-        assertEquals("EndpointHttpBindingToCommand", commandFlow.get("edges").single().get("type").asText())
-        assertEquals(1, index.get("flowCount").asInt())
-        assertEquals(1, index.get("entryTypeCounts").get("endpointhttpbinding").asInt())
-        assertTrue(mermaid.lineSequence().any { it == "  N2[\"booking.create [POST /api/bookings]\"]" }, mermaid)
-        assertTrue(mermaid.contains("EndpointHttpBindingToCommand"), mermaid)
-        assertFalse(mermaid.contains("EndpointHandler"), mermaid)
-        assertFalse(commandFlow.toString().contains("resource.get"), commandFlow.toString())
+        val candidate = jsonMapper.readTree(commandCandidateFile.toFile())
+        assertEquals("endpoint-http:booking.create", commandFlow.get("entry").get("id").asText())
+        assertEquals("http", commandFlow.get("trigger").asText())
+        assertEquals(
+            "booking.create [POST /api/bookings]",
+            commandFlow.get("entry").get("label").asText(),
+        )
+        assertEquals(1, index.get("flows").size())
+        assertEquals("endpointhttpbinding", index.get("flows").single().get("entryType").asText())
+        val labels = candidate.get("components").map { it.get("label").asText() }.toSet()
+        assertTrue("booking.create [POST /api/bookings]" in labels, labels.toString())
+        assertTrue(candidate.get("connections").all { it.get("variant").asText() == "emphasis" })
+        assertFalse(candidate.toString().contains("resource.get"), candidate.toString())
 
         val contractBuild = projectDir.resolve("endpoint-contract/build.gradle.kts").readText()
         assertFalse(contractBuild.contains("spring", ignoreCase = true), contractBuild)
@@ -82,7 +83,7 @@ class EndpointHttpBindingFlowFunctionalTest {
                 .toList()
         }
         assertEquals(emptyList<String>(), generatedAdapterKotlin)
-        assertFalse(flowDir.resolve("process.json").toFile().exists())
-        assertFalse(flowDir.resolve("process-index.json").toFile().exists())
+        assertFalse(projectDir.resolve("flows/process.json").toFile().exists())
+        assertFalse(projectDir.resolve("flows/process-index.json").toFile().exists())
     }
 }
