@@ -1,0 +1,9 @@
+package com.only4.keel.contract
+
+/** Marks a payload as a transport-neutral Integration Event. */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class IntegrationEvent(
+    /** Stable logical event name used by the active transport route. */
+    val value: String = "",
+)

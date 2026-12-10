@@ -1,7 +1,7 @@
 tasks.register("prepareFunctionalRepo") {
     group = "verification"
     description =
-        "Publishes cap4k runtime modules consumed by pipeline functional fixtures into build/functional-repo."
+        "Publishes keel runtime modules consumed by pipeline functional fixtures into build/functional-repo."
     dependsOn(
         provider {
             subprojects.flatMap { project ->

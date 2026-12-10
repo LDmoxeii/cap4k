@@ -1,0 +1,15 @@
+package com.only4.keel.plugin.codeanalysis.core.config
+
+object OptionsKeys {
+    const val OUTPUT_DIR = "cap4k.codeanalysis.outputDir"
+    const val SCAN_SPRING = "cap4k.codeanalysis.scanSpring"
+    const val MEDIATOR_FQ = "cap4k.codeanalysis.mediatorFq"
+    const val DOMAIN_EVENT_ANNOTATION_FQ = "cap4k.codeanalysis.domainEventAnnotationFq"
+    const val INTEGRATION_EVENT_ANNOTATION_FQ = "cap4k.codeanalysis.integrationEventAnnotationFq"
+    const val EVENT_LISTENER_ANNOTATION_FQ = "cap4k.codeanalysis.eventListenerAnnotationFq"
+    const val REPOSITORY_SUPERVISOR_FQ = "cap4k.codeanalysis.repositorySupervisorFq"
+    const val AGG_FACTORY_SUPERVISOR_FQ = "cap4k.codeanalysis.aggregateFactorySupervisorFq"
+    const val PAGE_REQUEST_FQ = "cap4k.codeanalysis.pageRequestFq"
+    const val CONSTRAINT_ANNOTATION_FQ = "cap4k.codeanalysis.constraintAnnotationFq"
+    const val CONSTRAINT_VALIDATOR_FQ = "cap4k.codeanalysis.constraintValidatorFq"
+}

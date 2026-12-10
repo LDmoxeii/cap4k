@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $ownsFactsFile = $false
 if ([string]::IsNullOrWhiteSpace($FactsFile)) {
-    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-runtime-contract-" + [System.Guid]::NewGuid() + '.json')
+    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("keel-runtime-contract-" + [System.Guid]::NewGuid() + '.json')
     & (Join-Path $PSScriptRoot 'export-capability-contract-facts.ps1') -OutputFile $FactsFile | Out-Null
     $ownsFactsFile = $true
 }
@@ -111,7 +111,7 @@ foreach ($entry in $requiredRetryFacts.GetEnumerator()) {
     }
 }
 
-$integrationEventSupervisorFile = Join-Path $repoRoot 'ddd-core/src/main/kotlin/com/only4/cap4k/ddd/core/application/event/IntegrationEventSupervisor.kt'
+$integrationEventSupervisorFile = Join-Path $repoRoot 'runtime/keel-runtime-core/src/main/kotlin/com/only4/keel/ddd/core/application/event/IntegrationEventSupervisor.kt'
 $integrationEventSupervisorText = Get-Content -LiteralPath $integrationEventSupervisorFile -Raw -Encoding UTF8
 if ($integrationEventSupervisorText -match '附加和解除附加') {
     throw 'IntegrationEventSupervisor KDoc must not describe retired public attach/detach semantics.'
@@ -124,29 +124,29 @@ $currentDirectories = @(
     'docs/public',
     'docs/comet/specs',
     'docs/superpowers/analysis',
-    'skills'
+    'skill'
 )
 $currentFiles = @(
     'AGENTS.md',
     'README.md',
-    'cap4k-plugin-pipeline-gradle/README.md'
+    'generator/keel-generator-gradle-plugin/README.md'
 )
 $retiredTerms = [ordered]@{
     'EventSubscriberManager' = '\b(?:Default)?EventSubscriberManager\b'
     'AbstractEventSubscriber' = '\bAbstractEventSubscriber\b'
     'EventSubscriber<T>' = '\bEventSubscriber\s*<'
-    'Console module' = '\bcap4k-ddd-console\b'
-    'Console starter' = '\bcap4k-ddd-console-starter\b'
+    'Console module' = '\b(?:cap4k-ddd-console|keel-runtime-console)\b'
+    'Console starter' = '\b(?:cap4k-ddd-console-starter|keel-runtime-console-starter)\b'
     'Console auto-configuration' = '\bDDDConsoleAutoConfiguration\b'
-    'Console runtime package' = '\bcom\.only4\.cap4k\.ddd\.console\b'
+    'Console runtime package' = '\bcom\.only4\.(?:cap4k|keel)\.ddd\.console\b'
     'Console HTTP endpoint' = '/cap4k/console(?:/|\b)'
     'Snowflake capability' = '\bSnowflake\b'
-    'Snowflake Runtime module' = '\bddd-distributed-snowflake\b'
-    'Snowflake starter' = '\bcap4k-ddd-snowflake-starter\b'
+    'Snowflake Runtime module' = '\b(?:(?:cap4k-)?ddd-distributed-snowflake|keel-runtime-distributed-snowflake)\b'
+    'Snowflake starter' = '\b(?:cap4k-ddd-snowflake-starter|keel-runtime-snowflake-starter)\b'
     'Snowflake policy' = '\bidentifier\.snowflake\b'
     'Worker-ID capability' = '\bWorker-?ID\b|\b__worker_id\b|\bworker_id\.sql\b'
-    'Locker Runtime module' = '\bddd-distributed-locker-jdbc\b'
-    'Locker starter' = '\bcap4k-ddd-locker-jdbc-starter\b'
+    'Locker Runtime module' = '\b(?:(?:cap4k-)?ddd-distributed-locker-jdbc|keel-runtime-distributed-locker-jdbc)\b'
+    'Locker starter' = '\b(?:cap4k-ddd-locker-jdbc-starter|keel-runtime-locker-jdbc-starter)\b'
     'Locker auto-configuration' = '\bJdbcLockerAutoConfiguration\b'
     'Locker SQL' = '\b__locker\b|\blocker\.sql\b'
 }
@@ -168,22 +168,22 @@ $allowedRetiredTermsByPath = @{
 }
 
 $activeRuntimePatterns = [ordered]@{
-    'Locker public SPI' = '\binterface\s+Locker\b|\bcom\.only4\.cap4k\.ddd\.core\.application\.distributed\.Locker\b'
+    'Locker public SPI' = '\binterface\s+Locker\b|\bcom\.only4\.(?:cap4k|keel)\.ddd\.core\.application\.distributed\.Locker\b'
     'Locker implementation' = '\bJdbcLocker(?:AutoConfiguration|Properties)?\b'
     'Locker configuration prefix' = '\bcap4k\.ddd\.distributed\.locker\.jdbc\b'
-    'Locker Runtime module' = '\bddd-distributed-locker-jdbc\b'
-    'Locker starter' = '\bcap4k-ddd-locker-jdbc-starter\b'
+    'Locker Runtime module' = '\b(?:(?:cap4k-)?ddd-distributed-locker-jdbc|keel-runtime-distributed-locker-jdbc)\b'
+    'Locker starter' = '\b(?:cap4k-ddd-locker-jdbc-starter|keel-runtime-locker-jdbc-starter)\b'
     'Locker SQL' = '\b__locker\b|\blocker\.sql\b'
-    'Console active surface' = '\bcap4k-ddd-console(?:-starter)?\b|\bDDDConsoleAutoConfiguration\b|\bcom\.only4\.cap4k\.ddd\.console\b'
-    'Snowflake active surface' = '\bddd-distributed-snowflake\b|\bcap4k-ddd-snowflake-starter\b|\bcom\.only4\.cap4k\.ddd\.application\.distributed\.snowflake\b'
-    'Saga active surface' = '\bddd-(?:application-)?saga(?:-jpa)?\b|\bcap4k-ddd-saga(?:-jpa)?-starter\b|\bcom\.only4\.cap4k\.ddd\.application\.saga\b'
-    'HTTP-JPA active surface' = '\bddd-integration-event-http-jpa\b|\bcap4k-ddd-integration-event-http-jpa-starter\b|\bHttpJpa\w*\b'
+    'Console active surface' = '\b(?:cap4k-ddd-console(?:-starter)?|keel-runtime-console(?:-starter)?)\b|\bDDDConsoleAutoConfiguration\b|\bcom\.only4\.(?:cap4k|keel)\.ddd\.console\b'
+    'Snowflake active surface' = '\b(?:(?:cap4k-)?ddd-distributed-snowflake|keel-runtime-distributed-snowflake)\b|\b(?:cap4k-ddd-snowflake-starter|keel-runtime-snowflake-starter)\b|\bcom\.only4\.(?:cap4k|keel)\.ddd\.application\.distributed\.snowflake\b'
+    'Saga active surface' = '\b(?:(?:cap4k-)?ddd-(?:application-)?saga(?:-jpa)?|keel-runtime-(?:application-)?saga(?:-jpa)?)\b|\b(?:cap4k-ddd-saga(?:-jpa)?-starter|keel-runtime-saga(?:-jpa)?-starter)\b|\bcom\.only4\.(?:cap4k|keel)\.ddd\.application\.saga\b'
+    'HTTP-JPA active surface' = '\b(?:(?:cap4k-)?ddd-integration-event-http-jpa|keel-runtime-integration-event-http-jpa)\b|\b(?:cap4k-ddd-integration-event-http-jpa-starter|keel-runtime-integration-event-http-jpa-starter)\b|\bHttpJpa\w*\b'
     'FastJSON active stack' = '\bcom\.alibaba\.fastjson\w*\b|\bfastjson\d?\b'
     'Gson active stack' = '\bcom\.google\.gson\b|\bGsonBuilder\b|\bnew\s+Gson\b'
 }
 
 $expectedRetiredDescriptorIdentities = @('console', 'locker', 'saga', 'snowflake')
-$retiredDescriptorPolicyFile = Join-Path $repoRoot 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/RetiredRuntimeDescriptorPolicy.kt'
+$retiredDescriptorPolicyFile = Join-Path $repoRoot 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/RetiredRuntimeDescriptorPolicy.kt'
 $retiredDescriptorPolicyText = Get-Content -LiteralPath $retiredDescriptorPolicyFile -Raw -Encoding UTF8
 $declaredRetiredDescriptorIdentities = [regex]::Matches(
     $retiredDescriptorPolicyText,
@@ -193,7 +193,7 @@ if (Compare-Object $expectedRetiredDescriptorIdentities $declaredRetiredDescript
     throw ('Retired Runtime descriptor policy must declare exactly: ' + ($expectedRetiredDescriptorIdentities -join ', ') + '.')
 }
 
-$runtimeCatalogFile = Join-Path $repoRoot 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/RuntimeAgentFactsCatalog.kt'
+$runtimeCatalogFile = Join-Path $repoRoot 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/RuntimeAgentFactsCatalog.kt'
 $runtimeCatalogText = Get-Content -LiteralPath $runtimeCatalogFile -Raw -Encoding UTF8
 $runtimeCapabilityIds = @($capabilityContractFacts.runtimeCapabilities | ForEach-Object capabilityId)
 $runtimeProviderIds = @($capabilityContractFacts.runtimeProviders | ForEach-Object providerId)
@@ -209,9 +209,9 @@ if ($runtimeCatalogText -match $forbiddenStaticRuntimeStatesPattern) {
 }
 
 $providerIdentitySources = [ordered]@{
-    'integration-event-transport.http' = 'cap4k-ddd-integration-event-http-starter/src/main/kotlin/com/only4/cap4k/ddd/application/event/HttpIntegrationEventAutoConfiguration.kt'
-    'integration-event-transport.rabbitmq' = 'cap4k-ddd-integration-event-rabbitmq-starter/src/main/kotlin/com/only4/cap4k/ddd/application/event/RabbitMqIntegrationEventAutoConfiguration.kt'
-    'integration-event-transport.rocketmq' = 'ddd-integration-event-rocketmq/src/main/kotlin/com/only4/cap4k/ddd/application/event/RocketMqIntegrationEventPublisher.kt'
+    'integration-event-transport.http' = 'runtime/starters/keel-runtime-integration-event-http-starter/src/main/kotlin/com/only4/keel/ddd/application/event/HttpIntegrationEventAutoConfiguration.kt'
+    'integration-event-transport.rabbitmq' = 'runtime/starters/keel-runtime-integration-event-rabbitmq-starter/src/main/kotlin/com/only4/keel/ddd/application/event/RabbitMqIntegrationEventAutoConfiguration.kt'
+    'integration-event-transport.rocketmq' = 'runtime/keel-runtime-integration-event-rocketmq/src/main/kotlin/com/only4/keel/ddd/application/event/RocketMqIntegrationEventPublisher.kt'
 }
 if (Compare-Object @($runtimeProviderIds | Sort-Object) @($providerIdentitySources.Keys | Sort-Object)) {
     throw "Runtime provider implementation checks do not cover code-derived provider identities: $($runtimeProviderIds -join ', ')."
@@ -269,21 +269,24 @@ foreach ($relativeBuildRoot in @('buildSrc/src/main', 'gradle')) {
             ForEach-Object { $activeRuntimeFiles.Add($_) }
     }
 }
-Get-ChildItem -LiteralPath $repoRoot -Directory |
-    Where-Object { -not $_.Name.StartsWith('.') } |
-    ForEach-Object {
-        $moduleBuild = Join-Path $_.FullName 'build.gradle.kts'
-        if (Test-Path -LiteralPath $moduleBuild -PathType Leaf) {
+foreach ($relativeModuleGroup in @('runtime', 'generator', 'contract', 'analyzer')) {
+    Get-ChildItem -LiteralPath (Join-Path $repoRoot $relativeModuleGroup) -Directory -Recurse |
+        Where-Object {
+            $_.FullName -notmatch '[\\/](?:src|build)[\\/]' -and
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'build.gradle.kts') -PathType Leaf)
+        } |
+        ForEach-Object {
+            $moduleBuild = Join-Path $_.FullName 'build.gradle.kts'
             $activeRuntimeFiles.Add((Get-Item -LiteralPath $moduleBuild))
-        }
 
-        $sourceRoot = Join-Path $_.FullName 'src/main'
-        if (Test-Path -LiteralPath $sourceRoot -PathType Container) {
-            Get-ChildItem -LiteralPath $sourceRoot -Recurse -File |
-                Where-Object { $_.Extension -in $activeRuntimeExtensions } |
-                ForEach-Object { $activeRuntimeFiles.Add($_) }
+            $sourceRoot = Join-Path $_.FullName 'src/main'
+            if (Test-Path -LiteralPath $sourceRoot -PathType Container) {
+                Get-ChildItem -LiteralPath $sourceRoot -Recurse -File |
+                    Where-Object { $_.Extension -in $activeRuntimeExtensions } |
+                    ForEach-Object { $activeRuntimeFiles.Add($_) }
+            }
         }
-    }
+}
 
 $violations = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $files) {

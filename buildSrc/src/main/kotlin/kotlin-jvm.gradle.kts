@@ -24,12 +24,12 @@ fun MavenPublication.applyProjectCoordinates() {
 fun MavenPublication.configurePomMetadata() {
     pom {
         name.set(project.name)
-        description.set("cap4k module ${project.name}")
-        url.set("https://github.com/LDmoxeii/cap4k")
+        description.set("keel module ${project.name}")
+        url.set("https://github.com/LDmoxeii/keel")
         licenses {
             license {
                 name.set("MIT License")
-                url.set("https://github.com/LDmoxeii/cap4k/blob/master/LICENSE")
+                url.set("https://github.com/LDmoxeii/keel/blob/master/LICENSE")
             }
         }
         developers {
@@ -39,9 +39,9 @@ fun MavenPublication.configurePomMetadata() {
             }
         }
         scm {
-            connection.set("scm:git:https://github.com/LDmoxeii/cap4k.git")
-            developerConnection.set("scm:git:https://github.com/LDmoxeii/cap4k.git")
-            url.set("https://github.com/LDmoxeii/cap4k")
+            connection.set("scm:git:https://github.com/LDmoxeii/keel.git")
+            developerConnection.set("scm:git:https://github.com/LDmoxeii/keel.git")
+            url.set("https://github.com/LDmoxeii/keel")
         }
     }
 }
@@ -102,7 +102,7 @@ afterEvaluate {
         }
     }
 
-    // TestKit fixtures resolve cap4k runtime modules from this repository instead of
+    // TestKit fixtures resolve keel runtime modules from this repository instead of
     // including the whole repository as a composite build.
     val functionalPublication = publishing.publications.create<MavenPublication>("functional") {
         from(components["java"])
@@ -111,7 +111,7 @@ afterEvaluate {
 
     // TestKit runs the plugin from the classes directory, so the plugin manifest has no
     // Implementation-Version and generated metadata dependencies fall back to "development".
-    if (project.name == "cap4k-analysis-metadata") {
+    if (project.name == "keel-analyzer-metadata") {
         publishing {
             publications {
                 create<MavenPublication>("functionalAlias") {

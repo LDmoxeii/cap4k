@@ -115,7 +115,7 @@ function Assert-MarkedSet {
 function Assert-PublicTaskContracts {
     param([object[]] $Expected)
     $relativePath = 'docs/public/reference/gradle-plugin.md'
-    $source = 'cap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/PipelineCapabilityDescriptors.kt#PipelinePublicTasks'
+    $source = 'generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineCapabilityDescriptors.kt#PipelinePublicTasks'
     $remediation = "Update the PUBLIC_TASKS table in $relativePath to match PipelinePublicTasks.contracts; do not edit the exported facts JSON."
     $path = Join-Path $repoRoot $relativePath
     $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
@@ -142,7 +142,7 @@ try {
     $resolvedFacts = (Resolve-Path -LiteralPath $FactsFile -ErrorAction Stop).Path
     $facts = Get-Content -LiteralPath $resolvedFacts -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($facts.schema -ne 'cap4k.capability-contract-facts.v3') {
-        throw (New-ContractDriftMessage -Problem 'Unsupported capability contract facts schema' -AuthoritativeCodeSource 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/CapabilityContractFacts.kt#CAP4K_CAPABILITY_CONTRACT_FACTS_SCHEMA' -ProjectionLocation $resolvedFacts -RecommendedRemediation 'Regenerate the facts with scripts/export-capability-contract-facts.ps1 using the current checkout.' -Details "expected=[cap4k.capability-contract-facts.v3] actual=[$($facts.schema)]")
+        throw (New-ContractDriftMessage -Problem 'Unsupported capability contract facts schema' -AuthoritativeCodeSource 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/CapabilityContractFacts.kt#CAP4K_CAPABILITY_CONTRACT_FACTS_SCHEMA' -ProjectionLocation $resolvedFacts -RecommendedRemediation 'Regenerate the facts with scripts/export-capability-contract-facts.ps1 using the current checkout.' -Details "expected=[cap4k.capability-contract-facts.v3] actual=[$($facts.schema)]")
     }
 
     $publicTaskContracts = @($facts.publicTasks)
@@ -158,14 +158,14 @@ try {
         "$($_.id)|$($_.nodeId)|$($_.sourceCapabilityId)|$(@($_.consumerCapabilityIds) -join ',')|$(@($_.outputIds) -join ',')"
     })
 
-    $taskSource = 'cap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/PipelineCapabilityDescriptors.kt#PipelinePublicTasks'
+    $taskSource = 'generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineCapabilityDescriptors.kt#PipelinePublicTasks'
     $taskRemediation = 'Update the marked PUBLIC_TASKS block to match PipelinePublicTasks.contracts; do not edit the exported facts JSON.'
     Assert-MarkedSet -RelativePath 'README.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
     Assert-MarkedSet -RelativePath 'docs/public/reference/gradle-plugin.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
     Assert-MarkedSet -RelativePath 'docs/public/generator/generation-tasks.md' -Kind 'PUBLIC_TASKS' -ValuePattern 'cap4k[A-Z][A-Za-z0-9]*' -Expected $publicTasks -AuthoritativeCodeSource $taskSource -RecommendedRemediation $taskRemediation
     Assert-PublicTaskContracts -Expected $publicTaskContracts
 
-    $agentSource = 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/AgentContractCatalog.kt and cap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/AgentContracts.kt'
+    $agentSource = 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/AgentContractCatalog.kt and generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/AgentContracts.kt'
     $agentRemediation = 'Update the marked Agent API projection to match the code-derived section/status contract; do not edit the facts JSON manually.'
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'AGENT_SECTIONS' -ValuePattern '(?:manifest|[a-z]+)\.json' -Expected $agentFiles -AuthoritativeCodeSource $agentSource -RecommendedRemediation $agentRemediation
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'AGENT_SNAPSHOT_STATUS' -ValuePattern '[a-z_]+' -Expected @($facts.agentStatusVocabulary.snapshot) -AuthoritativeCodeSource $agentSource -RecommendedRemediation $agentRemediation
@@ -181,22 +181,22 @@ try {
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'AGENT_RUNTIME_VERIFICATION' -ValuePattern '[a-z_]+' -Expected @($facts.agentStatusVocabulary.runtimeVerification) -AuthoritativeCodeSource $agentSource -RecommendedRemediation $agentRemediation
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'AGENT_RUNTIME_LIVE_STATE_SOURCE' -ValuePattern '[a-z_]+' -Expected @($facts.agentStatusVocabulary.runtimeLiveStateSource) -AuthoritativeCodeSource $agentSource -RecommendedRemediation $agentRemediation
 
-    $runtimeSource = 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/RuntimeAgentFactsCatalog.kt'
+    $runtimeSource = 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/RuntimeAgentFactsCatalog.kt'
     $runtimeRemediation = 'Update the marked Runtime Agent API catalog to match RuntimeAgentFactsCatalog; do not add a separate hand-written catalog.'
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'RUNTIME_CAPABILITIES' -ValuePattern 'runtime\.[a-z0-9.-]+' -Expected $runtimeCapabilities -AuthoritativeCodeSource $runtimeSource -RecommendedRemediation $runtimeRemediation
     Assert-MarkedSet -RelativePath 'docs/public/reference/agent-api.md' -Kind 'RUNTIME_PROVIDERS' -ValuePattern 'integration-event-transport\.[a-z0-9.-]+' -Expected $runtimeProviders -AuthoritativeCodeSource $runtimeSource -RecommendedRemediation $runtimeRemediation
 
-    Assert-MarkedSet -RelativePath 'docs/public/reference/plan-json.md' -Kind 'OUTPUT_KINDS' -ValuePattern '[A-Z][A-Z_]+' -Expected $outputKinds -AuthoritativeCodeSource 'cap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/PipelineContracts.kt#ArtifactOutputKind' -RecommendedRemediation 'Update the marked OUTPUT_KINDS block to match ArtifactOutputKind entries.'
+    Assert-MarkedSet -RelativePath 'docs/public/reference/plan-json.md' -Kind 'OUTPUT_KINDS' -ValuePattern '[A-Z][A-Z_]+' -Expected $outputKinds -AuthoritativeCodeSource 'generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineContracts.kt#ArtifactOutputKind' -RecommendedRemediation 'Update the marked OUTPUT_KINDS block to match ArtifactOutputKind entries.'
     Assert-MarkedSet -RelativePath 'docs/public/generator/analysis-evidence.md' -Kind 'ANALYZER_CAPABILITIES' -ValuePattern 'pipeline\.[a-z0-9.-]+' -Expected $analyzerCapabilities -AuthoritativeCodeSource 'built-in PipelineCapabilityDescriptor catalogs plus CapabilityContractFactsFactory analyzer projection' -RecommendedRemediation 'Update the marked Analyzer capability block to match analysis-lane descriptors.'
     Assert-MarkedSet -RelativePath 'docs/public/generator/analysis-evidence.md' -Kind 'ANALYZER_OUTPUTS' -ValuePattern '[a-z][a-z0-9-]+' -Expected $analyzerOutputs -AuthoritativeCodeSource 'built-in analysis-lane generator/artifact-addon descriptors' -RecommendedRemediation 'Update the marked Analyzer output block to match code-derived analysis provider outputs.'
-    Assert-MarkedSet -RelativePath 'docs/public/generator/analysis-evidence.md' -Kind 'ANALYZER_PARTITIONS' -ValuePattern '[A-Za-z][A-Za-z0-9]*\|analyzer\.partition\.[a-z-]+\|pipeline\.[a-z0-9.-]+\|pipeline\.[a-z0-9.,-]+\|[A-Za-z0-9_.,-]+' -Expected $analyzerPartitions -AuthoritativeCodeSource 'cap4k-plugin-pipeline-api/src/main/kotlin/com/only4/cap4k/plugin/pipeline/api/PipelineModels.kt#AnalyzerContractCatalog' -RecommendedRemediation 'Update the marked Analyzer partition block to match AnalyzerContractCatalog; do not hand-maintain a second partition graph.'
+    Assert-MarkedSet -RelativePath 'docs/public/generator/analysis-evidence.md' -Kind 'ANALYZER_PARTITIONS' -ValuePattern '[A-Za-z][A-Za-z0-9]*\|analyzer\.partition\.[a-z-]+\|pipeline\.[a-z0-9.-]+\|pipeline\.[a-z0-9.,-]+\|[A-Za-z0-9_.,-]+' -Expected $analyzerPartitions -AuthoritativeCodeSource 'generator/keel-generator-api/src/main/kotlin/com/only4/keel/plugin/pipeline/api/PipelineModels.kt#AnalyzerContractCatalog' -RecommendedRemediation 'Update the marked Analyzer partition block to match AnalyzerContractCatalog; do not hand-maintain a second partition graph.'
 
-    $routingPath = Join-Path $repoRoot 'skills/cap4k-authoring/routing.yaml'
+    $routingPath = Join-Path $repoRoot 'skill/keel-authoring/routing.yaml'
     $routing = Get-Content -LiteralPath $routingPath -Raw -Encoding UTF8
     $routeSections = @([regex]::Matches($routing, '(?m)^\s+agent_sections:\s*\[(?<values>[^]]*)\]\s*$') | ForEach-Object { $_.Groups['values'].Value.Split(',') | ForEach-Object Trim })
-    Assert-SetEqual -Label 'Skill Agent section coverage' -Expected $agentSections -Actual $routeSections -Location 'skills/cap4k-authoring/routing.yaml' -AuthoritativeCodeSource 'cap4k-plugin-pipeline-agent/src/main/kotlin/com/only4/cap4k/plugin/pipeline/agent/AgentContractCatalog.kt' -RecommendedRemediation 'Update routing.yaml agent_sections so every production Agent section is covered and no retired section remains.'
+    Assert-SetEqual -Label 'Skill Agent section coverage' -Expected $agentSections -Actual $routeSections -Location 'skill/keel-authoring/routing.yaml' -AuthoritativeCodeSource 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/AgentContractCatalog.kt' -RecommendedRemediation 'Update routing.yaml agent_sections so every production Agent section is covered and no retired section remains.'
 
-    $skillFiles = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'skills/cap4k-authoring') -Recurse -File)
+    $skillFiles = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'skill/keel-authoring') -Recurse -File)
     $unknownSkillTasks = @()
     foreach ($file in $skillFiles) {
         $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
@@ -204,13 +204,13 @@ try {
     }
     if ($unknownSkillTasks.Count -gt 0) {
         $unknownTaskList = @($unknownSkillTasks | Sort-Object -Unique) -join ', '
-        throw (New-ContractDriftMessage -Problem 'Skill references unknown public tasks' -AuthoritativeCodeSource $taskSource -ProjectionLocation 'skills/cap4k-authoring/**' -RecommendedRemediation 'Replace/remove the unknown task reference, or intentionally register it in PipelinePublicTasks.contracts and regenerate facts.' -Details "expected=[$($publicTasks -join ', ')] actual-unknown=[$unknownTaskList]")
+        throw (New-ContractDriftMessage -Problem 'Skill references unknown public tasks' -AuthoritativeCodeSource $taskSource -ProjectionLocation 'skill/keel-authoring/**' -RecommendedRemediation 'Replace/remove the unknown task reference, or intentionally register it in PipelinePublicTasks.contracts and regenerate facts.' -Details "expected=[$($publicTasks -join ', ')] actual-unknown=[$unknownTaskList]")
     }
 
     $currentSurfaceFiles = @(
         Get-Item -LiteralPath (Join-Path $repoRoot 'README.md'), (Join-Path $repoRoot 'README.en.md')
         Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs/public') -Recurse -File -Filter '*.md'
-        Get-ChildItem -LiteralPath (Join-Path $repoRoot 'skills/cap4k-authoring') -Recurse -File | Where-Object { $_.Extension -in @('.md', '.yaml', '.yml') }
+        Get-ChildItem -LiteralPath (Join-Path $repoRoot 'skill/keel-authoring') -Recurse -File | Where-Object { $_.Extension -in @('.md', '.yaml', '.yml') }
     )
     $forbiddenCurrentSurfacePatterns = [ordered]@{
         'internal image production metadata' = '<!--\s*IMAGE_PROMPT:'
@@ -234,7 +234,7 @@ try {
         }
     }
     if ($currentSurfaceViolations.Count -gt 0) {
-        throw (New-ContractDriftMessage -Problem 'Current public/skill surfaces contain history or internal-process wording' -AuthoritativeCodeSource 'docs/comet/specs/capability-contract-governance/spec.md#Current-only 内容规则' -ProjectionLocation 'README.md, README.en.md, docs/public/**, skills/cap4k-authoring/**' -RecommendedRemediation 'Rewrite the current surface in present-tense terms; preserve history only in release, migration, archive, Issue, or internal historical material.' -Details "actual-violations=[$($currentSurfaceViolations -join '; ')]")
+        throw (New-ContractDriftMessage -Problem 'Current public/skill surfaces contain history or internal-process wording' -AuthoritativeCodeSource 'docs/comet/specs/capability-contract-governance/spec.md#Current-only 内容规则' -ProjectionLocation 'README.md, README.en.md, docs/public/**, skill/keel-authoring/**' -RecommendedRemediation 'Rewrite the current surface in present-tense terms; preserve history only in release, migration, archive, Issue, or internal historical material.' -Details "actual-violations=[$($currentSurfaceViolations -join '; ')]")
     }
 
     $matrixPath = Join-Path $repoRoot 'docs/superpowers/capability-matrix.md'

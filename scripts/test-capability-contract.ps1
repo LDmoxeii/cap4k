@@ -8,12 +8,12 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $validator = Join-Path $PSScriptRoot 'validate-capability-contract.ps1'
 $ownsFactsFile = $false
 if ([string]::IsNullOrWhiteSpace($FactsFile)) {
-    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-capability-test-facts-" + [System.Guid]::NewGuid() + '.json')
+    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("keel-capability-test-facts-" + [System.Guid]::NewGuid() + '.json')
     & (Join-Path $PSScriptRoot 'export-capability-contract-facts.ps1') -OutputFile $FactsFile | Out-Null
     $ownsFactsFile = $true
 }
 $resolvedFactsFile = (Resolve-Path -LiteralPath $FactsFile).Path
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-capability-contract-test-" + [System.Guid]::NewGuid())
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("keel-capability-contract-test-" + [System.Guid]::NewGuid())
 
 function Invoke-Validator {
     param([string] $Root, [int] $ExpectedExitCode, [string[]] $ExpectedPatterns)
@@ -46,7 +46,7 @@ function Invoke-ManagedDriftFixture {
 
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
 try {
-    foreach ($relativePath in @('README.md', 'README.en.md', 'docs/public', 'docs/superpowers/capability-matrix.md', 'skills/cap4k-authoring')) {
+    foreach ($relativePath in @('README.md', 'README.en.md', 'docs/public', 'docs/superpowers/capability-matrix.md', 'skill/keel-authoring')) {
         $source = Join-Path $repoRoot $relativePath
         $destination = Join-Path $tempRoot $relativePath
         $destinationParent = Split-Path -Parent $destination
@@ -160,10 +160,10 @@ try {
     Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('Missing CAPABILITY_CONTRACT:AGENT_SNAPSHOT_STATUS block')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/public/reference/agent-api.md') -Destination $agentApiPath -Force
 
-    $skillPath = Join-Path $tempRoot 'skills/cap4k-authoring/SKILL.md'
+    $skillPath = Join-Path $tempRoot 'skill/keel-authoring/SKILL.md'
     Add-Content -LiteralPath $skillPath -Value "`n- Run ``cap4kUnknownTask``." -Encoding UTF8
     Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)unknown public tasks.*cap4kUnknownTask')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'skills/cap4k-authoring/SKILL.md') -Destination $skillPath -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'skill/keel-authoring/SKILL.md') -Destination $skillPath -Force
 
     $brokenLinkPage = Join-Path $tempRoot 'docs/public/index.md'
     Add-Content -LiteralPath $brokenLinkPage -Value "`n[Broken](missing-page.md)" -Encoding UTF8

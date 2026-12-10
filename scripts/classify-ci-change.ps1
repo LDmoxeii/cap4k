@@ -31,7 +31,7 @@ function Test-GovernanceSkillPath {
 
     if ($normalized -ieq 'AGENTS.md') { return $true }
     if ($normalized.StartsWith('.agents/skills/', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
-    if ($normalized.StartsWith('skills/', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if ($normalized.StartsWith('skill/', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
     return $normalized -ieq '.comet/config.yaml'
 }
 
