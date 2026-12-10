@@ -1,0 +1,3 @@
+# The DDL fixture is compared byte-for-byte by DdlRendererTest; keep LF on every checkout.
+.gitattributes text eol=lf
+model/examples/*.sql text eol=lf

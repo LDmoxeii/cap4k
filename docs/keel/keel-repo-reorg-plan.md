@@ -30,8 +30,8 @@
 | 目录 | 新模块 | 现名 |
 |---|---|---|
 | `model/` | `keel-model-schema` | 新增（模型 JSON Schema） |
-| | `keel-model-loader` | 新增（三条合并规则 + 跨文件引用 + 冲突报错） |
-| | `keel-model-view` | 新增（模型 → DDL / design.json） |
+| | `keel-model-loader` | 新增（装配：对象原子/唯一 + 跨文件引用 + 冲突报错） |
+| | `keel-model-view` | 新增（模型 → DDL） |
 | `generator/` | `keel-generator-api` | `cap4k-plugin-pipeline-api` |
 | | `keel-generator-core` | `cap4k-plugin-pipeline-core` |
 | | `keel-generator-json` | `cap4k-plugin-pipeline-json` |

@@ -77,38 +77,40 @@
 
 ## 5. 项目模型
 
-### 5.1 单一模型，多迭代文件
+### 5.1 单一模型，多个切片
 
-"单一"指**逻辑上只有一份模型**，不是"只有一个物理文件"。物理上按迭代切分：一个迭代一个模型文件，loader 合并成一份完整模型。
+"单一"指**逻辑上只有一份模型**，不是"只有一个物理文件"。物理上是**切片**：按上下文/领域切成若干文件，loader 装配成一份完整模型。
 
-合并规则三条：
+**文件不是迭代。** 迭代是一次 git commit，不产生新的模型文件；模型文件数量随领域规模增长，不随改动次数增长。
 
-1. **新增直接并入。** 新出现的聚合、字段、操作、endpoint 直接加入。
-2. **修改必须显式。** 改已有定义要标 `override: true`，否则报冲突。
-3. **删除必须显式。** 用 `remove: [...]` 声明，"文件里没写"不等于删除。
+装配规则两条，加一条不变量：
 
-跨文件引用全局解析；错位（`override` 目标不存在、`remove` 目标不存在、重复新增）直接失败，不静默吞掉。
+1. **对象原子。** 一个对象（聚合、操作、endpoint、类型、上下文）必须整体定义在一个文件里。
+2. **对象唯一。** 同名对象全模型只定义一次，出现两次即报错。
+3. **顺序无关。** 打乱文件顺序，装配结果逐字节相同；格式里没有先后、父子、增量。
 
-按迭代拆分的理由：一次工作单元、一次验收单元、一次 AI 改动。
+修改 = 编辑定义它的文件；删除 = 删掉定义块，残留引用在解析阶段显式失败。命令 / 查询 / endpoint 不归属于任何聚合，操作只用 `context` 声明落点（生成到哪个包），放在哪个文件是项目约定，loader 不校验。
+
+按切片拆分的理由：一个文件对应一块可独立阅读、可独立 review 的领域；并行改动的冲突面按上下文收敛。
 
 为什么 AI native 下必须是单一模型：
 
 - 维护一份模型，比同时维护 `schema.sql` 和 `design.json` 两份更不容易漂移；
 - 人验收看"模型 + 运行证据"，不逐行读代码，模型必须是能读懂的那一层；
 - 模型是"意图 → 代码"之间可审计的中间层：意图错了改意图，模型错了改模型；
-- 迭代文件小，AI 每次只改一个，diff 范围最小，人也只验收这一片。
+- 切片小，AI 每次只改相关的那一片，diff 范围最小，人也只验收这一片。
 
-方案判别只有一句：**新增这次迭代，是否需要一个新的物理文件？** 需要，才是"单一模型 + 多迭代文件"；否则仍是双源。
+方案判别只有一句：**模型是不是唯一的逻辑来源？** 还需要同时手写 DDL 或别的"第二真相"，就是双源。
 
-### 5.2 一等公民是"合并后的完整模型"
+### 5.2 一等公民是"装配后的完整模型"
 
-一等公民是**合并后的完整模型**这一个实体，加上代码。迭代文件只是某一次改动的记账，不做堆积治理，也不需要 squash。
+一等公民是**装配后的完整模型**这一个实体，加上代码。切片文件只是模型的物理分布，不承载版本、顺序或历史。
 
 它只有一个常规生产者，和一个一次性入口：
 
 | 角色 | 输入 | 输出 | 频次 |
 |---|---|---|---|
-| loader | 迭代片段 + 配置 | 完整模型 | 每次生成 |
+| loader | 切片文件集 + 配置 | 完整模型 | 每次生成 |
 | 导入器 | 存量代码 + 人工确认 | 完整模型初稿 | 一次性，旧项目接入 |
 
 分析器**不生产模型**，只核验代码与模型是否一致（D-043）。这样"模型只有一个来源"，不会出现两份模型需要比对的情形。
@@ -122,23 +124,61 @@ aggregates:
     fields:
       id:        { type: uuid, managed: identifier.uuid7 }
       tenantId:  { type: long, managed: scope.tenant }
-      rootOrgId: { type: long, managed: initialization.request-context, lifecycle: [create, load], required: true }
+      rootOrgId: { type: long, managed: initialization.request-context, required: true }
       companyName: { type: string, max: 255, required: true }
 
 operations:
   SubmitWebsiteDemand:
     kind: command
-    aggregates: [WebsiteCustomer, WebsiteDemand]
-    output: { success: boolean }
+    context: website.demand                                          # 落点：生成到哪个上下文的包
+    output: { success: { type: boolean, required: true } }
+
+  PageWebsiteDemandFollowUps:
+    kind: query
+    context: website.demand
+    output:
+      totalCount: { type: long, required: true }
+      items:      { type: "list<DemandSummary>", required: true }   # 读模型，不落表
+
+  ResolveWebsiteUser:
+    kind: capability                                               # 无对外入口，被命令复用
+    context: website.actor                                          # 落点在 actor，服务的是 demand 流程
+    output: { userId: { type: long } }
+
+events:
+  WebsiteDemandAccepted:
+    kind: domain                                                   # 进程内；integration 才是对外
+    aggregate: WebsiteDemand                                        # 唯一一条"领域对象 → 聚合"的绑定
+    fields:
+      demandId: { type: uuid, required: true }
 
 endpoints:
   SubmitWebsiteDemand:
     transport: http
     method: POST
     path: /website/demand/submit
+    operationId: website.demand.submit                              # 可选；不写就按逻辑名派生
+
+  WebsiteDemandCallback:
+    transport: event                                                # 入站集成事件：入口，不是事实
+    event: crm.demand.updated
 ```
 
-建模必须能表达的维度：字段与约束、托管策略、ID 策略、租户/组织范围、操作、endpoint、契约、上下文需求、基础设施需求。少一个维度，投影就会缺一块。
+endpoint 不声明"调用哪个操作"：一个入口可能先做几次查询收集信息、再发一个命令，调谁是 handler 体里的事（D-026）。模型存的是对外契约（路径、方法、契约标识、线格式），不是调用图。
+
+模型表达的只有**领域事实**：字段与约束、托管策略、ID 策略、租户/组织范围、命令/查询/能力、领域事件与集成事件、读模型、endpoint 与对外契约标识、上下文划分。少一个，投影就会缺一块。
+
+事件是唯一与聚合真绑定的东西：`aggregate` 必填且唯一，因为事件由聚合抛出。命令、查询、能力都不声明依赖哪些聚合——那是 handler 体的事实。
+
+事件有方向。**发出去的**才是 `events`（`kind: integration`，必须带 `eventName`）；**外部发进来的**是入口，写在 `endpoints` 里用 `transport: event`——它不由我们的聚合抛出，逼它挂聚合只会造出假事实。
+
+`managed` 只写策略键，不写填充时机；键是否存在由生成阶段查"内置 + 插件贡献"的策略目录，模型层只校验键格式——策略集合本身是可扩展的。
+
+三种东西刻意不进模型：
+
+- **契约**：endpoint 与集成事件的投影产物，写进模型就是第三份真相；
+- **基础设施需求**：部署与技术选型，属于 `keel.yaml` 的运行时配置；
+- **迭代历史**：git 负责，模型不记账。
 
 ### 5.4 模型与视图
 
@@ -149,13 +189,14 @@ endpoints:
   完整模型   ← 唯一真相
         │
         ├─→ schema.sql     视图
-        ├─→ design.json    视图
         ├─→ 骨架代码        生成器投影
         ├─→ 运行时配置      语义兑现
-        └─→ 契约            对外导出
+        └─→ 契约            对外导出（endpoint + 集成事件）
 ```
 
-`schema.sql`、`design.json` 从"源"降为"视图"：改模型后重新导出，不反向手改。
+`schema.sql` 从"源"降为"视图"：改模型后重新导出，不反向手改。旧格式 `design.json` 视图已作废（无消费者，且与不做兼容冲突）。
+
+DDL 默认方言是 **H2**：POC 全链路跑 H2，MySQL 8 没有消费者也没有验收环境，先不写不验证的映射。视图产物落 `build/keel/views/`，不提交。
 
 ### 5.5 模型、代码、分析：一致性怎么保证
 
@@ -191,7 +232,7 @@ endpoints:
 
 四条理由：能写注释（记录"为什么"）；层级贴合"项目 → 聚合 → 字段 → 操作 → endpoint"；AI 读写便宜；纯数据、跨语言。
 
-代价与对策：缩进敏感 → JSON Schema 校验 + loader 严格报错；大文件难读 → 按迭代拆文件；多文件冲突 → loader 全局校验。
+代价与对策：缩进敏感 → JSON Schema 校验 + loader 严格报错；大文件难读 → 按上下文切文件；多文件冲突 → loader 全局唯一性校验。
 
 ### 5.7 目录只有四类文件
 
@@ -199,12 +240,12 @@ endpoints:
 project/
 ├── keel.yaml          # 源：项目配置
 ├── keel.lock          # 状态：上次生成记录，机器写
-├── model/             # 源：模型，一迭代一文件
+├── model/             # 源：模型，按上下文切片
 ├── codegen/           # 源：模板覆盖、扩展输入
 ├── contract/ domain/ application/ adapter/   # 生成物（shared 的还含手写逻辑）
 ├── start/             # 手写
 └── build/keel/        # 派生物，不提交
-    ├── views/         # design.json / schema.sql / flows/*.json|*.html
+    ├── views/         # schema.sql / flows/*.json|*.html
     └── base/ theirs/ staging/
 ```
 
@@ -263,6 +304,10 @@ project/
 | EndpointHandler 不生成 | 模型不缺维度，是投影只做了一半 | 补骨架模板 + 同文件合并 |
 | 托管字段退化为可空 | 加载兑现点缺失 | 创建与加载都物化，和应用侧 ID 同阶段 |
 | 上下文双源 | 运行时有两套上下文 | `ExecutionContext` 唯一，only-engine 做适配 |
+| 契约未建模 | 契约是 endpoint 投影，模型里没有独立表达 | 由生成器投影产出，不新增模型键 |
+| 基础设施未建模 | 技术选型仍是 Gradle 依赖 | 迁到 `keel.yaml` 的运行时配置（C7） |
+| DDL 只有 H2 方言 | MySQL 8 没有消费者，也没有验收环境 | 真有生产消费者时再加枚举值与映射，不动模型格式 |
+| 图只有命令流程 | 查询链路没有"经手了哪些命令"这条链 | 不补查询图；需要时看代码或用分析器的调用图 |
 
 ## 10. 实施顺序
 
@@ -270,7 +315,7 @@ project/
 |---|---|---|
 | S1 生成器 | 冻结完整模型格式 + 模板补齐 + 同文件三方合并与可重放 Base | 改模板后能合并进已有文件，手写逻辑不丢，冲突显式可见 |
 | S2 分析器 | 声明面核验 + 旧项目一次性导入 | 生成后未改动则零差异；手改骨架能被定位 |
-| S3 增量合并 | `override` / `remove` / 重复新增的显式报错 | 基线 + 增量 = 完整模型，错位必报错 |
+| S3 切片装配 | 对象原子、对象唯一、顺序无关 | 同名对象两处定义必报错；打乱顺序结果一致 |
 | S4 视图与命名 | SQL / json 降为导出；改名、仓库重组、POC 迁移 | 仓库可重组而模型不变 |
 | S5 合并质量 | 行级 `diff3` 升级为 CST 结构化合并 | 真实冲突率下降，可测 |
 
@@ -325,11 +370,11 @@ project/
 | D-013 | 单一规范化模型，多视图导出 | 已确认 |
 | D-014 | 产品定名 **Keel**（原 cap4k） | 已确认 |
 | D-015 | AI native：人守意图与验收，AI 走中间 | 已确认 |
-| D-016 | 模型载体选 B：多迭代文件 + loader 合并，SQL / json 为视图 | 已确认 |
+| D-016 | 模型载体选 B：多切片文件 + loader 装配，SQL 为视图 | 已确认 |
 | D-017 | 模型格式选 YAML + JSON Schema 校验 | 已确认 |
 | D-018 | 代码必须与模型一致，这是核心不变量；分析器是兑现面之一（保证手段见 D-043） | 已确认 |
 | D-019 | 迭代文件不是一等公民，不做堆积治理；输入文件集配置化 | 已确认 |
-| D-020 | 三段确定性链：分析 → 合并 → 生成 | 已确认 |
+| D-020 | 三段确定性链：分析 → 装配 → 生成 | 已确认 |
 | D-021 | 实施顺序从生成器入手 | 已确认 |
 | D-022 | 生成物与手写逻辑同文件；再生成走三方合并，冲突像 git 一样保留 | 已确认 |
 | D-023 | 允许生成后不编译；冲突标记才是失败信号 | 已确认 |
@@ -345,7 +390,7 @@ project/
 | D-033 | 合并引擎用 `git merge-file --diff3`，不用 `git apply -3` | 已确认 |
 | D-034 | lock 只在零冲突时推进；解决冲突后由 `keel accept` 显式确认 | 已确认 |
 | D-035 | 生成器必须提供独立 CLI，任意历史版本可渲染；构建插件只是壳 | 已确认 |
-| D-036 | 一等公民是合并后的完整模型；lock 只记 commit + 完整模型摘要，不枚举迭代文件 | 已确认 |
+| D-036 | 一等公民是装配后的完整模型；lock 只记 commit + 完整模型摘要，不枚举切片清单 | 已确认 |
 | D-037 | `render` 必须是纯函数，Base 与 Theirs 走同一个函数 | 已确认 |
 | D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认 |
 | D-039 | 仓库文件分四类；生成器只读源，派生物不提交 | 已确认 |
@@ -356,6 +401,9 @@ project/
 | D-044 | drawing board 取消并入图视图；flow 保留为图生成器；所有图产物是派生物，不进 git | 已确认 |
 | D-045 | 图渲染整体交给 archify：Keel 只产数据与 candidate JSON，不做 Mermaid 兜底、不嵌渲染器、不二开 | 已确认 |
 | D-046 | 路径收缩从"硬编码隐藏 handler"改为"分层折叠 + 下钻"；折叠规则数据化，不再是生成器写死 | 已确认 |
+| D-047 | 事件进模型：`events` 为第七个顶层键，`aggregate` 必填且唯一，`kind` 区分 `domain` / `integration` | 已确认 |
+| D-048 | 入站集成事件是入口：`endpoints.transport: event` + `event` 标识，`events` 只存发布出去的事实；`eventName` 仅对外事件需要，`persist` 不进模型（落库是运行时策略） | 已确认 |
+| D-049 | endpoint 保留 `method` / `path`（路由属于对外契约）；`operationId` 可省略，缺省按逻辑名派生 kebab 形态，规范化时省略派生值 | 已确认 |
 
 ## 14. 待决问题
 

@@ -1,0 +1,242 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Keel model slice",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "project": { "$ref": "#/definitions/project" },
+    "contexts": { "$ref": "#/definitions/contexts" },
+    "aggregates": { "$ref": "#/definitions/aggregates" },
+    "operations": { "$ref": "#/definitions/operations" },
+    "events": { "$ref": "#/definitions/events" },
+    "endpoints": { "$ref": "#/definitions/endpoints" },
+    "types": { "$ref": "#/definitions/types" }
+  },
+  "definitions": {
+    "logicalName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+    },
+    "managedKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string" }
+      }
+    },
+    "contexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/context" }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" }
+      }
+    },
+    "modelField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "max": { "type": "integer", "minimum": 1 },
+        "precision": { "type": "integer", "minimum": 1, "maximum": 65 },
+        "scale": { "type": "integer", "minimum": 0, "maximum": 30 },
+        "column": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "managed": { "$ref": "#/definitions/managedKey" },
+        "references": { "$ref": "#/definitions/logicalName" },
+        "onDelete": { "enum": ["cascade", "set-null", "restrict"] },
+        "default": { "type": "string" }
+      }
+    },
+    "valueField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "description": { "type": "string" },
+        "max": { "type": "integer", "minimum": 1 },
+        "precision": { "type": "integer", "minimum": 1, "maximum": 65 },
+        "scale": { "type": "integer", "minimum": 0, "maximum": 30 }
+      }
+    },
+    "valueFields": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_]*$": { "$ref": "#/definitions/valueField" }
+      }
+    },
+    "columnRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/identifier" }
+    },
+    "uniqueEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns"],
+      "properties": {
+        "columns": { "$ref": "#/definitions/columnRefs" },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "indexEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns"],
+      "properties": {
+        "columns": { "$ref": "#/definitions/columnRefs" },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "context": { "$ref": "#/definitions/logicalName" },
+        "table": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]*$": { "$ref": "#/definitions/modelField" }
+          }
+        },
+        "unique": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/uniqueEntry" }
+        },
+        "indexes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/indexEntry" }
+        }
+      }
+    },
+    "aggregates": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/aggregate" }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "context"],
+      "properties": {
+        "kind": { "enum": ["command", "query", "capability"] },
+        "context": { "$ref": "#/definitions/logicalName" },
+        "description": { "type": "string" },
+        "input": { "$ref": "#/definitions/valueFields" },
+        "output": { "$ref": "#/definitions/valueFields" }
+      }
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/operation" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "aggregate"],
+      "properties": {
+        "kind": { "enum": ["domain", "integration"] },
+        "aggregate": { "$ref": "#/definitions/logicalName" },
+        "eventName": { "$ref": "#/definitions/contractId" },
+        "description": { "type": "string" },
+        "fields": { "$ref": "#/definitions/valueFields" }
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/event" }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transport"],
+      "properties": {
+        "transport": { "enum": ["http", "rpc", "event"] },
+        "method": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "pattern": "^/" },
+        "event": { "$ref": "#/definitions/contractId" },
+        "operationId": { "$ref": "#/definitions/contractId" },
+        "description": { "type": "string" },
+        "input": { "$ref": "#/definitions/valueFields" },
+        "output": { "$ref": "#/definitions/valueFields" }
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/endpoint" }
+      }
+    },
+    "enumValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": { "$ref": "#/definitions/identifier" },
+        "value": { "type": "integer" },
+        "description": { "type": "string" }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["enum", "value-object", "read-model"] },
+        "storage": { "enum": ["string", "int"] },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/enumValue" }
+        },
+        "fields": { "$ref": "#/definitions/valueFields" },
+        "description": { "type": "string" }
+      }
+    },
+    "types": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_.-]*$": { "$ref": "#/definitions/type" }
+      }
+    }
+  }
+}

@@ -36,9 +36,9 @@ Ours   = 工作区实际文件
 
 ```text
 render(root, generator) =
-  sources = loadSources(root)      # 按 keel.yaml 读 model/ 片段
-  merged  = merge(sources)         # override / remove / 重复新增 显式报错
-  ir      = normalize(merged)      # 完整模型 → 规范化中间表示
+  sources = loadSources(root)      # 按 keel.yaml 读 model/ 切片
+  model   = assemble(sources)      # 对象原子/唯一，与文件顺序无关
+  ir      = normalize(model)       # 完整模型 → 规范化中间表示
   plan    = planArtifacts(ir)      # 产物清单 + 模块归属
   files   = renderTemplates(plan)  # Pebble 模板
   export(files, out)               # 只写临时目录
@@ -82,7 +82,7 @@ generator: com.only4.keel:keel-generator:1.3.0
 config:  { file: keel.yaml, digest: "sha256:..." }
 model:
   commit: "4f4dd47"
-  digest: "sha256:..."        # 合并后的完整模型摘要，不是迭代文件清单
+  digest: "sha256:..."        # 装配后的完整模型摘要，不是切片清单
 outputs:
   - path: adapter/src/main/kotlin/.../XxxEndpointHandler.kt
     merged: "sha256:..."      # 上次合并落盘的最终内容
@@ -142,7 +142,7 @@ git merge-file --diff3 \
 ```text
 lock.generator    = 当前版本
 lock.model.commit = HEAD
-lock.model.digest = sha256(合并后的完整模型)
+lock.model.digest = sha256(装配后的完整模型)
 lock.outputs      = { path, merged: sha256(写盘内容) }
 ```
 
@@ -206,6 +206,7 @@ Mergiraf 一类 CST 结构化合并不解决"Base 从哪来"，它只替换合�
 5. 用户手动删掉生成文件 → 再生成不复活。
 6. 重命名 operation → 旧文件按"模板已移除"处理，不产生幽灵文件。
 7. 同一输入连续渲染两次 → 哈希树完全一致（纯函数验证）。
+8. 打乱模型切片顺序 → 装配结果与渲染结果逐字节一致。
 
 ## 10. 非目标
 
@@ -221,7 +222,7 @@ Wow 的 manifest 是从源码注解生成的全量 JSON（限界上下文、聚�
 |---|---|---|
 | 方向 | 代码 → manifest，单向 | design ↔ 代码 ↔ 分析，双向 |
 | 角色 | 契约导出，终点 | 可编辑的源 + 全量快照 |
-| 粒度 | 服务 / 模块全量 | 迭代源多文件 + 快照单文件 |
+| 粒度 | 服务 / 模块全量 | 分区切片 + 快照单文件 |
 
 结论：Wow manifest 大致等于 Keel 的"分析快照"，但它是终点，Keel 要回流做 diff。
 
