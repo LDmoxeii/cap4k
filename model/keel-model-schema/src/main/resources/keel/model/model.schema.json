@@ -152,6 +152,7 @@
       "properties": {
         "kind": { "enum": ["command", "query", "capability"] },
         "context": { "$ref": "#/definitions/logicalName" },
+        "paging": { "type": "boolean" },
         "description": { "type": "string" },
         "input": { "$ref": "#/definitions/valueFields" },
         "output": { "$ref": "#/definitions/valueFields" }
@@ -189,6 +190,7 @@
       "required": ["transport"],
       "properties": {
         "transport": { "enum": ["http", "rpc", "event"] },
+        "context": { "$ref": "#/definitions/logicalName" },
         "method": { "type": "string", "minLength": 1 },
         "path": { "type": "string", "pattern": "^/" },
         "event": { "$ref": "#/definitions/contractId" },

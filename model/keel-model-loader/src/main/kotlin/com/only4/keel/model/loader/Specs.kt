@@ -144,6 +144,7 @@ data class OperationSpec(
     val kind: OperationKind,
     val context: String,
     val description: String? = null,
+    val paging: Boolean = false,
     val input: Map<String, ValueFieldSpec> = emptyMap(),
     val output: Map<String, ValueFieldSpec> = emptyMap(),
 )
@@ -160,6 +161,8 @@ data class EventSpec(
 data class EndpointSpec(
     val name: String,
     val transport: Transport,
+    /** http / rpc 入口的包落点；event 入口由订阅的事件的聚合推断，可为空。 */
+    val context: String? = null,
     val method: String? = null,
     val path: String? = null,
     val event: String? = null,

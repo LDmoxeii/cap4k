@@ -1,12 +1,14 @@
 endpoints:
   SubmitWebsiteDemand:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/submit
     operationId: website.demand.submit
 
   PageWebsiteDemandFollowUps:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/page
     operationId: website.demand.followup.page
