@@ -18,6 +18,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyToRecursively
 
@@ -544,6 +545,9 @@ class KeelRegenerationTest {
             else -> "#!/bin/sh\necho invoked > \"$(dirname \"$0\")/invoked.txt\"\ncp -R \"$snapshot\"/. \"$5\"\n"
         }
         Files.writeString(script, body)
+        if (!windows) {
+            Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"))
+        }
         return marker
     }
 
