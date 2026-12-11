@@ -66,6 +66,7 @@ include(
 include(
     "generator:source:keel-generator-source-design-json",
     "generator:source:keel-generator-source-db",
+    "generator:source:keel-generator-source-model",
     "generator:source:keel-generator-source-enum-manifest",
     "generator:source:keel-generator-source-value-object-manifest",
     "generator:source:keel-generator-source-ir-analysis",
