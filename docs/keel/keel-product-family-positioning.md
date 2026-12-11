@@ -369,23 +369,42 @@ project/
 
 ### 10.1 当前 change 序列
 
-| 顺序 | Change | 内容 | 依赖 | 判据 | 风险 |
+交付结构见 D-059：C4 独立推进；其余打包为**一个 change、四份 spec**。
+
+| 顺序 | 交付单元 | 内容 | 依赖 | 判据 | 风险 |
 |---|---|---|---|---|---|
 | 1 | C4（已完成 2026-12-11） | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
-| 2 | C4.5 `keel new` | archetype 进 CLI（含依赖基线）；删 `cap4k-template` 仓 | C4 | 新工程一条命令生成并编译通过（绿地干跑） | archetype 会受 C7 配置调整波及，属一行改动 |
-| 3 | C5 | 分析器：`verify` + `observe`；删注解、退役注解型设计元素导出；调用图观测按 Q5 选型保留或替换 | C4 | 生成后不动则零差异；图边可追溯；带冲突标记不崩 | tree-sitter 语法覆盖；"代码有模型无"的误报取决于路径规则精度 |
-| 4 | C5.5 | 证据包：L0/L1 快照 + L2 元素查询；`keel evidence` 可由 CLI 产出 | C5、C4 | 清单 8KB / 索引 64KB / 详情 8KB；AI 只读清单与索引即可列出全部操作及其落点 | L1 条目粒度：太少要翻文件，太多会退化成第二份模型 |
-| 5 | C7 | addon 拆分：validator 上收 keel，enum-translation 留 only-engine | C1（已完成），可并行 | 两仓各自构建；POC 生成等价 | 无外部使用方，风险低 |
-| 6 | C8 | 手写 POC 模型并全链路迁移；`design.json` 退役 | C4、C5、C5.5、C7 | 模型 → 生成 → 合并 → 核验 → 图全通 | 模型表达力的最终考试；出现缺口需预留回补 C4/C5 的窗口 |
+| 2 | `keel-roadmap-closure`（多 spec） | 四份 spec 见 §10.2；C8 作为该 change 的父级集成验收 | C4 | 四份 spec 各自验收 + C8 全链路干跑 | 单个 candidate 一次交付，不能分批合入（D-060） |
 
 两次干跑不是重复：C4 是棕地（已有代码与手写逻辑，测合并与增量），C4.5 是绿地（从零开始，测冷启动）。
 
-开工门前置：
+### 10.2 `keel-roadmap-closure` 的 spec 划分
 
-| 门 | 时点 | 内容 |
+按能力划分，不按 C 编号划分（D-061）。C 编号只在这张表里作为对照，不作为 spec 名。
+
+| Spec | 覆盖 | 内容 | spec 间依赖 | 判据 |
+|---|---|---|---|---|
+| `project-scaffolding` | C4.5 | `keel new` + archetype 含依赖基线；删 `cap4k-template` 仓 | 无 | 新工程一条命令生成并编译通过（绿地干跑） |
+| `addon-packaging` | C7 | validator 上收 keel，enum-translation 留 only-engine | 无 | 两仓各自构建；POC 生成等价 |
+| `code-model-verification` | C5 | `verify` + `observe`；删注解、退役注解型设计元素导出；调用图观测按 Q5 选型 | 无（Shape 内先定 Q5） | 生成后不动则零差异；图边可追溯；带冲突标记不崩 |
+| `evidence-pack` | C5.5 | L0/L1 快照 + L2 元素查询；`keel evidence` 由 CLI 产出 | `code-model-verification` | 清单 8KB / 索引 64KB / 详情 8KB；AI 只读清单与索引即可列出全部操作及其落点 |
+| brief 验收（不成 spec） | C8 | 手写 POC 模型并全链路迁移；`design.json` 退役 | 四份 spec | 模型 → 生成 → 合并 → 核验 → 图全通 |
+
+spec 内依赖只决定 Build 的施工顺序，不产生独立交付物：整个 change 只有一个 candidate、一次 Verify、一个 PR。
+
+开工门前置，全部在 `keel-roadmap-closure` 的 Shape 阶段关闭：
+
+| 门 | 内容 | 处理 |
 |---|---|---|
-| Q5 解析器选型 | C5 开工前 | `verify` 与 `observe` 是否共用同一解析器；建议分开（tree-sitter + IR） |
-| 依赖基线清单 | C4.5 开工前 | archetype 预置哪些 starter（全量基线 vs 最小集） |
+| Q5 解析器选型 | `verify` 与 `observe` 是否共用同一解析器；建议分开（tree-sitter + IR） | 未定不得写进 `code-model-verification` 的验收条款（D-061） |
+| 依赖基线清单 | archetype 预置哪些 starter（全量基线 vs 最小集） | Shape 内定 |
+| 证据粒度 | L1 条目粒度、各层体积 | Shape 内定，上限按 D-057 |
+
+### 10.3 为什么不拆成 Supervisor
+
+Supervisor（一个 change + `children.yaml`）的能力是 child 逐个 verify、逐个 integrated，可以"验完一个先落地一个"。当前 C8 依赖全部四项，没有可先上线的中间里程碑，拆开只增加 worktree、集成与父子验收的协调成本。
+
+触发条件：出现**可以独立合入、且必须先于其余项上线**的里程碑时，再切 Supervisor 或独立 change；否则维持单 change 多 spec。
 
 ## 11. 成功标准
 
@@ -419,6 +438,8 @@ project/
 | D-020 三段链 | 模型设计 §8 | 已补 |
 | D-021 从生成器入手 | 再生成设计 全文 + 重组方案 第 4–5 步 | 已补 |
 | D-022 – D-046 | 再生成设计 / 重组方案 / 模型设计 / 结构核验设计 / 图视图设计 | 已补 |
+| D-059 – D-062 交付结构 | PRD §10.1–§10.3 | 已补 |
+| D-063 – D-067 C4 实现 | PRD §13 + 再生成设计 / lock 设计 | 已实现（C4） |
 
 ## 13. 决策登记
 
@@ -479,11 +500,15 @@ project/
 | D-056 | 证据包 AI 优先：事实证据 schema 以机器可读为准，图是它的表现层，从同一份数据派生 | 已确认 |
 | D-057 | 证据包分四层：L0 清单与 L1 域索引做快照，L2 元素详情做查询，L3 状态证据；上限 8KB / 64KB / 8KB 每元素 / 100 条漂移；不内联源码、确定性、带 `modelDigest` 与 `lockCommit` 锚点 | 已确认 |
 | D-058 | 已发布的生成器版本不删除，保留全部版本；Base 始终可按 `keel.lock` 的模型 commit + 生成器版本重渲染，D-030 的"取不回降级为整文件冲突"只作兜底 | 已确认 |
-| D-059 | `keel.yaml` 删除 `sources`，模型是唯一生成输入；分析通道用 `analysis.inputDirs`，物理库方言用 `database.dialect`，再生成状态用 `regeneration.lockFile` / `generatorHome`。写 `sources` 即 `CONFIG` 错误 | 已实现（C4） |
-| D-060 | 六类分类增加 `UNMANAGED_PATH_OCCUPIED`（未受管文件占位）；`OWNED` 文件被改动报 `OWNED_FILE_DRIFT`，不覆盖、不合并 | 已实现（C4） |
-| D-061 | `transport: event` 入口只产 `endpoint` 契约，不产 `EndpointHandler`；入站事件类型由运行时决定，生成器不凭空命名 | 已实现（C4） |
-| D-062 | CLI 退出码固定五档：`0` 成功、`2` 配置/模型错误、`3` 冲突或路径/所有权冲突、`4` 前置条件不满足、`1` 内部错误；失败时 stdout 不写半截摘要 | 已实现（C4） |
-| D-063 | 首次 `keel update` 是显式收养：所有已存在文件原样保留并按磁盘现状记入 lock，只写出缺失文件；`UNMANAGED_PATH_OCCUPIED` 只在已有 lock 后判定 | 已实现（C4） |
+| D-059 | 决策前置、实现后置：剩余路线（C4.5 / C5 / C5.5 / C7）打包为一个 change 的多个 spec，一次 Shape 确认覆盖全部决策，之后的会话只续 Build；C4 独立推进，不并入 | 已确认 |
+| D-060 | 接受单 change 的交付粒度：一个 candidate、一次 Verify、一个 PR；不追求中间里程碑单独合入 | 已确认 |
+| D-061 | spec 按能力划分，不按 C 编号划分；未决问题（Q5、依赖基线、证据粒度）不得作为已定条款写入 spec，只能在 Shape 阶段关闭后落笔 | 已确认 |
+| D-062 | 暂不采用 Supervisor；触发条件是出现可独立合入且必须先于其余项上线的里程碑 | 已确认 |
+| D-063 | `keel.yaml` 删除 `sources`，模型是唯一生成输入；分析通道用 `analysis.inputDirs`，物理库方言用 `database.dialect`，再生成状态用 `regeneration.lockFile` / `generatorHome`。写 `sources` 即 `CONFIG` 错误 | 已实现（C4） |
+| D-064 | 六类分类增加 `UNMANAGED_PATH_OCCUPIED`（未受管文件占位）；`OWNED` 文件被改动报 `OWNED_FILE_DRIFT`，不覆盖、不合并 | 已实现（C4） |
+| D-065 | `transport: event` 入口只产 `endpoint` 契约，不产 `EndpointHandler`；入站事件类型由运行时决定，生成器不凭空命名 | 已实现（C4） |
+| D-066 | CLI 退出码固定五档：`0` 成功、`2` 配置/模型错误、`3` 冲突或路径/所有权冲突、`4` 前置条件不满足、`1` 内部错误；失败时 stdout 不写半截摘要 | 已实现（C4） |
+| D-067 | 首次 `keel update` 是显式收养：所有已存在文件原样保留并按磁盘现状记入 lock，只写出缺失文件；`UNMANAGED_PATH_OCCUPIED` 只在已有 lock 后判定 | 已实现（C4） |
 
 ## 14. 待决问题
 
@@ -493,6 +518,6 @@ project/
 | Q2 | 主版本号如何与 template 对齐 | — | 已消解（template 删仓，D-041） |
 | Q3 | 生成器历史版本在私服保留多久 | 决定 Base 可回退的深度 | 已定（D-058）：暂不删除，保留全部已发布版本 |
 | Q4 | skill 的组织形态（单个 skill 还是按阶段拆）与人的验收点如何固化 | D-015 目前只有职责边界，没有操作形态 | 未决 |
-| Q5 | 调用图的解析器选型：保留编译器插件（类型准确但要求可编译），还是改用 tree-sitter（不编译、可带冲突标记，但边只到语法级） | 决定 C5 的实现形态与出图成本 | 未决（C5 定） |
+| Q5 | 调用图的解析器选型：保留编译器插件（类型准确但要求可编译），还是改用 tree-sitter（不编译、可带冲突标记，但边只到语法级） | 决定 `code-model-verification` 的实现形态与出图成本 | 未决（`keel-roadmap-closure` Shape 内定） |
 | Q6 | 证据包（`keel.agent.*` section）具体装什么、体积上限多少 | 决定 AI 能否只读证据而不读全仓 | 已定（D-057） |
 
