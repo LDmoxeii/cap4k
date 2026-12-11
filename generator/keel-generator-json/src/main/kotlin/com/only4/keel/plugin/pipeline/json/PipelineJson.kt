@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import com.fasterxml.jackson.module.kotlin.kotlinModule
 
 /**
- * Creates Jackson mappers for Cap4k build-time JSON boundaries.
+ * Creates Jackson mappers for Keel build-time JSON boundaries.
  *
  * Callers deliberately own boundary-specific choices such as enum wire names,
  * redaction, and tree canonicalization. This factory keeps the shared Kotlin,

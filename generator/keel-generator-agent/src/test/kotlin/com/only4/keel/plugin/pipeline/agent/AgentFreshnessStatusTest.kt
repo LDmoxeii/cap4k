@@ -55,7 +55,7 @@ class AgentFreshnessStatusTest {
     fun `decoder rejects unsupported plan evidence schema`() {
         assertThrows(ValueInstantiationException::class.java) {
             AgentSnapshotCodec().fromJson(
-                """{"schema":"cap4k.plan-evidence.v999","configurationIdentity":"config-a","localInputIdentity":"input-a","containsLiveExternalInput":false}""",
+                """{"schema":"keel.plan-evidence.v999","configurationIdentity":"config-a","localInputIdentity":"input-a","containsLiveExternalInput":false}""",
                 PlanEvidence::class.java,
             )
         }

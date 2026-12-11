@@ -1,6 +1,6 @@
 # Keel 图视图设计（原 flow + drawing board）
 
-> 状态：方案已定，未实施。承载 D-039、D-044。
+> 状态：C6 已实现（2026-12-11）。承载 D-039、D-044。
 > 模型层见 [keel-model-design.md](./keel-model-design.md)；结构核验见 [keel-structure-verification-design.md](./keel-structure-verification-design.md)。
 
 ## 1. 结论
@@ -14,7 +14,9 @@
 5. **只画命令流程。** 入口是 command 的图才产出；纯查询入口不产图。命令内部的读取步骤照常出现在图里——"只关注命令流程"不等于"命令里没有读"。
 6. **边全部来自分析器。** 模型里没有 `endpoints.*.operation`，也没有 `operations.*.calls`：一个入口可能先查若干次再发命令，这条链只有代码知道。模型只提供端点的契约标识（`operationId`），按路径给入口节点贴标签。
 
-## 2. 现状
+## 2. C6 之前的现状（历史）
+
+以下是 C6 之前的实现形态，只作为改动依据保留；现已按 §4 全部落地——`.mmd` 产物、`renderMermaid()` 与 drawing board 生成器都已删除。
 
 | 生成器 | 输入 | 输出 | 性质 |
 |---|---|---|---|

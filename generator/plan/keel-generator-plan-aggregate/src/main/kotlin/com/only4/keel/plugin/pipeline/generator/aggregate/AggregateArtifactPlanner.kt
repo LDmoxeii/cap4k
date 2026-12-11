@@ -36,7 +36,7 @@ class AggregateArtifactPlanner : GeneratorProvider {
         boundaries = listOf(
             PipelineCapabilityBoundary(PipelineBoundaryKind.GENERATION, PipelineBoundaryAuthorities.PIPELINE_GENERATOR),
             PipelineCapabilityBoundary(PipelineBoundaryKind.HANDWRITTEN, PipelineBoundaryAuthorities.PROJECT_HANDWRITTEN),
-            PipelineCapabilityBoundary(PipelineBoundaryKind.RUNTIME, PipelineBoundaryAuthorities.CAP4K_RUNTIME),
+            PipelineCapabilityBoundary(PipelineBoundaryKind.RUNTIME, PipelineBoundaryAuthorities.KEEL_RUNTIME),
         ),
     )
 

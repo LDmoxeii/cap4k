@@ -128,7 +128,7 @@ object PipelineBoundaryAuthorities {
     const val PIPELINE_SOURCE = "pipeline-source"
     const val PIPELINE_GENERATOR = "pipeline-generator"
     const val PROJECT_HANDWRITTEN = "project-handwritten"
-    const val CAP4K_RUNTIME = "cap4k-runtime"
+    const val KEEL_RUNTIME = "keel-runtime"
     const val RUNTIME_PROVIDER = "runtime-provider"
     const val ANALYZER_OBSERVATION = "analyzer-observation"
     const val NONE = "none"

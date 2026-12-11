@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $OutputFile = "build/cap4k/capability-contract-facts.json"
+    [string] $OutputFile = "build/keel/capability-contract-facts.json"
 )
 
 $ErrorActionPreference = "Stop"

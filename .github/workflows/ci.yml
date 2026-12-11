@@ -96,23 +96,23 @@ jobs:
 
       - name: Export capability contract facts
         shell: pwsh
-        run: ./scripts/export-capability-contract-facts.ps1 -OutputFile build/cap4k/capability-contract-facts.json
+        run: ./scripts/export-capability-contract-facts.ps1 -OutputFile build/keel/capability-contract-facts.json
 
       - name: Validate capability contract
         shell: pwsh
-        run: ./scripts/validate-capability-contract.ps1 -FactsFile build/cap4k/capability-contract-facts.json
+        run: ./scripts/validate-capability-contract.ps1 -FactsFile build/keel/capability-contract-facts.json
 
       - name: Validate keel skill
         shell: pwsh
-        run: ./skill/scripts/validate-keel-skills.ps1 -FactsFile build/cap4k/capability-contract-facts.json
+        run: ./skill/scripts/validate-keel-skills.ps1 -FactsFile build/keel/capability-contract-facts.json
 
       - name: Validate current runtime facts
         shell: pwsh
-        run: ./scripts/validate-current-runtime-facts.ps1 -FactsFile build/cap4k/capability-contract-facts.json
+        run: ./scripts/validate-current-runtime-facts.ps1 -FactsFile build/keel/capability-contract-facts.json
 
       - name: Test capability contract validator
         shell: pwsh
-        run: ./scripts/test-capability-contract.ps1 -FactsFile build/cap4k/capability-contract-facts.json
+        run: ./scripts/test-capability-contract.ps1 -FactsFile build/keel/capability-contract-facts.json
 
       - name: Test PR workflow guard
         shell: pwsh
@@ -127,7 +127,7 @@ jobs:
         run: |
           $bodyFile = Join-Path $env:RUNNER_TEMP 'pr-body.md'
           Set-Content -LiteralPath $bodyFile -Value $env:PR_BODY -Encoding utf8NoBOM
-          ./scripts/validate-pr-body.ps1 -BodyFile $bodyFile -Base $env:BASE_REF -RequireChangeType -FactsFile build/cap4k/capability-contract-facts.json -ChangedFilesFile '${{ steps.classify.outputs.changed_files_file }}'
+          ./scripts/validate-pr-body.ps1 -BodyFile $bodyFile -Base $env:BASE_REF -RequireChangeType -FactsFile build/keel/capability-contract-facts.json -ChangedFilesFile '${{ steps.classify.outputs.changed_files_file }}'
 
       - name: Test buildSrc
         if: steps.classify.outputs.run_gradle == 'true'

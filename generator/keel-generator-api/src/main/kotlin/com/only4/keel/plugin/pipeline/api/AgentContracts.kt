@@ -1,15 +1,15 @@
 package com.only4.keel.plugin.pipeline.api
 
-const val CAP4K_AGENT_CONTRACT_VERSION: Int = 4
-const val CAP4K_AGENT_MANIFEST_SCHEMA: String = "cap4k.agent.manifest.v1"
-const val CAP4K_AGENT_PROJECT_SCHEMA: String = "cap4k.agent.project.v1"
-const val CAP4K_AGENT_CAPABILITIES_SCHEMA: String = "cap4k.agent.capabilities.v1"
-const val CAP4K_AGENT_INPUTS_SCHEMA: String = "cap4k.agent.inputs.v1"
-const val CAP4K_AGENT_OWNERSHIP_SCHEMA: String = "cap4k.agent.ownership.v1"
-const val CAP4K_AGENT_RUNTIME_SCHEMA: String = "cap4k.agent.runtime.v3"
-const val CAP4K_AGENT_ANALYSIS_SCHEMA: String = "cap4k.agent.analysis.v2"
-const val CAP4K_AGENT_DIAGNOSTICS_SCHEMA: String = "cap4k.agent.diagnostics.v1"
-const val CAP4K_PLAN_EVIDENCE_SCHEMA: String = "cap4k.plan-evidence.v1"
+const val KEEL_AGENT_CONTRACT_VERSION: Int = 4
+const val KEEL_AGENT_MANIFEST_SCHEMA: String = "keel.agent.manifest.v1"
+const val KEEL_AGENT_PROJECT_SCHEMA: String = "keel.agent.project.v1"
+const val KEEL_AGENT_CAPABILITIES_SCHEMA: String = "keel.agent.capabilities.v1"
+const val KEEL_AGENT_INPUTS_SCHEMA: String = "keel.agent.inputs.v1"
+const val KEEL_AGENT_OWNERSHIP_SCHEMA: String = "keel.agent.ownership.v1"
+const val KEEL_AGENT_RUNTIME_SCHEMA: String = "keel.agent.runtime.v3"
+const val KEEL_AGENT_ANALYSIS_SCHEMA: String = "keel.agent.analysis.v2"
+const val KEEL_AGENT_DIAGNOSTICS_SCHEMA: String = "keel.agent.diagnostics.v1"
+const val KEEL_PLAN_EVIDENCE_SCHEMA: String = "keel.plan-evidence.v1"
 
 fun agentContractEnumWireName(value: Enum<*>): String = value.name.lowercase()
 
@@ -47,13 +47,13 @@ enum class AgentDiagnosticLevel {
 }
 
 data class PlanEvidence(
-    val schema: String = CAP4K_PLAN_EVIDENCE_SCHEMA,
+    val schema: String = KEEL_PLAN_EVIDENCE_SCHEMA,
     val configurationIdentity: String,
     val localInputIdentity: String? = null,
     val containsLiveExternalInput: Boolean = false,
 ) {
     init {
-        require(schema == CAP4K_PLAN_EVIDENCE_SCHEMA) { "unsupported plan evidence schema: $schema" }
+        require(schema == KEEL_PLAN_EVIDENCE_SCHEMA) { "unsupported plan evidence schema: $schema" }
         require(configurationIdentity.isNotBlank()) { "plan evidence configuration identity must not be blank" }
         require(localInputIdentity == null || localInputIdentity.isNotBlank()) {
             "plan evidence local input identity must be null or non-blank"
@@ -96,9 +96,9 @@ data class AgentDiagnosticCounts(
 )
 
 data class AgentManifest(
-    val schema: String = CAP4K_AGENT_MANIFEST_SCHEMA,
-    val contractVersion: Int = CAP4K_AGENT_CONTRACT_VERSION,
-    val cap4kVersion: String,
+    val schema: String = KEEL_AGENT_MANIFEST_SCHEMA,
+    val contractVersion: Int = KEEL_AGENT_CONTRACT_VERSION,
+    val keelVersion: String,
     val snapshotId: String,
     val status: AgentSnapshotStatus,
     val project: AgentProjectSummary,
@@ -108,7 +108,7 @@ data class AgentManifest(
 )
 
 data class AgentProjectSection(
-    val schema: String = CAP4K_AGENT_PROJECT_SCHEMA,
+    val schema: String = KEEL_AGENT_PROJECT_SCHEMA,
     val status: AgentSnapshotStatus,
     val project: AgentProjectSummary,
     val reason: String? = null,
@@ -149,7 +149,7 @@ data class AgentEffectiveCapability(
 )
 
 data class AgentCapabilitiesSection(
-    val schema: String = CAP4K_AGENT_CAPABILITIES_SCHEMA,
+    val schema: String = KEEL_AGENT_CAPABILITIES_SCHEMA,
     val status: AgentSnapshotStatus,
     val supported: List<AgentSupportedCapability>,
     val effective: List<AgentEffectiveCapability>,
@@ -176,7 +176,7 @@ data class AgentInput(
 )
 
 data class AgentInputsSection(
-    val schema: String = CAP4K_AGENT_INPUTS_SCHEMA,
+    val schema: String = KEEL_AGENT_INPUTS_SCHEMA,
     val status: AgentSnapshotStatus,
     val inputs: List<AgentInput>,
     val reason: String? = null,
@@ -205,7 +205,7 @@ data class AgentOwnershipItem(
 )
 
 data class AgentOwnershipSection(
-    val schema: String = CAP4K_AGENT_OWNERSHIP_SCHEMA,
+    val schema: String = KEEL_AGENT_OWNERSHIP_SCHEMA,
     val status: AgentSnapshotStatus,
     val items: List<AgentOwnershipItem>,
     val managedRoots: Map<String, String> = emptyMap(),
@@ -339,7 +339,7 @@ data class AgentRuntimeProviderFact(
 )
 
 data class AgentRuntimeSection(
-    val schema: String = CAP4K_AGENT_RUNTIME_SCHEMA,
+    val schema: String = KEEL_AGENT_RUNTIME_SCHEMA,
     val status: AgentSnapshotStatus,
     val capabilities: List<AgentRuntimeCapabilityFact> = emptyList(),
     val providers: List<AgentRuntimeProviderFact> = emptyList(),
@@ -388,7 +388,7 @@ data class AgentAnalysisPartition(
 }
 
 data class AgentAnalysisSection(
-    val schema: String = CAP4K_AGENT_ANALYSIS_SCHEMA,
+    val schema: String = KEEL_AGENT_ANALYSIS_SCHEMA,
     val status: AgentSnapshotStatus,
     val configured: Boolean,
     val inputDirs: List<String> = emptyList(),
@@ -397,7 +397,7 @@ data class AgentAnalysisSection(
     val reason: String? = null,
 ) {
     init {
-        require(schema == CAP4K_AGENT_ANALYSIS_SCHEMA) { "unsupported agent analysis schema: $schema" }
+        require(schema == KEEL_AGENT_ANALYSIS_SCHEMA) { "unsupported agent analysis schema: $schema" }
         val ids = partitions.map(AgentAnalysisPartition::id)
         require(ids.distinct().size == ids.size) { "duplicate agent analysis partition id" }
         if (configured) {
@@ -422,7 +422,7 @@ data class AgentDiagnostic(
 )
 
 data class AgentDiagnosticsSection(
-    val schema: String = CAP4K_AGENT_DIAGNOSTICS_SCHEMA,
+    val schema: String = KEEL_AGENT_DIAGNOSTICS_SCHEMA,
     val status: AgentSnapshotStatus,
     val diagnostics: List<AgentDiagnostic>,
     val reason: String? = null,

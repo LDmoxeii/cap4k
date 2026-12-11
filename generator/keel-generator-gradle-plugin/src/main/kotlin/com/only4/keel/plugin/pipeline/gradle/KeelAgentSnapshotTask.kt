@@ -37,7 +37,7 @@ import com.only4.keel.plugin.pipeline.api.AgentValidationStatus
 import com.only4.keel.plugin.pipeline.api.ArtifactAddonProvider
 import com.only4.keel.plugin.pipeline.api.ArtifactOutputKind
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
-import com.only4.keel.plugin.pipeline.api.CAP4K_PLAN_EVIDENCE_SCHEMA
+import com.only4.keel.plugin.pipeline.api.KEEL_PLAN_EVIDENCE_SCHEMA
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.AnalyzerSnapshot
 import com.only4.keel.plugin.pipeline.api.analyzerSnapshotStatus
@@ -168,7 +168,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
             )
         )
         val encoded = AgentSnapshotCodec(redactor).encode(
-            cap4kVersion = keelVersion(),
+            keelVersion = keelVersion(),
             sections = sections,
         )
         writeFiles(encoded.filesByPath)
@@ -958,7 +958,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
 
         report.optionalObject("evidence", "plan report")?.let { evidence ->
             val schema = requiredString(evidence, "schema", "plan report evidence")
-            require(schema == CAP4K_PLAN_EVIDENCE_SCHEMA) { "plan report evidence schema is unsupported" }
+            require(schema == KEEL_PLAN_EVIDENCE_SCHEMA) { "plan report evidence schema is unsupported" }
             require(requiredString(evidence, "configurationIdentity", "plan report evidence").isNotBlank()) {
                 "plan report evidence configurationIdentity must not be blank"
             }

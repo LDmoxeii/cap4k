@@ -53,11 +53,11 @@ class AgentSnapshotCodec(
     private val json = AgentStableJson(redactor)
 
     fun encode(
-        cap4kVersion: String,
+        keelVersion: String,
         sections: AgentSnapshotSections,
         recommendedSections: List<String>? = null,
     ): AgentEncodedSnapshot {
-        require(cap4kVersion.isNotBlank()) { "cap4k version must not be blank" }
+        require(keelVersion.isNotBlank()) { "keel version must not be blank" }
         val normalized = normalize(sections)
         val encodedSectionList = sectionDefinitions(normalized)
             .map { definition ->
@@ -100,7 +100,7 @@ class AgentSnapshotCodec(
             "recommended agent sections must reference known section ids"
         }
         val manifest = AgentManifest(
-            cap4kVersion = cap4kVersion,
+            keelVersion = keelVersion,
             snapshotId = snapshotId,
             status = AgentSnapshotStatusAggregator.aggregate(normalized),
             project = normalized.project.project,

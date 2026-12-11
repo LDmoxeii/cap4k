@@ -26,7 +26,7 @@ import com.only4.keel.plugin.pipeline.api.PipelineInputSafety
 import com.only4.keel.plugin.pipeline.api.PipelinePublicTaskContract
 import com.only4.keel.plugin.pipeline.api.agentContractEnumWireName
 
-const val CAP4K_CAPABILITY_CONTRACT_FACTS_SCHEMA = "cap4k.capability-contract-facts.v3"
+const val KEEL_CAPABILITY_CONTRACT_FACTS_SCHEMA = "keel.capability-contract-facts.v3"
 
 enum class CapabilityContractRelation {
     EXPOSES_TASK,
@@ -106,7 +106,7 @@ data class CapabilityContractPathRule(
 )
 
 data class CapabilityContractFacts(
-    val schema: String = CAP4K_CAPABILITY_CONTRACT_FACTS_SCHEMA,
+    val schema: String = KEEL_CAPABILITY_CONTRACT_FACTS_SCHEMA,
     val surfaces: List<CapabilityContractSurface>,
     val publicTasks: List<PipelinePublicTaskContract>,
     val agentSections: List<AgentSectionContract>,

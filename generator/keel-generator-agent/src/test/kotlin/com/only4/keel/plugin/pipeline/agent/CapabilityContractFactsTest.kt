@@ -116,7 +116,7 @@ class CapabilityContractFactsTest {
             publicTasks = PipelinePublicTasks.contracts,
         )
 
-        assertEquals("cap4k.capability-contract-facts.v3", facts.schema)
+        assertEquals("keel.capability-contract-facts.v3", facts.schema)
         assertEquals(AnalyzerContractCatalog.partitions.sortedBy { it.id }, facts.analyzerPartitions)
         AnalyzerContractCatalog.partitions.forEach { partition ->
             assertTrue(facts.dependencyEdges.any { edge ->

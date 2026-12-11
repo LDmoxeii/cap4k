@@ -1,7 +1,7 @@
 package com.only4.keel.plugin.pipeline.agent
 
 import com.only4.keel.plugin.pipeline.api.AgentEvidenceFreshness
-import com.only4.keel.plugin.pipeline.api.CAP4K_PLAN_EVIDENCE_SCHEMA
+import com.only4.keel.plugin.pipeline.api.KEEL_PLAN_EVIDENCE_SCHEMA
 import com.only4.keel.plugin.pipeline.api.PlanEvidence
 
 data class AgentFreshnessResult(
@@ -22,7 +22,7 @@ object AgentFreshnessEvaluator {
                 "No plan evidence exists; run the relevant plan task explicitly.",
             )
         }
-        if (evidence.schema != CAP4K_PLAN_EVIDENCE_SCHEMA) {
+        if (evidence.schema != KEEL_PLAN_EVIDENCE_SCHEMA) {
             return AgentFreshnessResult(
                 AgentEvidenceFreshness.UNKNOWN,
                 "Plan evidence uses an unsupported schema; run the relevant plan task explicitly.",
