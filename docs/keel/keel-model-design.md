@@ -40,6 +40,7 @@ model/
 - `events` 是领域事实：`aggregate` 必填且唯一（事件由聚合抛出，这是全模型唯一一条"领域对象 → 聚合"的绑定），`kind: domain | integration` 区分进程内事件与**发布出去**的对外事件，字段按 ValueField 规则。`integration` 必须有 `eventName`；`domain` 不需要——身份即逻辑名。事件是否落库由运行时策略决定，模型不声明。外部发进来的集成事件不在这里——它是入口，写在 `endpoints`（`transport: event`）。
 - 值字段（操作与 endpoint 的 `input` / `output`、类型字段）支持一层容器 `list<T>` / `map<K,V>`，元素与键值只能是标量或 `types` 逻辑名，禁止嵌套。
 - endpoint 的 `operationId` 可省略，缺省按逻辑名派生 kebab 形态（发布后再显式写死）。它不声明自己调用哪个操作——一个入口可能先查若干次再发一个命令，调用关系由 handler 代码决定，模型不写这条边。`transport` 取 `http` / `rpc` / `event`：前两者带 `method` + `path`（路由属于对外契约，要能被导出与冲突检测），`event` 带订阅标识 `event` 且没有路由——它是入站集成事件的入口。
+- 所有 transport 的 endpoint 都必须声明 `context`（包括 `transport: event`）。落点是声明的一部分，不靠推断：用"当前恰好只有一个 context"来推，会让新增一个 context 就把原本合法的模型变成配置错误；而在再生成流程里，落包变化等于删文件加文件，review 成本远高于在 YAML 里多写一处。`context` 只决定落包，不影响 `transport: event` 只产 `endpoint`、不产 handler。
 
 切片示例：
 
@@ -65,6 +66,7 @@ operations:
 endpoints:
   SubmitWebsiteDemand:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/submit
     operationId: website.demand.submit
@@ -199,6 +201,7 @@ model:
 12. `events` 缺 `aggregate`、`integration` 缺 `eventName`、`domain` 带 `eventName`、写 `persist` → `MODEL_SHAPE`；事件字段拒绝 `column` / `managed` / `references` / `onDelete` / `default`。
 13. `operationId` 显式声明时原样保留；缺省按逻辑名派生 kebab 形态（`WebsiteDemandCallback` → `website-demand-callback`）且规范化输出省略该键；值含大写或下划线 → `MODEL_SHAPE`。
 14. `transport: event` 的入口必须有 `event`，且不得出现 `method` / `path`；它只进 `endpoints`，不产生 `events` 条目。
+14a. 任何 transport 的入口缺 `context` → `MODEL_SHAPE`（`endpoints.<name>.context`）；`context` 未在 `contexts` 声明 → `UNRESOLVED_REFERENCE`。不做"唯一上下文推断"。
 15. operations 写 `aggregates: [...]` → 未知键 `MODEL_SHAPE`。
 
 ## 11. 不做

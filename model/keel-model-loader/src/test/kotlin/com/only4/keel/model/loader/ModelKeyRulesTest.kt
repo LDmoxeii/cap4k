@@ -1,7 +1,6 @@
 package com.only4.keel.model.loader
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -51,7 +50,7 @@ class ModelKeyRulesTest {
     }
 
     @Test
-    fun eventEndpointNeedsNoContext() {
+    fun eventEndpointRequiresContext() {
         TestModels.write(
             tempDir, "slice.model.yaml",
             """
@@ -73,8 +72,39 @@ class ModelKeyRulesTest {
                 event: demo.order.paid
             """,
         )
+        TestModels.assertModelError(
+            ErrorCode.MODEL_SHAPE, "slice.model.yaml", "endpoints.OrderPaidSubscription.context",
+        ) { TestModels.loadDir(tempDir) }
+    }
+
+    @Test
+    fun eventEndpointWithExplicitContextKeepsIt() {
+        TestModels.write(
+            tempDir, "slice.model.yaml",
+            """
+            project: { name: demo }
+            contexts:
+              demo: {}
+              other: {}
+            aggregates:
+              Order:
+                context: demo
+                table: orders
+                fields:
+                  id: { type: uuid }
+            events:
+              OrderPaid:
+                kind: domain
+                aggregate: Order
+            endpoints:
+              OrderPaidSubscription:
+                transport: event
+                context: other
+                event: demo.order.paid
+            """,
+        )
         val endpoint = TestModels.loadDir(tempDir).endpoints.getValue("OrderPaidSubscription")
-        assertNull(endpoint.context)
+        assertEquals("other", endpoint.context)
     }
 
     @Test

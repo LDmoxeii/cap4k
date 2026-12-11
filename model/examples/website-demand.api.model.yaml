@@ -15,6 +15,7 @@ endpoints:
 
   WebsiteDemandCallback:
     transport: event
+    context: website.demand
     event: crm.demand.updated
     input:
       demandId: { type: uuid, required: true }

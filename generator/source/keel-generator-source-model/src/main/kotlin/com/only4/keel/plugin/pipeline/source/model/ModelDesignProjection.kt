@@ -87,25 +87,11 @@ object ModelDesignProjection {
     private fun endpointEntryName(name: String): String =
         if (name.endsWith("Endpoint")) name else "${name}Endpoint"
 
-    /**
-     * 入口落点。
-     *
-     * http / rpc 由 loader 强制要求 `context`。事件入口订阅的可能是不属于本模型的集成事件
-     * （D24：`events` 只存我们发布出去的事实），因此显式 `context` 优先，缺省时取唯一上下文；
-     * 多上下文项目必须显式声明，避免把入口放进错误的包。
-     */
-    private fun endpointContext(model: KeelModel, name: String): String {
-        val endpoint = model.endpoints.getValue(name)
-        endpoint.context?.let { return it }
-        require(endpoint.transport == Transport.EVENT) {
-            "endpoint $name requires an explicit context"
+    /** 入口落点是声明的一部分，任何 transport 都由 loader 强制要求 `context`，不做推断。 */
+    private fun endpointContext(model: KeelModel, name: String): String =
+        requireNotNull(model.endpoints.getValue(name).context) {
+            "endpoint $name requires context"
         }
-        return model.contexts.keys.singleOrNull()
-            ?: throw IllegalArgumentException(
-                "event endpoint $name must declare context when the model has " +
-                    "${model.contexts.size} contexts",
-            )
-    }
 
     private fun contextOf(model: KeelModel, aggregate: String): String =
         model.aggregates[aggregate]?.context

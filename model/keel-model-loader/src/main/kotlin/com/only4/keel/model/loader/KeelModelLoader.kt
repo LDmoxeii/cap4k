@@ -473,10 +473,10 @@ object KeelModelLoader {
             if (endpointContext != null && endpointContext !in contexts) {
                 throw unresolved(file, "$path.context", "contexts", endpointContext, contexts.keys)
             }
-            if (transport != Transport.EVENT && endpointContext == null) {
+            if (endpointContext == null) {
                 throw ModelException(
                     ErrorCode.MODEL_SHAPE, file, "$path.context",
-                    "期望 transport=${transport.wire} 时声明 context；实际 缺少",
+                    "期望 入口声明 context；实际 缺少",
                 )
             }
             endpoints[name] = EndpointSpec(

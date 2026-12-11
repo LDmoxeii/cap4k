@@ -49,6 +49,7 @@ endpoints:
     path: /website/demand/submit
     transport: http
   WebsiteDemandCallback:
+    context: website.demand
     event: crm.demand.updated
     input:
       demandId: { required: true, type: uuid }
