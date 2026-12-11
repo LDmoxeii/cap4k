@@ -361,11 +361,20 @@ object KeelModelLoader {
             if (contextName !in contexts) {
                 throw unresolved(file, "$path.context", "contexts", contextName, contexts.keys)
             }
+            val kind = OperationKind.fromWire(node.get("kind").asText())
+            val paging = node.get("paging")?.asBoolean() ?: false
+            if (paging && kind != OperationKind.QUERY) {
+                throw ModelException(
+                    ErrorCode.MODEL_SHAPE, file, "$path.paging",
+                    "期望 paging 仅用于 query；实际 kind=${kind.wire}",
+                )
+            }
             operations[name] = OperationSpec(
                 name = name,
-                kind = OperationKind.fromWire(node.get("kind").asText()),
+                kind = kind,
                 context = contextName,
                 description = optionalText(node, "description"),
+                paging = paging,
                 input = buildValueFields(node.get("input"), "$path.input", file, typeKinds),
                 output = buildValueFields(node.get("output"), "$path.output", file, typeKinds),
             )
@@ -460,9 +469,20 @@ object KeelModelLoader {
                     }
                 }
             }
+            val endpointContext = optionalText(node, "context")
+            if (endpointContext != null && endpointContext !in contexts) {
+                throw unresolved(file, "$path.context", "contexts", endpointContext, contexts.keys)
+            }
+            if (endpointContext == null) {
+                throw ModelException(
+                    ErrorCode.MODEL_SHAPE, file, "$path.context",
+                    "期望 入口声明 context；实际 缺少",
+                )
+            }
             endpoints[name] = EndpointSpec(
                 name = name,
                 transport = transport,
+                context = endpointContext,
                 method = method,
                 path = route,
                 event = optionalText(node, "event"),

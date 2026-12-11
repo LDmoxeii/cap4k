@@ -1,11 +1,9 @@
 project:
   basePackage: demo
   layout: single-module
-sources:
-  ir-analysis:
-    options:
-      inputDirs:
-      - build/cap4k-code-analysis
+analysis:
+  inputDirs:
+  - build/cap4k-code-analysis
 generators:
   flow: {}
 templates:

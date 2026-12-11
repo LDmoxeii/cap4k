@@ -3,12 +3,12 @@
 package com.only4.keel.plugin.codeanalysis.compiler
 
 import com.only4.keel.plugin.pipeline.api.AgentSnapshotStatus
+import com.only4.keel.plugin.pipeline.api.AnalysisConfig
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
 import com.only4.keel.plugin.pipeline.renderer.pebble.PebbleArtifactRenderer
 import com.only4.keel.plugin.pipeline.renderer.pebble.PresetTemplateResolver
@@ -117,7 +117,6 @@ class AnalysisMetadataContractIntegrationTest {
             basePackage = "demo",
             layout = ProjectLayout.MULTI_MODULE,
             modules = emptyMap(),
-            sources = emptyMap(),
             generators = emptyMap(),
             templates = TemplateConfig(
                 preset = "ddd-default",
@@ -148,9 +147,7 @@ class AnalysisMetadataContractIntegrationTest {
         basePackage = "demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = emptyMap(),
-        sources = mapOf(
-            "ir-analysis" to SourceConfig(options = mapOf("inputDirs" to listOf(inputDir)))
-        ),
+        analysis = AnalysisConfig(inputDirs = listOf(inputDir)),
         generators = mapOf(generatorId to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
     )

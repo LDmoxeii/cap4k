@@ -1,0 +1,31 @@
+project:
+  name: endpoint-handler-compile-sample
+
+contexts:
+  booking:
+    description: 预订入口
+
+endpoints:
+  CreateBooking:
+    transport: http
+    context: booking
+    method: POST
+    path: /api/bookings
+    operationId: booking.create
+    description: 创建预订。
+    input:
+      name: { type: string, required: true }
+    output:
+      id: { type: string, required: true }
+
+  GetBooking:
+    transport: rpc
+    context: booking
+    method: POST
+    path: /rpc/booking/get
+    operationId: booking.get
+    description: 读取预订。
+    input:
+      id: { type: string, required: true }
+    output:
+      id: { type: string, required: true }

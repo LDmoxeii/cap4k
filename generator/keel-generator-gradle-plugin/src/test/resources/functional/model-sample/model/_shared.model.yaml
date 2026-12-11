@@ -1,0 +1,19 @@
+project:
+  name: model-sample
+contexts:
+  order:
+    description: 订单
+types:
+  Status:
+    kind: enum
+    storage: string
+    values:
+      - { name: ACTIVE, value: 1 }
+      - { name: CLOSED, value: 2 }
+aggregates:
+  Order:
+    context: order
+    table: order
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      status: { type: Status, required: true }

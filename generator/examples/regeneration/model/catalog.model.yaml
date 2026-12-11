@@ -1,0 +1,9 @@
+aggregates:
+  Product:
+    context: catalog
+    table: product
+    description: 商品聚合
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      name: { type: string, max: 128, required: true }
+      price: { type: decimal, precision: 18, scale: 2, required: true }

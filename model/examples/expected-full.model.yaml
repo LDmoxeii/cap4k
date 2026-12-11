@@ -31,21 +31,25 @@ contexts:
     description: 官网需求提交与跟进
 endpoints:
   AcceptWebsiteDemand:
+    context: website.demand
     method: POST
     operationId: website.demand.accept
     path: /website/demand/{id}/accept
     transport: http
   PageWebsiteDemandFollowUps:
+    context: website.demand
     method: POST
     operationId: website.demand.followup.page
     path: /website/demand/page
     transport: http
   SubmitWebsiteDemand:
+    context: website.demand
     method: POST
     operationId: website.demand.submit
     path: /website/demand/submit
     transport: http
   WebsiteDemandCallback:
+    context: website.demand
     event: crm.demand.updated
     input:
       demandId: { required: true, type: uuid }

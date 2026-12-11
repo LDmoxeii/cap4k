@@ -1429,7 +1429,6 @@ class DefaultCanonicalAssemblerTest {
                 basePackage = "com.acme.demo",
                 layout = MULTI_MODULE,
                 modules = mapOf("application" to "demo-application"),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             ),
@@ -6807,7 +6806,6 @@ class DefaultCanonicalAssemblerTest {
             basePackage = "com.acme.demo",
             layout = MULTI_MODULE,
             modules = mapOf("application" to "demo-application"),
-            sources = emptyMap(),
             generators = emptyMap(),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             managedFields = ManagedFieldDefaultsConfig(
@@ -6827,7 +6825,6 @@ class DefaultCanonicalAssemblerTest {
                 "domain" to "demo-domain",
                 "adapter" to "demo-adapter",
             ),
-            sources = emptyMap(),
             generators = generators,
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             artifactLayout = artifactLayout,

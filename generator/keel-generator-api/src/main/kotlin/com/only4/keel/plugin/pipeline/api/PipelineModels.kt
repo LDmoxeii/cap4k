@@ -665,6 +665,14 @@ enum class ArtifactOutputKind {
     OUTPUT_ARTIFACT,
 }
 
+/**
+ * 产物归属：`OWNED` 是纯投影、人不应修改，漂移即报错；`SHARED` 是骨架 + 手写逻辑，走三方合并。
+ */
+enum class ArtifactOwnership {
+    OWNED,
+    SHARED,
+}
+
 data class ArtifactPlanItem(
     val generatorId: String,
     val moduleRole: String,
@@ -674,6 +682,7 @@ data class ArtifactPlanItem(
     val conflictPolicy: ConflictPolicy,
     val outputKind: ArtifactOutputKind = ArtifactOutputKind.CHECKED_IN_SOURCE,
     val resolvedOutputRoot: String = "",
+    val ownership: ArtifactOwnership = ArtifactOwnership.SHARED,
 )
 
 data class ArtifactAddonContext(
@@ -688,6 +697,7 @@ data class RenderedArtifact(
     val conflictPolicy: ConflictPolicy,
     val outputKind: ArtifactOutputKind = ArtifactOutputKind.CHECKED_IN_SOURCE,
     val resolvedOutputRoot: String = "",
+    val ownership: ArtifactOwnership = ArtifactOwnership.SHARED,
 )
 
 data class PlanReport(

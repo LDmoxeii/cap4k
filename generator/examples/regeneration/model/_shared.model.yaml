@@ -1,0 +1,23 @@
+project:
+  name: regeneration-sample
+  description: 再生成 fixture
+contexts:
+  order:
+    description: 订单
+  billing:
+    description: 计费
+  catalog:
+    description: 商品
+types:
+  OrderStatus:
+    kind: enum
+    storage: string
+    values:
+      - { name: DRAFT, value: 1 }
+      - { name: SUBMITTED, value: 2 }
+      - { name: CANCELLED, value: 3 }
+  OrderSummary:
+    kind: read-model
+    fields:
+      orderId: { type: uuid, required: true }
+      status: { type: OrderStatus, required: true }

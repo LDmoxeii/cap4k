@@ -94,6 +94,7 @@ internal object CanonicalYaml {
         "input" to fieldMap(operation.input) { valueFieldNode(it) },
         "kind" to text(operation.kind.wire),
         "output" to fieldMap(operation.output) { valueFieldNode(it) },
+        "paging" to if (operation.paging) TRUE else null,
     )
 
     private fun eventNode(event: EventSpec): ObjectNode = obj(
@@ -105,6 +106,7 @@ internal object CanonicalYaml {
     )
 
     private fun endpointNode(endpoint: EndpointSpec): ObjectNode = obj(
+        "context" to text(endpoint.context),
         "description" to text(endpoint.description),
         "event" to text(endpoint.event),
         "input" to fieldMap(endpoint.input) { valueFieldNode(it) },

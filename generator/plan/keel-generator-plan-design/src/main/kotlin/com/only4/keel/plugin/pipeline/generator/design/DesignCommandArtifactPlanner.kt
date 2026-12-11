@@ -34,6 +34,9 @@ class DesignCommandArtifactPlanner : GeneratorProvider {
                     block = block,
                 ).toContextMap() + mapOf("buildingBlock" to block.buildingBlockContext(id)),
                 conflictPolicy = config.templates.conflictPolicy,
+                // 命令模板在同一文件里产出 Request/Response 与 Handler 方法体：
+                // 它不是纯投影，必须走三方合并保护手写实现。
+                ownership = ArtifactOwnership.SHARED,
             )
         }
     }

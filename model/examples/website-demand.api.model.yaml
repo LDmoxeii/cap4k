@@ -1,18 +1,21 @@
 endpoints:
   SubmitWebsiteDemand:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/submit
     operationId: website.demand.submit
 
   PageWebsiteDemandFollowUps:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/page
     operationId: website.demand.followup.page
 
   WebsiteDemandCallback:
     transport: event
+    context: website.demand
     event: crm.demand.updated
     input:
       demandId: { type: uuid, required: true }

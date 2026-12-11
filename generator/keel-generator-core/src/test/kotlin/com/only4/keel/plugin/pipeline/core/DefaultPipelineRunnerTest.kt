@@ -30,7 +30,6 @@ import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.RenderedArtifact
 import com.only4.keel.plugin.pipeline.api.ManagedCreationInputPolicy
 import com.only4.keel.plugin.pipeline.api.ManagedFieldDefaultsConfig
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.SourceProvider
 import com.only4.keel.plugin.pipeline.api.SourceSnapshot
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
@@ -46,16 +45,13 @@ import java.sql.Types
 class DefaultPipelineRunnerTest {
 
     @Test
-    fun `collects source provider when source config key is present`() {
-        var receivedSourceConfig: SourceConfig? = null
+    fun `collects every registered source provider without source config`() {
         var receivedSnapshots: List<SourceSnapshot> = emptyList()
         val sourceProvider = object : SourceProvider {
             override val id: String = "design-json"
 
-            override fun collect(config: ProjectConfig): SourceSnapshot {
-                receivedSourceConfig = config.sources.getValue(id)
-                return DesignSpecSnapshot(entries = emptyList())
-            }
+            override fun collect(config: ProjectConfig): SourceSnapshot =
+                DesignSpecSnapshot(entries = emptyList())
         }
 
         DefaultPipelineRunner(
@@ -82,49 +78,7 @@ class DefaultPipelineRunnerTest {
             )
         )
 
-        assertEquals(SourceConfig(options = emptyMap()), receivedSourceConfig)
         assertEquals(listOf("design-json"), receivedSnapshots.map { it.id })
-    }
-
-    @Test
-    fun `does not collect source provider when source config key is absent`() {
-        var collected = false
-        var receivedSnapshots: List<SourceSnapshot> = listOf(DesignSpecSnapshot(entries = emptyList()))
-        val sourceProvider = object : SourceProvider {
-            override val id: String = "design-json"
-
-            override fun collect(config: ProjectConfig): SourceSnapshot {
-                collected = true
-                return DesignSpecSnapshot(entries = emptyList())
-            }
-        }
-
-        DefaultPipelineRunner(
-            sources = listOf(sourceProvider),
-            generators = emptyList(),
-            assembler = object : CanonicalAssembler {
-                override fun assemble(
-                    config: ProjectConfig,
-                    snapshots: List<SourceSnapshot>,
-                    managedFieldPolicyDefinitions: List<OwnedManagedFieldPolicyDefinition>,
-                ): CanonicalAssemblyResult {
-                    receivedSnapshots = snapshots
-                    return CanonicalAssemblyResult(CanonicalModel())
-                }
-            },
-            renderer = object : ArtifactRenderer {
-                override fun render(planItems: List<ArtifactPlanItem>, config: ProjectConfig): List<RenderedArtifact> =
-                    emptyList()
-            },
-            exporter = NoopArtifactExporter(),
-        ).run(
-            configuredConfig(
-                generators = emptyMap(),
-            ).copy(sources = emptyMap())
-        )
-
-        assertEquals(false, collected)
-        assertEquals(emptyList<SourceSnapshot>(), receivedSnapshots)
     }
 
     @Test
@@ -165,7 +119,7 @@ class DefaultPipelineRunnerTest {
         ).run(
             configuredConfig(
                 generators = emptyMap(),
-            ).copy(sources = emptyMap())
+            )
         )
 
         assertEquals(listOf(plannedItem), rendererReceivedPlanItems)
@@ -226,8 +180,6 @@ class DefaultPipelineRunnerTest {
         val result = runner.run(
             configuredConfig(
                 generators = emptyMap(),
-            ).copy(
-                sources = mapOf("design-json" to SourceConfig()),
             )
         )
 
@@ -795,11 +747,11 @@ class DefaultPipelineRunnerTest {
                 return DesignSpecSnapshot(entries = emptyList())
             }
         }
-        val unconfiguredSourceProvider = object : SourceProvider {
+        val secondSourceProvider = object : SourceProvider {
             override val id: String = "unconfigured-source"
 
             override fun collect(config: ProjectConfig): SourceSnapshot {
-                callOrder += "collect-unconfigured"
+                callOrder += "collect-second"
                 return DesignSpecSnapshot(id = "unconfigured-source", entries = emptyList())
             }
         }
@@ -878,7 +830,7 @@ class DefaultPipelineRunnerTest {
         val exporter = FilesystemArtifactExporter(tempRoot)
 
         val runner = DefaultPipelineRunner(
-            sources = listOf(configuredSourceProvider, unconfiguredSourceProvider),
+            sources = listOf(configuredSourceProvider, secondSourceProvider),
             generators = listOf(configuredGeneratorProvider, configKeyRequiredGeneratorProvider),
             assembler = assembler,
             renderer = renderer,
@@ -890,7 +842,6 @@ class DefaultPipelineRunnerTest {
                 basePackage = "com.only4.keel.sample",
                 layout = ProjectLayout.SINGLE_MODULE,
                 modules = mapOf("app" to "sample-app"),
-                sources = mapOf("design-json" to SourceConfig()),
                 generators = mapOf("command" to GeneratorConfig()),
                 templates = TemplateConfig(
                     preset = "default",
@@ -900,7 +851,7 @@ class DefaultPipelineRunnerTest {
             )
         )
 
-        assertEquals(listOf("collect", "normalize", "plan", "render"), callOrder)
+        assertEquals(listOf("collect", "collect-second", "normalize", "plan", "render"), callOrder)
         assertEquals(expectedPlanItems, rendererReceivedPlanItems)
         assertEquals(expectedPlanItems, result.planItems)
         assertEquals(renderedArtifacts, result.renderedArtifacts)
@@ -955,7 +906,6 @@ class DefaultPipelineRunnerTest {
                     basePackage = "com.only4.keel.sample",
                     layout = ProjectLayout.SINGLE_MODULE,
                     modules = mapOf("app" to "sample-app"),
-                    sources = mapOf("design-json" to SourceConfig()),
                     generators = mapOf("missing-generator" to GeneratorConfig()),
                     templates = TemplateConfig(
                         preset = "default",
@@ -967,55 +917,6 @@ class DefaultPipelineRunnerTest {
         }
 
         assertEquals("configured generators have no registered providers: missing-generator", error.message)
-        assertEquals(emptyList<String>(), callOrder)
-    }
-
-    @Test
-    fun `run fails fast when configured source has no registered provider`() {
-        val callOrder = mutableListOf<String>()
-        val assembler = object : CanonicalAssembler {
-            override fun assemble(
-                config: ProjectConfig,
-                snapshots: List<SourceSnapshot>,
-                managedFieldPolicyDefinitions: List<OwnedManagedFieldPolicyDefinition>,
-            ): CanonicalAssemblyResult {
-                callOrder += "normalize"
-                return CanonicalAssemblyResult(CanonicalModel())
-            }
-        }
-        val renderer = object : ArtifactRenderer {
-            override fun render(planItems: List<ArtifactPlanItem>, config: ProjectConfig): List<RenderedArtifact> {
-                callOrder += "render"
-                return emptyList()
-            }
-        }
-
-        val runner = DefaultPipelineRunner(
-            sources = emptyList(),
-            generators = emptyList(),
-            assembler = assembler,
-            renderer = renderer,
-            exporter = NoopArtifactExporter(),
-        )
-
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            runner.run(
-                ProjectConfig(
-                    basePackage = "com.only4.keel.sample",
-                    layout = ProjectLayout.SINGLE_MODULE,
-                    modules = mapOf("app" to "sample-app"),
-                    sources = mapOf("unknown-source" to SourceConfig()),
-                    generators = emptyMap(),
-                    templates = TemplateConfig(
-                        preset = "default",
-                        overrideDirs = emptyList(),
-                        conflictPolicy = ConflictPolicy.OVERWRITE,
-                    ),
-                )
-            )
-        }
-
-        assertEquals("configured sources have no registered providers: unknown-source", error.message)
         assertEquals(emptyList<String>(), callOrder)
     }
 
@@ -1144,7 +1045,6 @@ class DefaultPipelineRunnerTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = mapOf("domain" to "demo-domain", "adapter" to "demo-adapter"),
-                sources = mapOf("db" to SourceConfig()),
                 generators = mapOf(
                     "aggregate" to GeneratorConfig(
                         options = mapOf("unsupportedTablePolicy" to "SKIP"),
@@ -1302,7 +1202,6 @@ class DefaultPipelineRunnerTest {
             basePackage = "com.only4.keel.sample",
             layout = ProjectLayout.SINGLE_MODULE,
             modules = mapOf("app" to "sample-app"),
-            sources = mapOf("design-json" to SourceConfig()),
             generators = generators,
             templates = templates,
             pipelineExtensions = pipelineExtensions,

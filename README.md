@@ -22,7 +22,7 @@ Keel 的生成器不替代业务判断。它把已建模的业务意图、设计
 
 - DDD 战术建模：围绕 Aggregate、Entity、Value Object、Command、Query、Capability、Domain Event、Integration Event 等概念组织业务代码。
 - Clean Architecture 分层：把 domain、application、adapter、start 的责任和依赖方向拆清楚。
-- 生成器支撑作者流程：用 `design.json`、`types.valueObjectManifests`、`types.enumManifests`、`keel.yaml` 和源代码分析输入生成可审阅骨架。
+- 生成器支撑作者流程：用 `model/` 下的模型切片、`types.valueObjectManifests`、`types.enumManifests` 和 `keel.yaml` 生成可审阅骨架。
 - 明确所有权边界：通过 `keelAgentSnapshot`、`keelPlan` 和生成计划先审阅输出类型、目标 root、冲突策略、模板与 author-owned surface，再执行生成。
 - 分析证据：通过 `keelAnalysisPlan` 与 `keelAnalysisGenerate` 输出确定性的 Flow JSON 与 archify 候选，辅助实现后的复盘。
 - 参考项目锚点：`cap4k-reference-content-studio` 提供四层多模块项目、发布流程、Value Object 类型输入和外部能力边界示例。
@@ -92,6 +92,8 @@ plugins {
 - `keelPlan`：根据当前输入生成 `build/keel/plan.json`，用于审阅生成输出和所有权。
 - `keelGenerate`：按计划生成 checked-in source 或 output artifact。
 - `keelGenerateSources`：生成参与源码集的 generated source。
+- `keelUpdate`：按 `keel.lock` 记录的模型 commit 与生成器版本重渲染，对 `SHARED` 文件做三方合并，`OWNED` 文件只校验不覆盖。
+- `keelAccept`：冲突解决后显式确认，把 lock 推进到当前模型与生成器版本。
 - `keelAnalysisPlan`：生成 `build/keel/analysis-plan.json`。
 - `keelAnalysisGenerate`：生成固定在 `build/keel/views/flows/` 的 Flow JSON、archify candidates 与 detail 子图。
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->

@@ -53,7 +53,7 @@ class IrAnalysisSourceProvider : SourceProvider {
         inputRequirements = listOf(
             PipelineInputRequirement(
                 id = "ir-analysis-input",
-                configurationPaths = listOf("sources.ir-analysis.inputDirs"),
+                configurationPaths = listOf("analysis.inputDirs"),
             ),
         ),
         boundaries = listOf(
@@ -74,9 +74,9 @@ class IrAnalysisSourceProvider : SourceProvider {
     )
 
     override fun localInputPaths(config: ProjectConfig): List<String> =
-        (config.sources[id]?.options?.get("inputDirs") as? List<*> ?: emptyList<Any>())
-            .map { it.toString().trim() }
-            .filter { it.isNotEmpty() }
+        config.analysis.inputDirs
+            .map(String::trim)
+            .filter(String::isNotEmpty)
             .distinct()
             .sorted()
 
@@ -84,7 +84,7 @@ class IrAnalysisSourceProvider : SourceProvider {
         val inputDirs = localInputPaths(config)
         require(inputDirs.isNotEmpty()) { "ir-analysis source requires at least one inputDirs entry." }
 
-        val projectDir = config.sources[id]?.options?.get("projectDir")?.toString()
+        val projectDir = config.analysis.projectDir
         val sources = inputDirs.map { inputDir -> analyzerSourceIdentity(inputDir, projectDir) }
         val nodesById = linkedMapOf<String, IrNodeSnapshot>()
         val nodeSources = linkedMapOf<String, String>()

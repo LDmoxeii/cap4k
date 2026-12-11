@@ -4,7 +4,6 @@ import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConverterKind
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -49,15 +48,15 @@ class KeelConfigLoaderTest {
               enumManifests: [manifests/enums.yaml]
               valueObjectManifests: [manifests/value-objects.yaml]
 
-            sources:
-              design-json:
-                options:
-                  files: ["design/design.json"]
-                  maxDepth: 3
-                  strict: true
-                  ratio: 0.5
-                  tags: [alpha, beta]
-                  nested: { enabled: false }
+            analysis:
+              inputDirs: [build/analysis, other/build/analysis]
+
+            database:
+              dialect: mysql
+
+            regeneration:
+              lockFile: build/keel.lock
+              generatorHome: generators
 
             generators:
               aggregate:
@@ -124,13 +123,20 @@ class KeelConfigLoaderTest {
             config.typeRegistry.entries.getValue("Plain").converter.kind,
         )
 
-        val designOptions = config.sources.getValue("design-json").options
-        assertEquals(listOf("design/design.json"), designOptions["files"])
-        assertEquals(3, designOptions["maxDepth"])
-        assertEquals(true, designOptions["strict"])
-        assertEquals(0.5, designOptions["ratio"])
-        assertEquals(listOf("alpha", "beta"), designOptions["tags"])
-        assertEquals(mapOf("enabled" to false), designOptions["nested"])
+        assertEquals(
+            listOf(
+                projectDir.toAbsolutePath().normalize().resolve("build/analysis").toString(),
+                projectDir.toAbsolutePath().normalize().resolve("other/build/analysis").toString(),
+            ),
+            config.analysis.inputDirs,
+        )
+        assertEquals(projectDir.toAbsolutePath().normalize().toString(), config.analysis.projectDir)
+        assertEquals("mysql", config.database.dialect)
+        assertEquals("build/keel.lock", config.regeneration.lockFile)
+        assertEquals(
+            projectDir.toAbsolutePath().normalize().resolve("generators").toString(),
+            config.regeneration.generatorHome,
+        )
         assertEquals("SKIP", config.generators.getValue("aggregate").options["unsupportedTablePolicy"])
 
         assertEquals("ddd-default", config.templates.preset)
@@ -237,7 +243,7 @@ class KeelConfigLoaderTest {
     }
 
     @Test
-    fun duplicateNestedKeyFailsWithCompletePath(@TempDir projectDir: Path) {
+    fun sourcesIsRejectedAsRemovedDeclarationSurface(@TempDir projectDir: Path) {
         writeConfig(
             projectDir,
             """
@@ -247,15 +253,37 @@ class KeelConfigLoaderTest {
             sources:
               design-json:
                 options:
-                  files: ["a.json"]
-                  files: ["b.json"]
+                  files: ["design/design.json"]
             """.trimIndent(),
         )
 
         val failure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
 
         assertTrue(
-            failure.message.orEmpty().startsWith("[keel.yaml] sources.design-json.options.files:"),
+            failure.message.orEmpty().startsWith("[keel.yaml] sources:"),
+            failure.message,
+        )
+        assertTrue(failure.message.orEmpty().contains("模型是唯一声明输入"), failure.message)
+    }
+
+    @Test
+    fun duplicateNestedKeyFailsWithCompletePath(@TempDir projectDir: Path) {
+        writeConfig(
+            projectDir,
+            """
+            project:
+              basePackage: com.acme.demo
+              layout: single-module
+            regeneration:
+              lockFile: a.lock
+              lockFile: b.lock
+            """.trimIndent(),
+        )
+
+        val failure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
+
+        assertTrue(
+            failure.message.orEmpty().startsWith("[keel.yaml] regeneration.lockFile:"),
             failure.message,
         )
     }
@@ -393,7 +421,7 @@ class KeelConfigLoaderTest {
 
     @Test
     fun missingProjectSectionFails(@TempDir projectDir: Path) {
-        writeConfig(projectDir, "sources: {}")
+        writeConfig(projectDir, "database:\n  dialect: h2")
 
         val failure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
 
@@ -421,7 +449,6 @@ class KeelConfigLoaderTest {
 
         assertEquals("model", loaded.yamlTree.get("model").get("dir").asText())
         assertEquals("value", loaded.yamlTree.get("model").get("arbitrary").get("nested").asText())
-        assertNull(loaded.config.sources["model"])
     }
 
     @Test
@@ -432,8 +459,8 @@ class KeelConfigLoaderTest {
             project:
               basePackage: com.acme.demo
               layout: single-module
-            sources:
-              design-json:
+            generators:
+              sample:
                 options:
                   yesValue: yes
                   onValue: on
@@ -446,7 +473,7 @@ class KeelConfigLoaderTest {
             """.trimIndent(),
         )
 
-        val options = KeelConfigLoader.load(projectDir).config.sources.getValue("design-json").options
+        val options = KeelConfigLoader.load(projectDir).config.generators.getValue("sample").options
 
         assertEquals("yes", options["yesValue"])
         assertEquals("on", options["onValue"])

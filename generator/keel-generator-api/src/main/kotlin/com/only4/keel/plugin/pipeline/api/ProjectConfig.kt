@@ -6,7 +6,9 @@ data class ProjectConfig(
     // Module role -> repository-relative filesystem path.
     val modules: Map<String, String> = emptyMap(),
     val typeRegistry: TypeRegistryConfig = TypeRegistryConfig(),
-    val sources: Map<String, SourceConfig> = emptyMap(),
+    val analysis: AnalysisConfig = AnalysisConfig(),
+    val database: DatabaseConfig = DatabaseConfig(),
+    val regeneration: RegenerationConfig = RegenerationConfig(),
     val generators: Map<String, GeneratorConfig> = emptyMap(),
     val templates: TemplateConfig = TemplateConfig(
         preset = "ddd-default",
@@ -88,6 +90,7 @@ data class ArtifactLayoutConfig(
         packageSuffix = "enums",
     ),
     val designEndpoint: PackageLayout = PackageLayout("contract.endpoints"),
+    val designEndpointHandler: PackageLayout = PackageLayout("adapter.endpoints"),
     val designCommand: PackageLayout = PackageLayout("application.commands"),
     val designQuery: PackageLayout = PackageLayout("application.queries"),
     val designCapability: PackageLayout = PackageLayout("application.capabilities"),
@@ -125,10 +128,6 @@ data class PackageLayout(
     val defaultPackage: String = "",
 )
 
-data class SourceConfig(
-    val options: Map<String, Any?> = emptyMap(),
-)
-
 data class GeneratorConfig(
     val options: Map<String, Any?> = emptyMap(),
 )
@@ -145,3 +144,29 @@ enum class ConflictPolicy {
     OVERWRITE,
     FAIL,
 }
+
+/**
+ * 分析通道输入。它不属于生成输入：授权通道只有一个源（模型），
+ * 分析通道读的是编译器产出的 IR 目录。
+ */
+data class AnalysisConfig(
+    val inputDirs: List<String> = emptyList(),
+    val projectDir: String? = null,
+)
+
+/**
+ * 物理库方言。它是运行时事实，不属于模型：同一份模型可以在不同库上生成。
+ * 缺省 `h2`，与 DDL 视图的默认目标一致。
+ */
+data class DatabaseConfig(
+    val dialect: String = "h2",
+)
+
+/**
+ * 再生成配置。`lockFile` 是项目根相对路径；`generatorHome` 缺省为 `~/.keel/generators`，
+ * 用来按 lock 里的版本重放 Base。
+ */
+data class RegenerationConfig(
+    val lockFile: String = "keel.lock",
+    val generatorHome: String? = null,
+)

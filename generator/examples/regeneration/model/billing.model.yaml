@@ -1,0 +1,9 @@
+aggregates:
+  Invoice:
+    context: billing
+    table: invoice
+    description: 发票聚合
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      orderId: { type: uuid, references: Order, required: true }
+      amount: { type: decimal, precision: 18, scale: 2, required: true }

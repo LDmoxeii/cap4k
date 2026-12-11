@@ -9,7 +9,6 @@ import com.only4.keel.plugin.pipeline.api.PipelineCapabilityDescriptor
 import com.only4.keel.plugin.pipeline.api.PipelinePublicTasks
 import com.only4.keel.plugin.pipeline.api.PipelineRunner
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.SourceProvider
 import com.only4.keel.plugin.pipeline.config.KeelConfigLoader
 import com.only4.keel.plugin.pipeline.core.GeneratedSourcePaths
@@ -19,7 +18,8 @@ import com.only4.keel.plugin.pipeline.core.PipelineExtensionRuntime
 import com.only4.keel.plugin.pipeline.core.PipelineTaskScopes
 import com.only4.keel.plugin.pipeline.core.loadPipelineExtensionRuntime
 import com.only4.keel.plugin.pipeline.json.PipelineJson
-import com.only4.keel.plugin.pipeline.source.valueobject.ValueObjectManifestSourceProvider
+import com.only4.keel.model.loader.KeelModel
+import com.only4.keel.model.loader.KeelModelLoader
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -71,6 +71,14 @@ class PipelinePlugin : Plugin<Project> {
             task.group = KEEL_TASK_GROUP
             task.description = "Generates artifacts from analysis snapshots."
         }
+        project.tasks.register(PipelinePublicTasks.UPDATE, KeelUpdateTask::class.java) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Regenerates managed sources, merging author-owned files and advancing keel.lock."
+        }
+        project.tasks.register(PipelinePublicTasks.ACCEPT, KeelAcceptTask::class.java) { task ->
+            task.group = KEEL_TASK_GROUP
+            task.description = "Advances keel.lock from the current working tree after conflicts are resolved."
+        }
         project.tasks.register(PipelinePublicTasks.AGENT_SNAPSHOT, KeelAgentSnapshotTask::class.java) { task ->
             task.group = KEEL_TASK_GROUP
             task.description = "Writes a read-only, manifest-first Keel project snapshot for agents."
@@ -91,8 +99,6 @@ class PipelinePlugin : Plugin<Project> {
             }
             ensureAggregateDomainJpaDependency(project, config)
             ensureAggregateProjectionAdapterJpaDependency(project, config)
-            ensureEnumManifestDomainDependencies(project, config)
-            ensureValueObjectDomainDependencies(project, config)
             ensureAnalysisMetadataCompileOnlyDependencies(project, config)
             val inferredSourceDependencies = inferSourceDependencies(project, config)
             if (inferredSourceDependencies.isNotEmpty()) {
@@ -121,9 +127,9 @@ internal fun keelProjectConfig(project: Project): ProjectConfig =
     KeelConfigLoader.load(project.projectDir.toPath().toAbsolutePath().normalize()).config
 
 internal fun shouldInferPipelineDependencies(config: ProjectConfig): Boolean =
-    config.sources.isNotEmpty() ||
-        config.generators.isNotEmpty() ||
-        config.basePackage.isNotBlank()
+    config.generators.isNotEmpty() ||
+        config.basePackage.isNotBlank() ||
+        config.modules.isNotEmpty()
 
 private const val KEEL_ANALYSIS_METADATA_GROUP = "io.github.ldmoxeii"
 private const val KEEL_ANALYSIS_METADATA_NAME = "keel-analyzer-metadata"
@@ -173,22 +179,6 @@ internal fun ensureAggregateProjectionAdapterJpaDependency(project: Project, con
     ensureJpaDependency(project, config, moduleRole = "adapter")
 }
 
-internal fun ensureEnumManifestDomainDependencies(project: Project, config: ProjectConfig) {
-    if ("enum-manifest" !in config.sources && config.typeRegistry.enumManifestFiles.isEmpty()) {
-        return
-    }
-    ensureJpaDependency(project, config, moduleRole = "domain")
-}
-
-internal fun ensureValueObjectDomainDependencies(project: Project, config: ProjectConfig) {
-    if (!hasJsonValueObjectPersistenceProjection(project, config)) {
-        return
-    }
-    ensureJpaDependency(project, config, moduleRole = "domain")
-    ensureJacksonDatabindDependency(project, config, moduleRole = "domain")
-    ensureJacksonModuleKotlinDependency(project, config, moduleRole = "domain")
-}
-
 internal fun ensureAnalysisMetadataCompileOnlyDependencies(project: Project, config: ProjectConfig) {
     val moduleRoles = analysisMetadataModuleRoles(config)
     if (moduleRoles.isEmpty()) {
@@ -208,41 +198,11 @@ internal fun ensureAnalysisMetadataCompileOnlyDependencies(project: Project, con
 }
 
 internal fun analysisMetadataModuleRoles(config: ProjectConfig): Set<String> {
-    val roles = linkedSetOf<String>()
-    if ("design-json" in config.sources) {
-        roles += "domain"
-        roles += "application"
-        roles += "adapter"
-    }
-    if ("enum-manifest" in config.sources || config.typeRegistry.enumManifestFiles.isNotEmpty()) {
-        roles += "domain"
-    }
-    if ("value-object-manifest" in config.sources || config.typeRegistry.valueObjectManifestFiles.isNotEmpty()) {
-        roles += "domain"
-    }
-    if ("aggregate" in config.generators) {
-        roles += "domain"
-        roles += "adapter"
-    }
-    if ("aggregate-projection" in config.generators) {
-        roles += "adapter"
-    }
+    // 模型驱动的生成产物横跨三类业务模块（value object / enum 落 domain，
+    // command / query / capability 落 application，handler / repository 落 adapter），
+    // 声明面统一带 @DesignBlockMetadata，因此三类模块都需要 compileOnly 元数据依赖。
+    val roles = listOf("domain", "application", "adapter")
     return roles.filterTo(linkedSetOf()) { role -> config.moduleRootOrNull(role) != null }
-}
-
-private fun hasJsonValueObjectPersistenceProjection(project: Project, config: ProjectConfig): Boolean {
-    val source = config.sources["value-object-manifest"]
-    val configuredFiles = source?.options?.get("files").asStringList()
-    val files = configuredFiles
-        .ifEmpty { config.typeRegistry.valueObjectManifestFiles }
-        .map { path -> project.file(path).toPath() }
-    if (files.isEmpty()) {
-        return false
-    }
-    return ValueObjectManifestSourceProvider()
-        .load(files)
-        .declarations
-        .any { declaration -> declaration.persistence?.kind.equals("json", ignoreCase = true) }
 }
 
 private fun ensureJpaDependency(project: Project, config: ProjectConfig, moduleRole: String) {
@@ -344,7 +304,8 @@ internal fun generatedSourceModuleRoles(config: ProjectConfig): Set<String> {
     if ("aggregate-projection" in config.generators) {
         roles += "adapter"
     }
-    if ("value-object-manifest" in config.sources || config.typeRegistry.valueObjectManifestFiles.isNotEmpty()) {
+    // 只有带 json 持久化的值对象会产出 generated 转换器，该信息来自值对象清单。
+    if (config.typeRegistry.valueObjectManifestFiles.isNotEmpty()) {
         roles += "domain"
     }
     if ("endpoint-rpc" in config.generators) {
@@ -582,12 +543,9 @@ internal fun inferSourceDependencies(
 internal fun inferAnalysisDependencies(project: Project, config: ProjectConfig): List<Task> {
     val inferredDependencies = linkedSetOf<Task>()
     val allProjects = project.rootProject.allprojects
-    val shouldDependOnCompileKotlin = config.sources.containsKey("ir-analysis")
+    val shouldDependOnCompileKotlin = config.analysis.inputDirs.isNotEmpty()
     if (shouldDependOnCompileKotlin) {
-        val inputDirs = config.sources["ir-analysis"]
-            ?.options
-            ?.get("inputDirs")
-            .asStringList()
+        val inputDirs = config.analysis.inputDirs
         inputDirs.forEach { inputDir ->
             val resolvedInputDir = Path.of(inputDir).let { path ->
                 if (path.isAbsolute) {
@@ -673,12 +631,11 @@ internal fun generatedSourceTaskInputSnapshot(rootProject: Project, config: Proj
                     "entries" to config.typeRegistry.entries.toSortedMap(),
                     "registryFile" to config.typeRegistry.registryFile,
                 ),
-                "sources" to linkedMapOf(
-                    "db" to sanitizedDbSourceSnapshot(config.sources["db"]),
-                    "valueObjectManifest" to sanitizedFileSourceSnapshot(
-                        config.sources["value-object-manifest"]
-                    ),
+                "analysis" to linkedMapOf(
+                    "inputDirs" to config.analysis.inputDirs,
+                    "projectDir" to config.analysis.projectDir,
                 ),
+                "database" to linkedMapOf("dialect" to config.database.dialect),
                 "typeManifests" to linkedMapOf(
                     "enumManifestFiles" to config.typeRegistry.enumManifestFiles,
                     "valueObjectManifestFiles" to config.typeRegistry.valueObjectManifestFiles,
@@ -699,32 +656,6 @@ internal fun generatedSourceTaskInputSnapshot(rootProject: Project, config: Proj
         )
 }
 
-private fun sanitizedDbSourceSnapshot(source: SourceConfig?): Map<String, Any?>? {
-    if (source == null) {
-        return null
-    }
-    val options = source.options
-    val snapshot = linkedMapOf<String, Any?>()
-    listOf("url", "username", "schema", "includeTables", "excludeTables").forEach { key ->
-        if (options.containsKey(key)) {
-            snapshot[key] = options[key]
-        }
-    }
-    options["password"]?.toString()?.let { password ->
-        snapshot["passwordHash"] = sha256Hex(password)
-    }
-    return snapshot
-}
-
-private fun sanitizedFileSourceSnapshot(source: SourceConfig?): Map<String, Any?>? {
-    if (source == null) {
-        return null
-    }
-    return linkedMapOf(
-        "files" to source.options["files"].asStringList().sorted(),
-    )
-}
-
 private fun sanitizedGeneratorSnapshot(generator: GeneratorConfig?): Map<String, Any?>? {
     if (generator == null) {
         return null
@@ -734,52 +665,23 @@ private fun sanitizedGeneratorSnapshot(generator: GeneratorConfig?): Map<String,
     )
 }
 
-private fun sha256Hex(value: String): String =
-    MessageDigest.getInstance("SHA-256")
-        .digest(value.toByteArray(Charsets.UTF_8))
-        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-
 internal fun generatedSourceTaskInputFiles(
     project: Project,
     config: ProjectConfig,
 ): FileCollection {
     val inputs = mutableListOf<Any>()
-    config.sources["design-json"]?.options?.get("files").asStringList().mapTo(inputs) { project.file(it) }
-    config.sources["design-json"]?.options?.get("manifestFile")?.toString()?.takeIf(String::isNotBlank)?.let { inputs += project.file(it) }
+    inputs += project.file(KeelConfigLoader.FILE_NAME)
+    inputs += project.file("model")
     config.typeRegistry.enumManifestFiles.mapTo(inputs) { project.file(it) }
     config.typeRegistry.valueObjectManifestFiles.mapTo(inputs) { project.file(it) }
-    config.sources["value-object-manifest"]
-        ?.options
-        ?.get("files")
-        .asStringList()
-        .mapTo(inputs) { project.file(it) }
     config.typeRegistry.registryFile.takeIf { it.isNotBlank() }?.let { registryFile ->
         inputs += project.file(registryFile)
     }
-    config.sources["db"]
-        ?.options
-        ?.get("url")
-        ?.toString()
-        ?.let { dbUrl -> inputs.addAll(dbRunScriptInputFiles(project, dbUrl)) }
     config.templates.overrideDirs
         .map { project.file(it) }
         .filter { it.exists() }
         .mapTo(inputs) { overrideDir -> project.fileTree(overrideDir) }
     return project.files(inputs)
-}
-
-internal fun generatedSourceTaskHasUntrackedLiveDbInput(project: Project, config: ProjectConfig): Boolean {
-    val dbSource = config.sources["db"] ?: return false
-    val dbUrl = dbSource.options["url"]?.toString().orEmpty()
-    return dbRunScriptInputFiles(project, dbUrl).isEmpty()
-}
-
-internal fun dbRunScriptInputFiles(project: Project, dbUrl: String): List<File> {
-    val runScriptPattern = Regex("""(?i)RUNSCRIPT\s+FROM\s+'([^']+)'""")
-    return runScriptPattern.findAll(dbUrl)
-        .map { match -> project.file(match.groupValues[1]) }
-        .filter { file -> file.exists() }
-        .toList()
 }
 
 private fun rebaseGeneratedSourcePlanItemForGradle(
@@ -865,7 +767,20 @@ internal fun buildGeneratedSourceRunner(project: Project, config: ProjectConfig)
 internal fun buildRunner(project: Project, config: ProjectConfig, exportEnabled: Boolean): PipelineRunner =
     buildSourceRunner(project, config, exportEnabled)
 
-internal fun builtInAuthoringSourceProviders(): List<SourceProvider> = KeelPipeline.authoringSourceProviders()
+internal fun builtInAuthoringSourceProviders(model: KeelModel): List<SourceProvider> =
+    KeelPipeline.authoringSourceProviders(model)
+
+/**
+ * 声明输入源恒定启用（模型是唯一声明输入）；分析通道只在配置了 IR 目录时启用。
+ */
+internal fun isSourceInputsConfigured(config: ProjectConfig, providerId: String): Boolean =
+    when (providerId) {
+        "ir-analysis" -> config.analysis.inputDirs.isNotEmpty()
+        else -> providerId in MODEL_SOURCE_IDS
+    }
+
+internal val MODEL_SOURCE_IDS: Set<String> =
+    KeelPipeline.authoringSourceDescriptors().map { descriptor -> descriptor.providerId }.toSet()
 
 internal fun builtInAnalysisSourceProviders(): List<SourceProvider> = KeelPipeline.analysisSourceProviders()
 

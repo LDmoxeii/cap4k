@@ -204,7 +204,6 @@ class TemporalTriggerFlowTest {
             basePackage = "demo",
             layout = ProjectLayout.SINGLE_MODULE,
             modules = emptyMap(),
-            sources = emptyMap(),
             generators = mapOf("flow" to GeneratorConfig()),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
         ),

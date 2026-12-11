@@ -8,13 +8,15 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutConfig
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutRule
+import com.only4.keel.plugin.pipeline.api.AnalysisConfig
+import com.only4.keel.plugin.pipeline.api.DatabaseConfig
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.ManagedFieldDefaultsConfig
 import com.only4.keel.plugin.pipeline.api.PackageLayout
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
-import com.only4.keel.plugin.pipeline.api.SourceConfig
+import com.only4.keel.plugin.pipeline.api.RegenerationConfig
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConverter
@@ -53,7 +55,9 @@ object KeelConfigLoader {
         "project",
         "modules",
         "types",
-        "sources",
+        "analysis",
+        "database",
+        "regeneration",
         "generators",
         "templates",
         "artifactLayout",
@@ -77,6 +81,7 @@ object KeelConfigLoader {
         "aggregateRepository",
         "aggregateSharedEnum",
         "designEndpoint",
+        "designEndpointHandler",
         "designCommand",
         "designQuery",
         "designCapability",
@@ -261,6 +266,13 @@ object KeelConfigLoader {
     }
 
     private fun buildConfig(root: JsonNode, projectDir: Path): ProjectConfig {
+        // `sources` 是已删除的声明面；先给出定向错误，而不是笼统的“未知键”。
+        if (root.fieldOrNull("sources") != null) {
+            throw KeelConfigException(
+                "sources",
+                "期望 不再声明生成输入源；实际 模型是唯一声明输入，请删除 sources 段",
+            )
+        }
         root.rejectUnknownKeys("", topLevelKeys)
 
         val projectNode = root.fieldOrNull("project")?.requireObject("project")
@@ -298,7 +310,9 @@ object KeelConfigLoader {
         }
 
         val typeRegistry = parseTypes(root.fieldOrNull("types"), projectDir)
-        val sources = parseProviderMap(root.fieldOrNull("sources"), "sources") { SourceConfig(options = it) }
+        val analysis = parseAnalysis(root.fieldOrNull("analysis"), projectDir)
+        val database = parseDatabase(root.fieldOrNull("database"))
+        val regeneration = parseRegeneration(root.fieldOrNull("regeneration"), projectDir)
         val generators = parseProviderMap(root.fieldOrNull("generators"), "generators") { GeneratorConfig(options = it) }
         val templates = parseTemplates(root.fieldOrNull("templates"), projectDir)
         val artifactLayout = parseArtifactLayout(root.fieldOrNull("artifactLayout"))
@@ -319,12 +333,89 @@ object KeelConfigLoader {
             layout = layout,
             modules = modules,
             typeRegistry = typeRegistry,
-            sources = sources,
+            analysis = analysis,
+            database = database,
+            regeneration = regeneration,
             generators = generators,
             templates = templates,
             artifactLayout = artifactLayout,
             managedFields = managedFields,
         )
+    }
+
+    /**
+     * `analysis.inputDirs`：分析通道的 IR 目录。路径按项目根解析成绝对路径，
+     * 让 CLI 与 Gradle 不依赖进程工作目录。
+     */
+    private fun parseAnalysis(node: JsonNode?, projectDir: Path): AnalysisConfig {
+        val root = projectDir.toAbsolutePath().normalize()
+        if (node == null) {
+            return AnalysisConfig(projectDir = root.toString())
+        }
+        node.requireObject("analysis")
+        node.rejectUnknownKeys("analysis", setOf("inputDirs"))
+        val dirsNode = node.fieldOrNull("inputDirs")
+        if (dirsNode == null || dirsNode.isNull) {
+            return AnalysisConfig(projectDir = root.toString())
+        }
+        if (!dirsNode.isArray) {
+            throw KeelConfigException("analysis.inputDirs", "期望 字符串数组；实际 ${dirsNode.nodeType}")
+        }
+        val dirs = dirsNode.mapIndexed { index, item ->
+            if (!item.isTextual || item.asText().isBlank()) {
+                throw KeelConfigException(
+                    "analysis.inputDirs[$index]",
+                    "期望 非空字符串；实际 $item",
+                )
+            }
+            val raw = item.asText()
+            val path = Path.of(raw)
+            (if (path.isAbsolute) path else root.resolve(raw)).toAbsolutePath().normalize().toString()
+        }
+        return AnalysisConfig(inputDirs = dirs, projectDir = root.toString())
+    }
+
+    /** `database.dialect`：物理库方言，取 h2 | mysql | mariadb | postgresql。 */
+    private fun parseDatabase(node: JsonNode?): DatabaseConfig {
+        if (node == null) {
+            return DatabaseConfig()
+        }
+        node.requireObject("database")
+        node.rejectUnknownKeys("database", setOf("dialect"))
+        val dialectNode = node.fieldOrNull("dialect") ?: return DatabaseConfig()
+        if (!dialectNode.isTextual || dialectNode.asText().isBlank()) {
+            throw KeelConfigException("database.dialect", "期望 非空字符串；实际 $dialectNode")
+        }
+        val dialect = dialectNode.asText().trim().lowercase(Locale.ROOT)
+        if (dialect !in setOf("h2", "mysql", "mariadb", "postgresql")) {
+            throw KeelConfigException(
+                "database.dialect",
+                "期望 h2 | mysql | mariadb | postgresql；实际 $dialect",
+            )
+        }
+        return DatabaseConfig(dialect = dialect)
+    }
+
+    /** `regeneration.lockFile` / `regeneration.generatorHome`：再生成状态与历史生成器位置。 */
+    private fun parseRegeneration(node: JsonNode?, projectDir: Path): RegenerationConfig {
+        if (node == null) {
+            return RegenerationConfig()
+        }
+        node.requireObject("regeneration")
+        node.rejectUnknownKeys("regeneration", setOf("lockFile", "generatorHome"))
+        val lockFile = node.fieldOrNull("lockFile")
+            ?.requireText("regeneration.lockFile")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { path -> normalizeRelativePath(path, "regeneration.lockFile") }
+            ?: "keel.lock"
+        val generatorHome = node.fieldOrNull("generatorHome")
+            ?.requireText("regeneration.generatorHome")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { raw ->
+                val path = Path.of(raw)
+                (if (path.isAbsolute) path else projectDir.resolve(raw)).toAbsolutePath().normalize().toString()
+            }
+        return RegenerationConfig(lockFile = lockFile, generatorHome = generatorHome)
     }
 
     private fun parseModules(node: JsonNode?): Map<String, String> {
@@ -643,6 +734,7 @@ object KeelConfigLoader {
             aggregateRepository = packageLayouts.getValue("aggregateRepository"),
             aggregateSharedEnum = packageLayouts.getValue("aggregateSharedEnum"),
             designEndpoint = packageLayouts.getValue("designEndpoint"),
+            designEndpointHandler = packageLayouts.getValue("designEndpointHandler"),
             designCommand = packageLayouts.getValue("designCommand"),
             designQuery = packageLayouts.getValue("designQuery"),
             designCapability = packageLayouts.getValue("designCapability"),
@@ -749,6 +841,7 @@ object KeelConfigLoader {
         "aggregateRepository" -> layout.aggregateRepository
         "aggregateSharedEnum" -> layout.aggregateSharedEnum
         "designEndpoint" -> layout.designEndpoint
+        "designEndpointHandler" -> layout.designEndpointHandler
         "designCommand" -> layout.designCommand
         "designQuery" -> layout.designQuery
         "designCapability" -> layout.designCapability

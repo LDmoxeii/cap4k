@@ -23,6 +23,7 @@ import com.only4.keel.plugin.pipeline.api.CanonicalTypeKind
 import com.only4.keel.plugin.pipeline.api.DbColumnSnapshot
 import com.only4.keel.plugin.pipeline.api.DbSchemaSnapshot
 import com.only4.keel.plugin.pipeline.api.DbTableSnapshot
+import com.only4.keel.plugin.pipeline.api.DatabaseConfig
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.EntityModel
 import com.only4.keel.plugin.pipeline.api.EnumItemModel
@@ -56,7 +57,6 @@ import com.only4.keel.plugin.pipeline.api.SemanticValueDefinition
 import com.only4.keel.plugin.pipeline.api.SemanticValueField
 import com.only4.keel.plugin.pipeline.api.SemanticValueRole
 import com.only4.keel.plugin.pipeline.api.SharedEnumDefinition
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.SoftDeleteActiveSentinel
 import com.only4.keel.plugin.pipeline.api.SoftDeleteTombstoneStrategy
 import com.only4.keel.plugin.pipeline.api.StrongIdKind
@@ -3204,7 +3204,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("id", "Long"),
         )
         val planItems = planAggregate(
-            aggregateConfig(sources = dbSources("jdbc:h2:mem:test")),
+            aggregateConfig(),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(defaultAggregateEntityJpa(entity)),
@@ -3292,7 +3292,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("id", "Long"),
         )
         val artifact = planAggregate(
-            aggregateConfig(sources = dbSources("jdbc:postgresql://localhost/demo")),
+            aggregateConfig(database = DatabaseConfig(dialect = "postgresql")),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(
@@ -3344,7 +3344,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("aggregateId", "Long"),
         )
         val artifact = planAggregate(
-            aggregateConfig(sources = dbSources("jdbc:h2:mem:test")),
+            aggregateConfig(),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(
@@ -3391,15 +3391,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("id", "Long"),
         )
         val artifact = planAggregate(
-            aggregateConfig(
-                sources = mapOf(
-                    "db" to SourceConfig(
-                        options = mapOf(
-                            "url" to "jdbc:h2:mem:test;MODE=MySQL;DATABASE_TO_UPPER=false"
-                        ),
-                    )
-                )
-            ),
+            aggregateConfig(database = DatabaseConfig(dialect = "mysql")),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(defaultAggregateEntityJpa(entity)),
@@ -3434,7 +3426,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("id", "Long", columnName = "i\"d"),
         )
         val artifact = planAggregate(
-            aggregateConfig(sources = dbSources("jdbc:h2:mem:test")),
+            aggregateConfig(),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(
@@ -3516,60 +3508,52 @@ class AggregateArtifactPlannerTest {
         val doubleQuoteSql =
             "update \"Dialect_Table\" set \"Deleted_Flag\" = \"Physical_ID\" " +
                 "where \"Physical_ID\" = ? and \"Lock_Version\" = ?"
+        data class DialectCase(
+            val dialect: String,
+            val expectedSql: String,
+            val expectedWhereClause: String,
+            val identifierDelimiter: String,
+        )
         val cases = listOf(
-            Triple("jdbc:mysql://localhost/demo", backtickSql, "\u0060Deleted_Flag\u0060 = 0"),
-            Triple("jdbc:mariadb://localhost/demo", backtickSql, "\u0060Deleted_Flag\u0060 = 0"),
-            Triple("jdbc:h2:mem:demo", doubleQuoteSql, "\"Deleted_Flag\" = 0"),
-            Triple(
-                "jdbc:h2:mem:demo;MODE=MySQL;DATABASE_TO_UPPER=false",
-                backtickSql,
-                "\u0060Deleted_Flag\u0060 = 0",
-            ),
-            Triple("jdbc:postgresql://localhost/demo", doubleQuoteSql, "\"Deleted_Flag\" = 0"),
+            DialectCase("mysql", backtickSql, "\u0060Deleted_Flag\u0060 = 0", "`"),
+            DialectCase("mariadb", backtickSql, "\u0060Deleted_Flag\u0060 = 0", "`"),
+            DialectCase("h2", doubleQuoteSql, "\"Deleted_Flag\" = 0", "\""),
+            DialectCase("postgresql", doubleQuoteSql, "\"Deleted_Flag\" = 0", "\""),
         )
 
-        cases.forEach { (jdbcUrl, expectedSql, expectedWhereClause) ->
+        cases.forEach { (dialect, expectedSql, expectedWhereClause, identifierDelimiter) ->
             val artifact = EntityArtifactPlanner()
-                .plan(aggregateConfig(sources = dbSources(jdbcUrl)), model)
+                .plan(aggregateConfig(database = DatabaseConfig(dialect = dialect)), model)
                 .single()
 
             @Suppress("UNCHECKED_CAST")
             val entityJpa = artifact.context["entityJpa"] as Map<String, Any?>
             @Suppress("UNCHECKED_CAST")
             val scalarFields = artifact.context["scalarFields"] as List<Map<String, Any?>>
-            val identifierDelimiter = if (
-                jdbcUrl.startsWith("jdbc:mysql:") ||
-                jdbcUrl.startsWith("jdbc:mariadb:") ||
-                jdbcUrl.contains("MODE=MySQL", ignoreCase = true)
-            ) {
-                "`"
-            } else {
-                "\""
-            }
             fun quotedIdentifier(value: String): String =
                 "$identifierDelimiter$value$identifierDelimiter".toKotlinStringLiteral()
 
-            assertEquals(expectedSql, artifact.context["softDeleteSql"], jdbcUrl)
-            assertEquals(expectedWhereClause, artifact.context["softDeleteWhereClause"], jdbcUrl)
+            assertEquals(expectedSql, artifact.context["softDeleteSql"], dialect)
+            assertEquals(expectedWhereClause, artifact.context["softDeleteWhereClause"], dialect)
             assertEquals(
                 quotedIdentifier("Dialect_Table"),
                 entityJpa["tableNameKotlinStringLiteral"],
-                jdbcUrl,
+                dialect,
             )
             assertEquals(
                 quotedIdentifier("Physical_ID"),
                 scalarFields.single { it["name"] == "id" }["columnNameKotlinStringLiteral"],
-                jdbcUrl,
+                dialect,
             )
             assertEquals(
                 quotedIdentifier("Lock_Version"),
                 scalarFields.single { it["name"] == "version" }["columnNameKotlinStringLiteral"],
-                jdbcUrl,
+                dialect,
             )
             assertEquals(
                 quotedIdentifier("Deleted_Flag"),
                 scalarFields.single { it["name"] == "deleted" }["columnNameKotlinStringLiteral"],
-                jdbcUrl,
+                dialect,
             )
         }
     }
@@ -3590,7 +3574,7 @@ class AggregateArtifactPlannerTest {
             idField = FieldModel("id", "Long", columnName = "Physical_ID"),
         )
         val artifact = EntityArtifactPlanner().plan(
-            aggregateConfig(sources = dbSources("jdbc:postgresql://localhost/demo")),
+            aggregateConfig(database = DatabaseConfig(dialect = "postgresql")),
             CanonicalModel(
                 entities = listOf(entity),
                 aggregateEntityJpa = listOf(defaultAggregateEntityJpa(entity)),
@@ -3656,7 +3640,7 @@ class AggregateArtifactPlannerTest {
     }
 
     @Test
-    fun `entity planner resolves jdbc dialect only for semantic soft delete`() {
+    fun `entity planner resolves database dialect only for semantic soft delete`() {
         val plainEntity = EntityModel(
             name = "PlainEntity",
             packageName = "com.acme.demo.domain.aggregates.plain_entity",
@@ -3669,13 +3653,12 @@ class AggregateArtifactPlannerTest {
             entities = listOf(plainEntity),
             aggregateEntityJpa = listOf(defaultAggregateEntityJpa(plainEntity)),
         )
-        val invalidConfigs = listOf(
+        // 方言解析是惰性的：没有语义软删除的实体不关心方言配置。
+        listOf(
             aggregateConfig(),
-            aggregateConfig(sources = mapOf("db" to SourceConfig(options = emptyMap()))),
-            aggregateConfig(sources = dbSources("jdbc:oracle:thin:@localhost:1521:xe")),
-        )
-
-        invalidConfigs.forEach { config ->
+            aggregateConfig(database = DatabaseConfig(dialect = "mysql")),
+            aggregateConfig(database = DatabaseConfig(dialect = "postgresql")),
+        ).forEach { config ->
             assertEquals(1, EntityArtifactPlanner().plan(config, plainModel).size)
         }
 
@@ -3701,12 +3684,15 @@ class AggregateArtifactPlannerTest {
             ),
         )
 
-        invalidConfigs.forEach { config ->
+        // 有语义软删除时才解析方言，非法值必须显式失败。
+        listOf(
+            aggregateConfig(database = DatabaseConfig(dialect = "oracle")),
+            aggregateConfig(database = DatabaseConfig(dialect = "")),
+        ).forEach { config ->
             val error = assertThrows(IllegalArgumentException::class.java) {
                 EntityArtifactPlanner().plan(config, deletedModel)
             }
-            assertTrue(error.message!!.contains("jdbc:mysql:"), error.message)
-            assertTrue(error.message!!.contains("jdbc:postgresql:"), error.message)
+            assertTrue(error.message!!.contains("unsupported database dialect"), error.message)
         }
     }
 
@@ -3808,7 +3794,7 @@ class AggregateArtifactPlannerTest {
             )
 
             val context = EntityArtifactPlanner()
-                .plan(aggregateConfig(sources = dbSources("jdbc:postgresql://localhost/demo")), model)
+                .plan(aggregateConfig(database = DatabaseConfig(dialect = "postgresql")), model)
                 .single()
                 .context
             @Suppress("UNCHECKED_CAST")
@@ -3873,7 +3859,7 @@ class AggregateArtifactPlannerTest {
             parentEntityName = root.name,
         )
         val plan = planAggregate(
-            aggregateConfig(sources = dbSources("jdbc:postgresql://localhost/demo")),
+            aggregateConfig(database = DatabaseConfig(dialect = "postgresql")),
             CanonicalModel(
                 entities = listOf(root, child),
                 aggregateEntityJpa = listOf(
@@ -4650,7 +4636,6 @@ class AggregateArtifactPlannerTest {
                 "application" to "demo-application",
                 "adapter" to "demo-adapter",
             ),
-            sources = emptyMap(),
             generators = mapOf("aggregate" to GeneratorConfig()),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
         )
@@ -5670,7 +5655,7 @@ class AggregateArtifactPlannerTest {
             )
 
             val factoryContext = planAggregate(
-                aggregateConfig(sources = dbSources("jdbc:h2:mem:factory_matrix")),
+                aggregateConfig(),
                 CanonicalModel(
                     entities = listOf(entity),
                     aggregateEntityJpa = listOf(defaultAggregateEntityJpa(entity)),
@@ -6684,7 +6669,7 @@ class AggregateArtifactPlannerTest {
         applicationModule: String? = "demo-application",
         adapterModule: String? = "demo-adapter",
         artifactLayout: ArtifactLayoutConfig = ArtifactLayoutConfig(),
-        sources: Map<String, SourceConfig> = emptyMap(),
+        database: DatabaseConfig = DatabaseConfig(),
         options: Map<String, Any?> = emptyMap(),
     ): ProjectConfig =
         ProjectConfig(
@@ -6695,7 +6680,7 @@ class AggregateArtifactPlannerTest {
                 applicationModule?.let { put("application", it) }
                 adapterModule?.let { put("adapter", it) }
             },
-            sources = sources,
+            database = database,
             generators = mapOf("aggregate" to GeneratorConfig(options = options)),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             artifactLayout = artifactLayout,
@@ -6973,9 +6958,6 @@ class AggregateArtifactPlannerTest {
                 updateAllowedFields = createAllowedFields,
             ),
         )
-
-    private fun dbSources(jdbcUrl: String): Map<String, SourceConfig> =
-        mapOf("db" to SourceConfig(options = mapOf("url" to jdbcUrl)))
 
     private fun generatedOwnId(
         typeName: String,

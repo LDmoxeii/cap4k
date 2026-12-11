@@ -16,10 +16,12 @@ plugins {
 | Task | Mutation boundary | Live external input | 主要输入 | 主要输出 |
 | --- | --- | --- | --- | --- |
 | `keelAgentSnapshot` | `build_evidence_only` | `false` | 已解析 Gradle configuration、本地 inputs 与既有 evidence | `build/keel/agent/` manifest-first snapshot |
-| `keelPlan` | `build_evidence_only` | `true` | DB/schema、`design-json`、`enum-manifest`、`value-object-manifest`、keelPipeline 扩展 jar | `build/keel/plan.json` |
+| `keelPlan` | `build_evidence_only` | `true` | `model/` 下的模型切片、enum manifest、value-object manifest、keelPipeline 扩展 jar | `build/keel/plan.json` |
 | `keelGenerate` | `managed_outputs` | `true` | source-generation plan | 写出 source-generation plan 中的文件 |
 | `keelGenerateSources` | `managed_outputs` | `true` | generated source/resource task config | `<module>/build/generated/keel/main/kotlin` 与 `<module>/build/generated/keel/main/resources` |
-| `keelAnalysisPlan` | `build_evidence_only` | `false` | `sources.ir-analysis.inputDirs` | `build/keel/analysis-plan.json` |
+| `keelUpdate` | `managed_outputs` | `true` | `keel.lock`、模型切片、当前与历史生成器 | 重写 `SHARED` 产物（三方合并），校验 `OWNED` 产物，冲突以标记保留 |
+| `keelAccept` | `managed_outputs` | `true` | `keel.lock` 与已解决冲突的产物 | 推进 `keel.lock` 到当前模型 commit 与生成器版本 |
+| `keelAnalysisPlan` | `build_evidence_only` | `false` | `analysis.inputDirs` | `build/keel/analysis-plan.json` |
 | `keelAnalysisGenerate` | `managed_outputs` | `false` | analysis plan | 导出固定根下的 Flow JSON、archify candidates 与 detail 子图 |
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
@@ -46,15 +48,16 @@ modules:
 types:
   enumManifests: [design/enums.json]
   valueObjectManifests: [design/value-objects.json]
-sources:
-  design-json:
-    options:
-      files: [design/design.json]
-  db:
-    options:
-      url: "jdbc:..."
-      schema: PUBLIC
+model:
+  dir: model
+  include: ["*.model.yaml"]
+analysis:
+  inputDirs: [build/cap4k-code-analysis]
+regeneration:
+  lockFile: keel.lock
 ```
+
+`sources` 已从 `keel.yaml` 移除：模型是唯一生成输入，写 `sources` 会得到 `CONFIG` 错误。
 
 同一份 `keel.yaml` 也是 CLI `keel render` 的输入。构建期扩展 jar 通过 `keelPipeline` 配置声明：
 
@@ -71,8 +74,9 @@ dependencies {
 | Boundary | 说明 |
 | --- | --- |
 | `keelAgentSnapshot` | read-only project/capability inspection；默认不连接 live external source。 |
-| `keelPlan` / `keelGenerate` | ordinary source generation，读取 DB/schema、design JSON 和 type manifests。 |
+| `keelPlan` / `keelGenerate` | ordinary source generation，读取模型切片和 type manifests。 |
 | `keelGenerateSources` | 输出 `GENERATED_SOURCE` 与 `GENERATED_RESOURCE`，roots 分别在 `<module>/build/generated/keel/main/kotlin` 与 `<module>/build/generated/keel/main/resources`。 |
+| `keelUpdate` / `keelAccept` | 再生成与显式确认：按 lock 重渲染后三方合并 `SHARED` 产物、校验 `OWNED` 产物，冲突解决后由 `keelAccept` 推进 lock。 |
 | `keelAnalysisPlan` / `keelAnalysisGenerate` | analysis/observation path，使用 source id `ir-analysis` 和 generator id `flow`；输出固定在 `build/keel/views/flows/`。 |
 
 新项目结构由官方 GitHub Template 或团队自己的模板/人工流程建立；pipeline plugin 不提供项目初始化 task。

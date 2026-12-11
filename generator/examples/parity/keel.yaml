@@ -6,11 +6,6 @@ model:
   dir: model
   include: ["*.model.yaml"]
 
-sources:
-  design-json:
-    options:
-      files: ["design/design.json"]
-
 templates:
   preset: ddd-default
   conflictPolicy: skip

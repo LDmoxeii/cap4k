@@ -1,6 +1,6 @@
 # Keel 产品族定位（PRD）
 
-> 状态：已决策版，2026-12-11。
+> 状态：已决策版，2026-12-11。C4（模型驱动生成 + `keel.lock` + 三方合并 + `keel accept` + EndpointHandler 模板 + POC 棕地迁移）已实现。
 > 本文只收录**已决策**内容，不含讨论过程与外部调研。
 > 生成器再生成与合并的实现机制见 [keel-regeneration-design.md](./keel-regeneration-design.md)。
 > 仓库落位见 [keel-repo-reorg-plan.md](./keel-repo-reorg-plan.md)。
@@ -345,12 +345,12 @@ project/
 
 | 缺口 | 症结 | 方向 |
 |---|---|---|
-| EndpointHandler 不生成 | 模型不缺维度，是投影只做了一半 | 补骨架模板 + 同文件合并 |
 | 托管字段退化为可空 | 加载兑现点缺失 | 创建与加载都物化，和应用侧 ID 同阶段 |
 | 上下文双源 | 运行时有两套上下文 | `ExecutionContext` 唯一，only-engine 做适配 |
 | 契约未建模 | 契约是 endpoint 投影，模型里没有独立表达 | 由生成器投影产出，不新增模型键 |
 | 依赖基线未固定 | 新建工程靠人记得加依赖 | `keel new` 的 archetype 提供完整基线；模型与 `keel.yaml` 都不记录（D-050） |
 | 旧项目接入未实现 | `design.json` 等存量格式没有导入通道 | import 延后（D-053），触发条件是出现第一个真实存量系统 |
+| 公开文档仍以 `design.json` 为输入 | C4 已删除该源，`docs/public` 的输入说明未同步 | 归入 C8：`design.json` 退役时一并重写 |
 | 图没有可测出处 | 边只能"看着对"，进不了 CI | 分析器 `observe` 记录 + 边可追溯判据（C5） |
 | 证据包不含域模型 | 七个 section 只描述流水线，AI 看不到聚合、操作、入口 | 按 D-057 补 L1 域索引与 L2 元素查询（C5.5） |
 | DDL 只有 H2 方言 | MySQL 8 没有消费者，也没有验收环境 | 真有生产消费者时再加枚举值与映射，不动模型格式 |
@@ -374,7 +374,7 @@ project/
 
 | 顺序 | 交付单元 | 内容 | 依赖 | 判据 | 风险 |
 |---|---|---|---|---|---|
-| 1 | C4（进行中） | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
+| 1 | C4（已完成 2026-12-11） | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
 | 2 | `keel-roadmap-closure`（多 spec） | 四份 spec 见 §10.2；C8 作为该 change 的父级集成验收 | C4 | 四份 spec 各自验收 + C8 全链路干跑 | 单个 candidate 一次交付，不能分批合入（D-060） |
 
 两次干跑不是重复：C4 是棕地（已有代码与手写逻辑，测合并与增量），C4.5 是绿地（从零开始，测冷启动）。
@@ -440,6 +440,7 @@ Supervisor（一个 change + `children.yaml`）的能力是 child 逐个 verify�
 | D-021 从生成器入手 | 再生成设计 全文 + 重组方案 第 4–5 步 | 已补 |
 | D-022 – D-046 | 再生成设计 / 重组方案 / 模型设计 / 结构核验设计 / 图视图设计 | 已补 |
 | D-059 – D-062 交付结构 | PRD §10.1–§10.3 | 已补 |
+| D-063 – D-067 C4 实现 | PRD §13 + 再生成设计 / lock 设计 | 已实现（C4） |
 
 ## 13. 决策登记
 
@@ -479,7 +480,7 @@ Supervisor（一个 change + `children.yaml`）的能力是 child 逐个 verify�
 | D-035 | 生成器必须提供独立 CLI，任意历史版本可渲染；构建插件只是壳 | 已确认（C3 已实现入口形态） |
 | D-036 | 一等公民是装配后的完整模型；lock 只记 commit + 完整模型摘要，不枚举切片清单 | 已确认 |
 | D-037 | `render` 必须是纯函数，Base 与 Theirs 走同一个函数 | 已确认 |
-| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认（C3 已实现 `keel.yaml`；坐标发布推 C4） |
+| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认（C3 已实现 `keel.yaml`；坐标发布推 C7） |
 | D-039 | 仓库文件分四类；生成器只读源，派生物不提交 | 已确认 |
 | D-040 | 模型与核验输入必须规范化输出（省略默认值、排序去重），否则两侧比不了 | 已确认 |
 | D-041 | 仓库落法为两仓：`keel` + `only-engine`；template 消解为 `keel new`；依赖单向 `only-engine → keel` | 已确认（方案 A） |
@@ -504,6 +505,11 @@ Supervisor（一个 change + `children.yaml`）的能力是 child 逐个 verify�
 | D-060 | 接受单 change 的交付粒度：一个 candidate、一次 Verify、一个 PR；不追求中间里程碑单独合入 | 已确认 |
 | D-061 | spec 按能力划分，不按 C 编号划分；未决问题（Q5、依赖基线、证据粒度）不得作为已定条款写入 spec，只能在 Shape 阶段关闭后落笔 | 已确认 |
 | D-062 | 暂不采用 Supervisor；触发条件是出现可独立合入且必须先于其余项上线的里程碑 | 已确认 |
+| D-063 | `keel.yaml` 删除 `sources`，模型是唯一生成输入；分析通道用 `analysis.inputDirs`，物理库方言用 `database.dialect`，再生成状态用 `regeneration.lockFile` / `generatorHome`。写 `sources` 即 `CONFIG` 错误 | 已实现（C4） |
+| D-064 | 六类分类增加 `UNMANAGED_PATH_OCCUPIED`（未受管文件占位）；`OWNED` 文件被改动报 `OWNED_FILE_DRIFT`，不覆盖、不合并 | 已实现（C4） |
+| D-065 | `transport: event` 入口只产 `endpoint` 契约，不产 `EndpointHandler`；入站事件类型由运行时决定，生成器不凭空命名 | 已实现（C4） |
+| D-066 | CLI 退出码固定五档：`0` 成功、`2` 配置/模型错误、`3` 冲突或路径/所有权冲突、`4` 前置条件不满足、`1` 内部错误；失败时 stdout 不写半截摘要 | 已实现（C4） |
+| D-067 | 首次 `keel update` 是显式收养：所有已存在文件原样保留并按磁盘现状记入 lock，只写出缺失文件；`UNMANAGED_PATH_OCCUPIED` 只在已有 lock 后判定 | 已实现（C4） |
 
 ## 14. 待决问题
 

@@ -66,6 +66,7 @@ events:
 endpoints:
   AcceptWebsiteDemand:
     transport: http
+    context: website.demand
     method: POST
     path: /website/demand/{id}/accept
     operationId: website.demand.accept

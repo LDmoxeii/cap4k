@@ -42,9 +42,12 @@ class OperationIdTest {
             """
             project:
               name: redundant
+            contexts:
+              demo: {}
             endpoints:
               WebsiteDemandCallback:
                 transport: event
+                context: demo
                 event: crm.demand.updated
                 operationId: website-demand-callback
             """,
@@ -60,9 +63,12 @@ class OperationIdTest {
             """
             project:
               name: bad-id
+            contexts:
+              demo: {}
             endpoints:
               SubmitWebsiteDemand:
                 transport: http
+                context: demo
                 method: POST
                 path: /website/demand/submit
                 operationId: Submit_Website

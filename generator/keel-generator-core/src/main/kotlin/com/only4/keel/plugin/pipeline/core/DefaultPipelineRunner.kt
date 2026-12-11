@@ -32,15 +32,6 @@ class DefaultPipelineRunner(
     override fun run(config: ProjectConfig): PipelineResult {
         validateAddonProviders(config)
 
-        val configuredSourceIds = config.sources.keys
-        val installedSourceIds = sources.map { it.id }.toSet()
-        val missingSourceIds = configuredSourceIds
-            .filter { it !in installedSourceIds }
-            .sorted()
-        require(missingSourceIds.isEmpty()) {
-            "configured sources have no registered providers: ${missingSourceIds.joinToString(", ")}"
-        }
-
         val configuredGeneratorIds = config.generators.keys
         val installedGeneratorIds = generators.map { it.id }.toSet()
         val missingGeneratorIds = configuredGeneratorIds
@@ -50,9 +41,7 @@ class DefaultPipelineRunner(
             "configured generators have no registered providers: ${missingGeneratorIds.joinToString(", ")}"
         }
 
-        val snapshots = sources
-            .filter { it.id in config.sources }
-            .map { it.collect(config) }
+        val snapshots = sources.map { it.collect(config) }
 
         val assembly = assembler.assemble(config, snapshots, managedFieldPolicyDefinitions(config))
         val model = assembly.model

@@ -67,6 +67,8 @@ object PipelinePublicTasks {
     const val PLAN = "keelPlan"
     const val GENERATE = "keelGenerate"
     const val GENERATE_SOURCES = "keelGenerateSources"
+    const val UPDATE = "keelUpdate"
+    const val ACCEPT = "keelAccept"
     const val ANALYSIS_PLAN = "keelAnalysisPlan"
     const val ANALYSIS_GENERATE = "keelAnalysisGenerate"
     const val AGENT_SNAPSHOT = "keelAgentSnapshot"
@@ -75,6 +77,8 @@ object PipelinePublicTasks {
         PipelinePublicTaskContract(PLAN, PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY, readsLiveExternalInput = true),
         PipelinePublicTaskContract(GENERATE, PipelineTaskMutationBoundary.MANAGED_OUTPUTS, readsLiveExternalInput = true),
         PipelinePublicTaskContract(GENERATE_SOURCES, PipelineTaskMutationBoundary.MANAGED_OUTPUTS, readsLiveExternalInput = true),
+        PipelinePublicTaskContract(UPDATE, PipelineTaskMutationBoundary.MANAGED_OUTPUTS, readsLiveExternalInput = true),
+        PipelinePublicTaskContract(ACCEPT, PipelineTaskMutationBoundary.MANAGED_OUTPUTS, readsLiveExternalInput = true),
         PipelinePublicTaskContract(ANALYSIS_PLAN, PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY, readsLiveExternalInput = false),
         PipelinePublicTaskContract(ANALYSIS_GENERATE, PipelineTaskMutationBoundary.MANAGED_OUTPUTS, readsLiveExternalInput = false),
         PipelinePublicTaskContract(AGENT_SNAPSHOT, PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY, readsLiveExternalInput = false),

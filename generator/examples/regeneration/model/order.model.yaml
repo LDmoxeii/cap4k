@@ -1,0 +1,39 @@
+aggregates:
+  Order:
+    context: order
+    table: order
+    description: 订单聚合
+    fields:
+      id: { type: uuid, managed: identifier.uuid7 }
+      code: { type: string, max: 64, required: true }
+      status: { type: OrderStatus, required: true }
+    unique:
+      - columns: [code]
+
+operations:
+  SubmitOrder:
+    kind: command
+    context: order
+    input:
+      code: { type: string, required: true }
+    output:
+      orderId: { type: uuid, required: true }
+  CancelOrder:
+    kind: command
+    context: order
+    input:
+      orderId: { type: uuid, required: true }
+  PageOrders:
+    kind: query
+    context: order
+    paging: true
+    output:
+      totalCount: { type: long, required: true }
+      items: { type: "list<OrderSummary>", required: true }
+  QuoteInvoice:
+    kind: capability
+    context: billing
+    input:
+      orderId: { type: uuid, required: true }
+    output:
+      amount: { type: decimal, precision: 18, scale: 2, required: true }

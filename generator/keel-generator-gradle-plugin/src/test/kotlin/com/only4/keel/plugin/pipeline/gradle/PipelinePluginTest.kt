@@ -2,6 +2,7 @@ package com.only4.keel.plugin.pipeline.gradle
 
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
+import com.only4.keel.plugin.pipeline.api.AnalysisConfig
 import com.only4.keel.plugin.pipeline.api.ArtifactAddonProvider
 import com.only4.keel.plugin.pipeline.api.PIPELINE_EXTENSION_SPI_VERSION
 import com.only4.keel.plugin.pipeline.api.PipelineContribution
@@ -16,7 +17,6 @@ import com.only4.keel.plugin.pipeline.api.PipelineTaskMutationBoundary
 import com.only4.keel.plugin.pipeline.api.PipelineRunner
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConfig
 import com.only4.keel.plugin.pipeline.api.TypeRegistryEntry
@@ -77,6 +77,8 @@ class PipelinePluginTest {
                 PipelinePublicTasks.PLAN to PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY,
                 PipelinePublicTasks.GENERATE to PipelineTaskMutationBoundary.MANAGED_OUTPUTS,
                 PipelinePublicTasks.GENERATE_SOURCES to PipelineTaskMutationBoundary.MANAGED_OUTPUTS,
+                PipelinePublicTasks.UPDATE to PipelineTaskMutationBoundary.MANAGED_OUTPUTS,
+                PipelinePublicTasks.ACCEPT to PipelineTaskMutationBoundary.MANAGED_OUTPUTS,
                 PipelinePublicTasks.ANALYSIS_PLAN to PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY,
                 PipelinePublicTasks.ANALYSIS_GENERATE to PipelineTaskMutationBoundary.MANAGED_OUTPUTS,
                 PipelinePublicTasks.AGENT_SNAPSHOT to PipelineTaskMutationBoundary.BUILD_EVIDENCE_ONLY,
@@ -151,6 +153,7 @@ class PipelinePluginTest {
     @Test
     fun `source and analysis runners receive artifact contributions from pipeline extensions`() {
         val projectDir = tempProjectDir("pipeline-plugin-addon-runtime")
+        writeModelProject(projectDir)
         val project = ProjectBuilder.builder()
             .withProjectDir(projectDir)
             .build()
@@ -318,7 +321,6 @@ class PipelinePluginTest {
         writeKeelYaml(projectDir.toPath()) {
             project(basePackage = "com.acme.demo")
             modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
-            source("db", mapOf("url" to "jdbc:h2:mem:demo"))
             generator("aggregate")
         }
         val project = ProjectBuilder.builder()
@@ -334,7 +336,6 @@ class PipelinePluginTest {
             mapOf("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter"),
             config.modules,
         )
-        assertEquals(setOf("db"), config.sources.keys)
         assertEquals(setOf("aggregate"), config.generators.keys)
     }
 
@@ -344,32 +345,11 @@ class PipelinePluginTest {
     }
 
     @Test
-    fun `pipeline dependency inference is enabled by input presence or configured generator blocks`() {
+    fun `pipeline dependency inference is enabled by configured generator blocks`() {
         assertTrue(
             shouldInferPipelineDependencies(
                 projectConfig(
-                    sources = mapOf(
-                        "ir-analysis" to SourceConfig(
-                            options = mapOf("inputDirs" to listOf("build/cap4k-code-analysis"))
-                        )
-                    ),
-                    generators = emptyMap(),
-                )
-            )
-        )
-        assertTrue(
-            shouldInferPipelineDependencies(
-                projectConfig(
-                    sources = emptyMap(),
                     generators = mapOf("aggregate-projection" to GeneratorConfig()),
-                )
-            )
-        )
-        assertTrue(
-            shouldInferPipelineDependencies(
-                projectConfig(
-                    sources = mapOf("design-json" to SourceConfig()),
-                    generators = emptyMap(),
                 )
             )
         )
@@ -415,7 +395,6 @@ class PipelinePluginTest {
             generatedSourceModuleRoles(
                 projectConfig(
                     modules = mapOf("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter"),
-                    sources = mapOf("db" to SourceConfig()),
                     generators = mapOf("aggregate" to GeneratorConfig()),
                 )
             )
@@ -425,7 +404,6 @@ class PipelinePluginTest {
             generatedSourceModuleRoles(
                 projectConfig(
                     modules = mapOf("application" to "demo-application"),
-                    sources = mapOf("design-json" to SourceConfig()),
                     generators = mapOf("query" to GeneratorConfig()),
                 )
             )
@@ -435,7 +413,6 @@ class PipelinePluginTest {
             generatedSourceModuleRoles(
                 projectConfig(
                     modules = mapOf("adapter" to "demo-adapter"),
-                    sources = mapOf("db" to SourceConfig()),
                     generators = mapOf("aggregate-projection" to GeneratorConfig()),
                 )
             )
@@ -449,7 +426,6 @@ class PipelinePluginTest {
             generatedSourceModuleRoles(
                 projectConfig(
                     modules = mapOf("domain" to "demo-domain"),
-                    sources = mapOf("enum-manifest" to SourceConfig()),
                     generators = emptyMap(),
                 )
             )
@@ -463,7 +439,7 @@ class PipelinePluginTest {
             generatedSourceModuleRoles(
                 projectConfig(
                     modules = mapOf("domain" to "demo-domain"),
-                    sources = mapOf("value-object-manifest" to SourceConfig()),
+                    typeRegistry = TypeRegistryConfig(valueObjectManifestFiles = listOf("value-objects.json")),
                     generators = emptyMap(),
                 )
             )
@@ -473,13 +449,6 @@ class PipelinePluginTest {
     @Test
     fun `generated source task config keeps only generated source generation inputs`() {
         val config = projectConfig(
-            sources = mapOf(
-                "db" to SourceConfig(),
-                "enum-manifest" to SourceConfig(),
-                "value-object-manifest" to SourceConfig(),
-                "design-json" to SourceConfig(),
-                "ir-analysis" to SourceConfig(),
-            ),
             generators = mapOf(
                 "aggregate" to GeneratorConfig(),
                 "aggregate-projection" to GeneratorConfig(),
@@ -494,22 +463,18 @@ class PipelinePluginTest {
 
         val generatedConfig = generatedSourceTaskConfig(config)
 
-        assertEquals(setOf("db", "enum-manifest", "value-object-manifest"), generatedConfig.sources.keys)
         assertEquals(setOf("aggregate", "aggregate-projection", "types-value-object"), generatedConfig.generators.keys)
     }
 
     @Test
     fun `analysis task config follows built in analysis providers`() {
-        val expectedSources = builtInAnalysisSourceProviders().mapTo(linkedSetOf()) { it.id }
         val expectedGenerators = builtInAnalysisGeneratorProviders().mapTo(linkedSetOf()) { it.id }
         val config = projectConfig(
-            sources = (expectedSources + "design-json").associateWith { SourceConfig() },
             generators = (expectedGenerators + "query").associateWith { GeneratorConfig() },
         )
 
         val analysisConfig = analysisTaskConfig(config)
 
-        assertEquals(expectedSources, analysisConfig.sources.keys)
         assertEquals(expectedGenerators, analysisConfig.generators.keys)
     }
 
@@ -526,8 +491,7 @@ class PipelinePluginTest {
             .build()
         val config = projectConfig(
             modules = mapOf("domain" to "demo-domain"),
-            sources = mapOf("value-object-manifest" to SourceConfig()),
-            generators = emptyMap(),
+            generators = mapOf("aggregate" to GeneratorConfig()),
         )
         val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
         val staleConverter = generatedRoot.resolve("com/acme/MoneyJsonAttributeConverter.kt")
@@ -547,77 +511,56 @@ class PipelinePluginTest {
     }
 
     @Test
-    fun `generated source cleanup remembers previously managed domain root after source removal`() {
+    fun `generated source cleanup remembers previously managed roots that are no longer generated`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-managed-history")
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
             .build()
-        ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
+        listOf("demo-domain", "demo-adapter").forEach { name ->
+            ProjectBuilder.builder()
+                .withName(name)
+                .withParent(rootProject)
+                .withProjectDir(rootProjectDir.resolve(name))
+                .build()
+        }
         val enabledConfig = projectConfig(
-            modules = mapOf("domain" to "demo-domain"),
-            sources = mapOf("value-object-manifest" to SourceConfig()),
-            generators = emptyMap(),
+            modules = mapOf("domain" to "demo-domain", "adapter" to "demo-adapter"),
+            generators = mapOf("aggregate" to GeneratorConfig()),
         )
-        val generatedRoot = rootProjectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
-        val staleConverter = generatedRoot.resolve("com/acme/MoneyJsonAttributeConverter.kt")
+        val domainRoot = rootProjectDir.resolve("demo-domain/build/generated/keel/main/kotlin")
+        val adapterRoot = rootProjectDir.resolve("demo-adapter/build/generated/keel/main/kotlin")
+        val staleEntity = domainRoot.resolve("com/acme/Entity.kt")
         val sibling = rootProjectDir.resolve("demo-domain/build/keep.txt")
-        staleConverter.parentFile.mkdirs()
-        staleConverter.writeText("stale")
+        staleEntity.parentFile.mkdirs()
+        staleEntity.writeText("stale")
+        adapterRoot.mkdirs()
         sibling.parentFile.mkdirs()
         sibling.writeText("keep")
         recordManagedGeneratedSourceOutputDirectories(rootProject, enabledConfig)
 
+        // 关闭 aggregate 后 adapter 不再是生成落点，但历史记录仍然记得它。
         val removedConfig = projectConfig(
-            modules = mapOf("domain" to "demo-domain"),
-            sources = emptyMap(),
+            modules = mapOf("domain" to "demo-domain", "adapter" to "demo-adapter"),
             generators = emptyMap(),
         )
         assertEquals(
-            setOf(generatedRoot.canonicalFile),
+            setOf(domainRoot.canonicalFile, adapterRoot.canonicalFile),
             generatedSourceManagedOutputDirectories(rootProject, removedConfig).map { it.canonicalFile }.toSet(),
         )
 
         cleanGeneratedSourceOutputDirectories(rootProject, removedConfig)
         recordManagedGeneratedSourceOutputDirectories(rootProject, removedConfig)
 
-        assertFalse(generatedRoot.exists())
+        assertFalse(domainRoot.exists())
+        assertFalse(adapterRoot.exists())
         assertTrue(sibling.exists())
         assertEquals(emptyList<File>(), generatedSourceManagedOutputDirectories(rootProject, removedConfig))
     }
 
     @Test
-    fun `source task config keeps checked in source generation inputs`() {
-        val config = projectConfig(
-            sources = mapOf(
-                "design-json" to SourceConfig(),
-                "value-object-manifest" to SourceConfig(),
-                "ir-analysis" to SourceConfig(),
-            ),
-            generators = mapOf(
-                "endpoint" to GeneratorConfig(),
-                "integration-event" to GeneratorConfig(),
-                "integration-subscriber" to GeneratorConfig(),
-                "types-value-object" to GeneratorConfig(),
-                "flow" to GeneratorConfig(),
-            ),
-        )
-
-        val sourceConfig = sourceTaskConfig(config)
-
-        assertEquals(setOf("design-json", "value-object-manifest"), sourceConfig.sources.keys)
-        assertEquals(
-            setOf("endpoint", "integration-event", "integration-subscriber", "types-value-object"),
-            sourceConfig.generators.keys,
-        )
-    }
-
-    @Test
     fun `source runner includes design integration event planners`() {
         val project = ProjectBuilder.builder().build()
+        writeModelProject(project.projectDir)
 
         val runner = buildSourceRunner(project, minimalConfig(), exportEnabled = false)
 
@@ -631,7 +574,6 @@ class PipelinePluginTest {
     fun `generated kotlin source root is module local`() {
         val config = projectConfig(
             modules = mapOf("domain" to "demo-domain"),
-            sources = mapOf("db" to SourceConfig()),
             generators = mapOf("aggregate" to GeneratorConfig()),
         )
 
@@ -703,7 +645,6 @@ class PipelinePluginTest {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-inputs")
         val enumManifest = rootProjectDir.resolve("enums.json").apply { writeText("[]") }
         val typeRegistry = rootProjectDir.resolve("types.json").apply { writeText("{}") }
-        val schemaFile = rootProjectDir.resolve("schema.sql").apply { writeText("create table demo(id bigint);") }
         val templateOverride = rootProjectDir.resolve("codegen/templates").apply { mkdirs() }
         val templateFile = templateOverride.resolve("aggregate/entity.kt.peb").apply {
             parentFile.mkdirs()
@@ -712,13 +653,6 @@ class PipelinePluginTest {
         writeKeelYaml(rootProjectDir.toPath()) {
             project(basePackage = "com.acme.demo")
             modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
-            source(
-                "db",
-                mapOf(
-                    "url" to "jdbc:h2:file:./build/h2/demo;MODE=MySQL;INIT=RUNSCRIPT FROM '" +
-                        "${schemaFile.absolutePath.replace("\\", "/")}'"
-                ),
-            )
             enumManifests("enums.json")
             registryFile("types.json")
             generator("aggregate")
@@ -749,89 +683,32 @@ class PipelinePluginTest {
 
         assertTrue(inputFiles.contains(enumManifest.canonicalFile))
         assertTrue(inputFiles.contains(typeRegistry.canonicalFile))
-        assertTrue(inputFiles.contains(schemaFile.canonicalFile))
         assertTrue(inputFiles.contains(templateFile.canonicalFile))
         assertFalse(inputFiles.contains(rootProjectDir.canonicalFile))
     }
 
     @Test
-    fun `generated source task tracks value object manifest files from source options`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-value-object-input")
-        val valueObjectManifest = rootProjectDir.resolve("custom-value-objects.json").apply {
-            writeText("[]")
-        }
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        rootProject.pluginManager.apply(PipelinePlugin::class.java)
-        val config = projectConfig(
-            modules = emptyMap(),
-            sources = mapOf(
-                "value-object-manifest" to SourceConfig(
-                    options = mapOf("files" to listOf(valueObjectManifest.absolutePath))
-                )
-            ),
-            generators = emptyMap(),
-        )
-
-        val inputFiles = generatedSourceTaskInputFiles(rootProject, config)
-            .files
-            .map { it.canonicalFile }
-            .toSet()
-        val snapshot = generatedSourceTaskInputSnapshot(rootProject, config)
-
-        assertTrue(inputFiles.contains(valueObjectManifest.canonicalFile))
-        assertTrue(snapshot.contains("valueObjectManifest"))
-        assertTrue(snapshot.contains(valueObjectManifest.name))
-    }
-
-    @Test
-    fun `generated source input snapshot hashes db password`() {
+    fun `generated source input snapshot reflects generators and type registry`() {
         val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-snapshot")
         val rootProject = ProjectBuilder.builder()
             .withProjectDir(rootProjectDir)
             .build()
-        ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        ProjectBuilder.builder()
-            .withName("demo-application")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-application"))
-            .build()
-        ProjectBuilder.builder()
-            .withName("demo-adapter")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-adapter"))
-            .build()
+        listOf("demo-domain", "demo-application", "demo-adapter").forEach { name ->
+            ProjectBuilder.builder()
+                .withName(name)
+                .withParent(rootProject)
+                .withProjectDir(rootProjectDir.resolve(name))
+                .build()
+        }
         val config = projectConfig(
             modules = mapOf(
                 "domain" to "demo-domain",
                 "application" to "demo-application",
                 "adapter" to "demo-adapter",
             ),
-            sources = mapOf(
-                "db" to SourceConfig(
-                    options = mapOf(
-                        "url" to "jdbc:mysql://localhost:3306/demo",
-                        "username" to "cap4k",
-                        "password" to "secret",
-                        "schema" to "public",
-                        "includeTables" to listOf("video_post"),
-                        "excludeTables" to listOf("audit_log"),
-                    ),
-                ),
-                "enum-manifest" to SourceConfig(
-                    options = mapOf("files" to listOf("enums.json")),
-                ),
-            ),
             generators = mapOf(
                 "aggregate" to GeneratorConfig(
-                    options = mapOf(
-                        "unsupportedTablePolicy" to "FAIL",
-                    ),
+                    options = mapOf("unsupportedTablePolicy" to "FAIL"),
                 ),
                 "aggregate-projection" to GeneratorConfig(),
             ),
@@ -843,53 +720,10 @@ class PipelinePluginTest {
 
         val snapshot = generatedSourceTaskInputSnapshot(rootProject, config)
 
-        assertFalse(snapshot.contains("secret"))
-        assertTrue(snapshot.contains("passwordHash"))
-        assertTrue(snapshot.contains("jdbc:mysql://localhost:3306/demo"))
-        assertTrue(snapshot.contains("cap4k"))
-        assertTrue(snapshot.contains("video_post"))
         assertTrue(snapshot.contains("com.acme.Money"))
         assertTrue(snapshot.contains("aggregateProjection"))
         assertTrue(snapshot.contains("demo-domain/build/generated/keel/main/kotlin"))
         assertFalse(snapshot.contains("\"enabled\""))
-    }
-
-    @Test
-    fun `generated source task detects live db without tracked schema input`() {
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(tempProjectDir("pipeline-plugin-generated-source-live-db"))
-            .build()
-        val config = projectConfig(
-            sources = mapOf(
-                "db" to SourceConfig(
-                    options = mapOf("url" to "jdbc:mysql://localhost:3306/demo"),
-                ),
-            ),
-            generators = mapOf("aggregate" to GeneratorConfig()),
-        )
-
-        assertTrue(generatedSourceTaskHasUntrackedLiveDbInput(rootProject, config))
-    }
-
-    @Test
-    fun `generated source task treats db runscript as tracked input`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-generated-source-script-db")
-        val schemaFile = rootProjectDir.resolve("schema.sql").apply { writeText("create table demo(id bigint);") }
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val config = projectConfig(
-            sources = mapOf(
-                "db" to SourceConfig(
-                    options = mapOf(
-                        "url" to "jdbc:h2:file:./build/h2/demo;INIT=RUNSCRIPT FROM '${schemaFile.absolutePath.replace("\\", "/")}'"
-                    ),
-                ),
-            ),
-            generators = mapOf("aggregate" to GeneratorConfig()),
-        )
-
-        assertFalse(generatedSourceTaskHasUntrackedLiveDbInput(rootProject, config))
     }
 
     @Test
@@ -909,14 +743,10 @@ class PipelinePluginTest {
         val dependencies = inferDependencies(
             rootProject,
             projectConfig(
-                sources = mapOf(
-                    "ir-analysis" to SourceConfig(
-                        options = mapOf(
-                            "inputDirs" to listOf(
-                                analysisProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
-                            )
-                        ),
-                    )
+                analysis = AnalysisConfig(
+                    inputDirs = listOf(
+                        analysisProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
+                    ),
                 ),
                 generators = mapOf("flow" to GeneratorConfig()),
             )
@@ -942,14 +772,10 @@ class PipelinePluginTest {
         val dependencies = inferAnalysisDependencies(
             rootProject,
             projectConfig(
-                sources = mapOf(
-                    "ir-analysis" to SourceConfig(
-                        options = mapOf(
-                            "inputDirs" to listOf(
-                                analysisProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
-                            )
-                        ),
-                    )
+                analysis = AnalysisConfig(
+                    inputDirs = listOf(
+                        analysisProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
+                    ),
                 ),
                 generators = mapOf("flow" to GeneratorConfig()),
             )
@@ -969,7 +795,6 @@ class PipelinePluginTest {
         val dependencies = inferDependencies(
             project,
             projectConfig(
-                sources = mapOf("db" to SourceConfig()),
                 generators = mapOf("aggregate" to GeneratorConfig()),
             )
         )
@@ -999,7 +824,6 @@ class PipelinePluginTest {
                 "application" to "demo-application",
                 "adapter" to "demo-adapter",
             ),
-            sources = mapOf("design-json" to SourceConfig()),
             generators = emptyMap(),
         )
 
@@ -1042,7 +866,6 @@ class PipelinePluginTest {
             }
         val config = projectConfig(
             modules = mapOf("application" to "application"),
-            sources = mapOf("design-json" to SourceConfig()),
             generators = emptyMap(),
         )
 
@@ -1059,12 +882,11 @@ class PipelinePluginTest {
     @Test
     fun `analysis metadata module roles follow metadata bearing generator surfaces`() {
         assertEquals(
-            setOf("domain", "adapter"),
+            setOf("domain", "application", "adapter"),
             analysisMetadataModuleRoles(
                 projectConfig(
                     modules = mapOf("domain" to "domain", "adapter" to "adapter", "application" to "application"),
-                    sources = mapOf("db" to SourceConfig()),
-                    generators = mapOf("aggregate" to GeneratorConfig()),
+                    generators = emptyMap(),
                 )
             )
         )
@@ -1073,7 +895,6 @@ class PipelinePluginTest {
             analysisMetadataModuleRoles(
                 projectConfig(
                     modules = mapOf("domain" to "domain"),
-                    sources = mapOf("enum-manifest" to SourceConfig(), "value-object-manifest" to SourceConfig()),
                     generators = emptyMap(),
                 )
             )
@@ -1097,7 +918,6 @@ class PipelinePluginTest {
             rootProject,
             projectConfig(
                 modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf("db" to SourceConfig()),
                 generators = mapOf("aggregate" to GeneratorConfig()),
             )
         )
@@ -1124,7 +944,6 @@ class PipelinePluginTest {
         domainProject.configurations.create("implementation")
         val config = projectConfig(
             modules = mapOf("domain" to "demo-domain"),
-            sources = mapOf("db" to SourceConfig()),
             generators = mapOf("aggregate" to GeneratorConfig()),
         )
 
@@ -1138,215 +957,6 @@ class PipelinePluginTest {
 
         ensureAggregateDomainJpaDependency(rootProject, config)
         assertEquals(1, jacksonDatabindDependencyCount())
-    }
-
-    @Test
-    fun `value object generation wires json converter dependencies into resolved domain module`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-value-object-domain-dependency-root")
-        val manifest = rootProjectDir.resolve("value-objects.json").apply {
-            writeText(
-                """
-                [
-                  {
-                    "name": "Money",
-                    "package": "com.acme.demo.domain.shared.values",
-                    "persistence": { "kind": "json" }
-                  }
-                ]
-                """.trimIndent()
-            )
-        }
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val domainProject = ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        domainProject.configurations.create("implementation")
-
-        ensureValueObjectDomainDependencies(
-            rootProject,
-            projectConfig(
-                modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf(
-                    "value-object-manifest" to SourceConfig(
-                        options = mapOf("files" to listOf(manifest.absolutePath))
-                    )
-                ),
-                generators = emptyMap(),
-            )
-        )
-
-        val implementationDependencies = domainProject.configurations.getByName("implementation").dependencies
-        assertTrue(
-            implementationDependencies.any { dependency ->
-                dependency.group == "jakarta.persistence" && dependency.name == "jakarta.persistence-api"
-            }
-        )
-        assertTrue(
-            implementationDependencies.any { dependency ->
-                dependency.group == "com.fasterxml.jackson.core" && dependency.name == "jackson-databind"
-            }
-        )
-        assertTrue(
-            implementationDependencies.any { dependency ->
-                dependency.group == "com.fasterxml.jackson.module" && dependency.name == "jackson-module-kotlin"
-            }
-        )
-    }
-
-    @Test
-    fun `value object generation without persistence adds no json converter dependencies`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-value-object-domain-no-persistence-dependency-root")
-        val manifest = rootProjectDir.resolve("value-objects.json").apply {
-            writeText(
-                """
-                [
-                  {
-                    "name": "Money",
-                    "package": "com.acme.demo.domain.shared.values",
-                    "fields": [
-                      { "name": "amount", "type": "Long" }
-                    ]
-                  }
-                ]
-                """.trimIndent()
-            )
-        }
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val domainProject = ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        domainProject.configurations.create("implementation")
-
-        ensureValueObjectDomainDependencies(
-            rootProject,
-            projectConfig(
-                modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf(
-                    "value-object-manifest" to SourceConfig(
-                        options = mapOf("files" to listOf(manifest.absolutePath))
-                    )
-                ),
-                generators = emptyMap(),
-            )
-        )
-
-        val implementationDependencies = domainProject.configurations.getByName("implementation").dependencies
-        assertFalse(
-            implementationDependencies.any { dependency ->
-                dependency.group == "jakarta.persistence" && dependency.name == "jakarta.persistence-api"
-            }
-        )
-        assertFalse(
-            implementationDependencies.any { dependency ->
-                dependency.group == "com.fasterxml.jackson.core" && dependency.name == "jackson-databind"
-            }
-        )
-        assertFalse(
-            implementationDependencies.any { dependency ->
-                dependency.group == "com.fasterxml.jackson.module" && dependency.name == "jackson-module-kotlin"
-            }
-        )
-    }
-
-    @Test
-    fun `enum manifest generation wires jakarta persistence api into resolved domain module`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-enum-manifest-domain-dependency-root")
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val domainProject = ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        domainProject.configurations.create("implementation")
-
-        ensureEnumManifestDomainDependencies(
-            rootProject,
-            projectConfig(
-                modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf("enum-manifest" to SourceConfig()),
-                generators = emptyMap(),
-            )
-        )
-
-        val implementationDependencies = domainProject.configurations.getByName("implementation").dependencies
-        assertTrue(
-            implementationDependencies.any { dependency ->
-                dependency.group == "jakarta.persistence" && dependency.name == "jakarta.persistence-api"
-            }
-        )
-    }
-
-    @Test
-    fun `value object generation does not duplicate json converter dependencies`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-value-object-domain-dependency-dedup-root")
-        val manifest = rootProjectDir.resolve("value-objects.json").apply {
-            writeText(
-                """
-                [
-                  {
-                    "name": "Money",
-                    "package": "com.acme.demo.domain.shared.values",
-                    "persistence": { "kind": "json" }
-                  }
-                ]
-                """.trimIndent()
-            )
-        }
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val domainProject = ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        domainProject.configurations.create("implementation")
-        domainProject.dependencies.add("implementation", "jakarta.persistence:jakarta.persistence-api:3.1.0")
-        domainProject.dependencies.add("implementation", "com.fasterxml.jackson.core:jackson-databind:2.17.2")
-        domainProject.dependencies.add("implementation", "com.fasterxml.jackson.module:jackson-module-kotlin:2.17.2")
-
-        ensureValueObjectDomainDependencies(
-            rootProject,
-            projectConfig(
-                modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf(
-                    "value-object-manifest" to SourceConfig(
-                        options = mapOf("files" to listOf(manifest.absolutePath))
-                    )
-                ),
-                generators = emptyMap(),
-            )
-        )
-
-        val implementationDependencies = domainProject.configurations.getByName("implementation").dependencies
-        assertEquals(
-            1,
-            implementationDependencies.count { dependency ->
-                dependency.group == "jakarta.persistence" && dependency.name == "jakarta.persistence-api"
-            },
-        )
-        assertEquals(
-            1,
-            implementationDependencies.count { dependency ->
-                dependency.group == "com.fasterxml.jackson.core" && dependency.name == "jackson-databind"
-            },
-        )
-        assertEquals(
-            1,
-            implementationDependencies.count { dependency ->
-                dependency.group == "com.fasterxml.jackson.module" && dependency.name == "jackson-module-kotlin"
-            },
-        )
     }
 
     @Test
@@ -1367,37 +977,7 @@ class PipelinePluginTest {
             rootProject,
             projectConfig(
                 modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf("db" to SourceConfig()),
                 generators = mapOf("aggregate" to GeneratorConfig()),
-            )
-        )
-
-        val dependencyCount = domainProject.configurations.getByName("implementation").dependencies.count { dependency ->
-            dependency.group == "jakarta.persistence" && dependency.name == "jakarta.persistence-api"
-        }
-        assertEquals(1, dependencyCount)
-    }
-
-    @Test
-    fun `enum manifest generation does not duplicate jakarta persistence api dependency`() {
-        val rootProjectDir = tempProjectDir("pipeline-plugin-enum-manifest-domain-dependency-dedup-root")
-        val rootProject = ProjectBuilder.builder()
-            .withProjectDir(rootProjectDir)
-            .build()
-        val domainProject = ProjectBuilder.builder()
-            .withName("demo-domain")
-            .withParent(rootProject)
-            .withProjectDir(rootProjectDir.resolve("demo-domain"))
-            .build()
-        domainProject.configurations.create("implementation")
-        domainProject.dependencies.add("implementation", "jakarta.persistence:jakarta.persistence-api:3.1.0")
-
-        ensureEnumManifestDomainDependencies(
-            rootProject,
-            projectConfig(
-                modules = mapOf("domain" to "demo-domain"),
-                sources = mapOf("enum-manifest" to SourceConfig()),
-                generators = emptyMap(),
             )
         )
 
@@ -1424,7 +1004,6 @@ class PipelinePluginTest {
             rootProject,
             projectConfig(
                 modules = mapOf("adapter" to "demo-adapter"),
-                sources = mapOf("db" to SourceConfig()),
                 generators = mapOf("aggregate-projection" to GeneratorConfig()),
             )
         )
@@ -1461,14 +1040,10 @@ class PipelinePluginTest {
         val dependencies = inferDependencies(
             rootProject,
             projectConfig(
-                sources = mapOf(
-                    "ir-analysis" to SourceConfig(
-                        options = mapOf(
-                            "inputDirs" to listOf(
-                                appCopyProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
-                            )
-                        ),
-                    )
+                analysis = AnalysisConfig(
+                    inputDirs = listOf(
+                        appCopyProject.layout.buildDirectory.dir("cap4k-code-analysis").get().asFile.absolutePath
+                    ),
                 ),
                 generators = mapOf("flow" to GeneratorConfig()),
             )
@@ -1570,21 +1145,22 @@ class PipelinePluginTest {
                 "application" to "demo-application",
                 "adapter" to "demo-adapter",
             ),
-            sources = emptyMap(),
             generators = emptyMap(),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
         )
 
     private fun projectConfig(
         modules: Map<String, String> = emptyMap(),
-        sources: Map<String, SourceConfig>,
+        analysis: AnalysisConfig = AnalysisConfig(),
+        typeRegistry: TypeRegistryConfig = TypeRegistryConfig(),
         generators: Map<String, GeneratorConfig>,
     ): ProjectConfig =
         ProjectConfig(
             basePackage = "com.acme.demo",
             layout = ProjectLayout.MULTI_MODULE,
             modules = modules,
-            sources = sources,
+            analysis = analysis,
+            typeRegistry = typeRegistry,
             generators = generators,
             templates = TemplateConfig(
                 preset = "ddd-default",
@@ -1597,7 +1173,6 @@ class PipelinePluginTest {
         writeKeelYaml(projectDir.toPath()) {
             project(basePackage = "com.acme.demo")
             modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
-            source("db", mapOf("url" to "jdbc:h2:mem:demo", "username" to "sa", "password" to ""))
             generator("aggregate")
         }
     }
@@ -1606,9 +1181,21 @@ class PipelinePluginTest {
         writeKeelYaml(projectDir.toPath()) {
             project(basePackage = "com.acme.demo")
             modules("adapter" to "demo-adapter")
-            source("db", mapOf("url" to "jdbc:h2:mem:demo", "username" to "sa", "password" to ""))
             generator("aggregate-projection")
         }
+    }
+
+    /**
+     * 生成器装配需要项目根下的 `keel.yaml` 与模型切片；只测任务装配的用例也必须有这两样。
+     */
+    private fun writeModelProject(projectDir: File) {
+        writeKeelYaml(projectDir.toPath()) {
+            project(basePackage = "com.acme.demo")
+            modules("domain" to "demo-domain", "application" to "demo-application", "adapter" to "demo-adapter")
+            model()
+        }
+        val modelDir = projectDir.resolve("model").apply { mkdirs() }
+        modelDir.resolve("_shared.model.yaml").writeText("project:\n  name: plugin-test\n")
     }
 
     private fun tempProjectDir(prefix: String): File =

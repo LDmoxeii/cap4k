@@ -13,66 +13,21 @@ import org.junit.jupiter.api.Test
 class AggregateSoftDeleteRenderingTest {
 
     @Test
-    fun resolverRecognizesSupportedJdbcUrlsCaseInsensitively() {
-        val cases = listOf(
-            "JDBC:MYSQL://localhost/demo" to AggregateSqlDialect.MYSQL,
-            "jdbc:MaRiAdB://localhost/demo" to AggregateSqlDialect.MARIADB,
-            "JDBC:H2:mem:demo" to AggregateSqlDialect.H2,
-            "jdbc:h2:mem:demo;mode=MySQL;DATABASE_TO_UPPER=false" to AggregateSqlDialect.H2_MYSQL,
-            "JDBC:POSTGRESQL://localhost/demo" to AggregateSqlDialect.POSTGRESQL,
+    fun resolverMapsConfiguredDialectNamesAndRejectsUnknownOnes() {
+        val cases = mapOf(
+            "mysql" to AggregateSqlDialect.MYSQL,
+            "MARIADB" to AggregateSqlDialect.MARIADB,
+            "h2" to AggregateSqlDialect.H2,
+            "PostgreSQL" to AggregateSqlDialect.POSTGRESQL,
         )
 
-        cases.forEach { (jdbcUrl, expected) ->
-            assertEquals(expected, AggregateSqlDialectResolver.resolve(jdbcUrl), jdbcUrl)
+        cases.forEach { (value, expected) ->
+            assertEquals(expected, AggregateSqlDialectResolver.resolveDialect(value), value)
         }
-    }
-
-    @Test
-    fun resolverTreatsH2MysqlModeAsSemicolonDelimitedSettingOnly() {
-        assertAll(
-            {
-                assertEquals(
-                    AggregateSqlDialect.H2_MYSQL,
-                    AggregateSqlDialectResolver.resolve(
-                        "jdbc:h2:mem:demo;DATABASE_TO_UPPER=false;MODE=MySQL;DB_CLOSE_DELAY=-1"
-                    ),
-                )
-            },
-            {
-                assertEquals(
-                    AggregateSqlDialect.H2,
-                    AggregateSqlDialectResolver.resolve("jdbc:h2:mem:mode=mysql"),
-                )
-            },
-            {
-                assertEquals(
-                    AggregateSqlDialect.H2,
-                    AggregateSqlDialectResolver.resolve("jdbc:h2:mem:demo;SOME_MODE=MySQL;DB_CLOSE_DELAY=-1"),
-                )
-            },
-            {
-                assertEquals(
-                    AggregateSqlDialect.H2,
-                    AggregateSqlDialectResolver.resolve("jdbc:h2:mem:demo;MODE=MySQLish;DB_CLOSE_DELAY=-1"),
-                )
-            },
-        )
-    }
-
-    @Test
-    fun resolverRejectsBlankAndUnsupportedUrlsWithSupportedList() {
-        listOf("", "   ", "jdbc:oracle:thin:@localhost:1521:xe").forEach { jdbcUrl ->
-            val error = assertThrows(IllegalArgumentException::class.java) {
-                AggregateSqlDialectResolver.resolve(jdbcUrl)
-            }
-
-            assertAll(
-                { assertTrue(error.message!!.contains("jdbc:mysql:"), error.message) },
-                { assertTrue(error.message!!.contains("jdbc:mariadb:"), error.message) },
-                { assertTrue(error.message!!.contains("jdbc:h2:"), error.message) },
-                { assertTrue(error.message!!.contains("jdbc:postgresql:"), error.message) },
-            )
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            AggregateSqlDialectResolver.resolveDialect("oracle")
         }
+        assertTrue(error.message!!.contains("unsupported database dialect"), error.message)
     }
 
     @Test
@@ -209,7 +164,6 @@ class AggregateSoftDeleteRenderingTest {
     fun renderNativeUuidUsesExplicitCastOnSupportedDialects() {
         listOf(
             AggregateSqlDialect.H2,
-            AggregateSqlDialect.H2_MYSQL,
             AggregateSqlDialect.POSTGRESQL,
         ).forEach { dialect ->
             val rendered = AggregateSoftDeleteRendering.render(

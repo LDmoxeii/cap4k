@@ -2,6 +2,7 @@ package com.only4.keel.plugin.pipeline.generator.design
 
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
+import com.only4.keel.plugin.pipeline.api.ArtifactOwnership
 import com.only4.keel.plugin.pipeline.api.CanonicalModel
 import com.only4.keel.plugin.pipeline.api.GeneratorProvider
 import com.only4.keel.plugin.pipeline.api.PipelineCapabilityDescriptor
@@ -44,6 +45,7 @@ class DesignEndpointArtifactPlanner : GeneratorProvider {
                     "operationNameKotlinStringLiteral" to block.operationName.toKotlinStringLiteral(),
                 ),
                 conflictPolicy = config.templates.conflictPolicy,
+                ownership = ArtifactOwnership.OWNED,
             )
         }
     }

@@ -1794,7 +1794,9 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                 defaultValue = if (optionalInput) {
                     SemanticDefaultExpression("null", "null")
                 } else {
+                    // 可空字段允许省略：新增一个可选字段不应破坏既有创建调用。
                     compileEntityFieldDefault(field, type, fieldPath)
+                        ?: if (field.nullable) SemanticDefaultExpression("null", "null") else null
                 },
                 sourcePath = fieldPath,
             )
@@ -2090,6 +2092,7 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             "capability" to setOf(""),
             "capability-handler" to setOf(""),
             "endpoint" to setOf(""),
+            "endpoint-handler" to setOf(""),
             "domain-event" to setOf(""),
             "domain-subscriber" to setOf(""),
             "integration-event" to setOf("inbound", "outbound"),
@@ -2100,7 +2103,7 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             "command" to setOf("command"),
             "query" to setOf("query", "query-handler"),
             "capability" to setOf("capability", "capability-handler"),
-            "endpoint" to setOf("endpoint"),
+            "endpoint" to setOf("endpoint", "endpoint-handler"),
             "domain_event" to setOf("domain-event", "domain-subscriber"),
             "integration_event" to setOf("integration-event", "integration-subscriber"),
             "domain_service" to setOf("domain-service"),

@@ -1,6 +1,6 @@
 # Keel 再生成与三方合并设计
 
-> 状态：入口形态（C3）已实现；`keel.lock`、三方合并与 `keel accept`（C4）未实现。
+> 状态：C4 已实现（2026-12-11）：`keel render` / `keel update` / `keel accept`、`keel.lock`、三方合并、收养与退出码均已落地。
 > 本文是设计文档，承载 D-022 至 D-040 的落地形态；产品定位见 [keel-product-family-positioning.md](./keel-product-family-positioning.md)。
 
 ## 1. 目标
@@ -21,6 +21,16 @@
 | `shared` | 骨架 + 手写逻辑同文件 | 三方合并 + 冲突标记 | EndpointHandler、Cmd / Query handler |
 
 默认 `shared`——"这个文件可能被人改"是更保守的假设；`owned` 必须由模板显式声明（D-032）。
+
+当前映射（以模板实际产出的文件为单位，而不是以"逻辑元素"为单位）：
+
+- `owned`：contract 的 endpoint DTO、query DTO、capability DTO、JPA 仓储接口。
+- `shared`：**command 文件（Request/Response 与 Handler 方法体同文件）**、query handler、capability handler、EndpointHandler、实体 Behavior / Factory。
+- `generated`：实体、强 ID、schema meta、枚举、managed catalog 等落在 `build/generated` 的产物，整文件覆盖，不进 lock。
+
+命令模板把方法体放在同一个文件里，因此它**不能**标 `owned`；否则一次命令投影变化就会覆盖手写实现。
+
+`owned` 文件的同步规则：磁盘字节等于 lock 记录 → 生成结果与上次一致时保留现状，不一致才整文件替换；磁盘字节不等于 lock 记录 → `OWNED_FILE_DRIFT`，不覆盖、不合并、退出 3。
 
 ## 3. 三方从哪来
 
@@ -78,10 +88,15 @@ render(root, generator) =
 存输入与指纹，不存内容（D-029、D-036）：
 
 ```yaml
-generator: com.only4.keel:keel-generator:1.3.0
-config:  { file: keel.yaml, digest: "sha256:..." }
+schema: keel.lock/v1
+generator:
+  coordinate: io.github.ldmoxeii:keel-generator
+  version: 0.6.0-dev
+config:
+  file: keel.yaml
+  digest: "sha256:..."
 model:
-  commit: "4f4dd47"
+  commit: "<40 位 commit>"
   digest: "sha256:..."        # 装配后的完整模型摘要，不是切片清单
 outputs:
   - path: adapter/src/main/kotlin/.../XxxEndpointHandler.kt
@@ -89,23 +104,45 @@ outputs:
 suppressed: []                # 用户主动删除、不再重建的路径
 ```
 
+- 未知键、缺 `schema`、非法 YAML 一律 `CONFIG` 失败，消息带 `keel.lock` 路径与具体键。
+- `outputs` 按 path 排序写出，两次 update 不产生无意义 diff。
+
 `outputs` 同时承担三件事：
 
 - 与磁盘比对 `merged`，判断"用户动过没有"；对得上走快速路径；
 - 本次不再出现的 path 就是过期文件清单；
 - `merged` 对得上才允许跟随模板删除。
 
-`config.digest` 必须对**归一化后**的配置求值：绝对路径、默认值、集合顺序都要先消掉，否则同一份配置在不同机器上摘要不同。
+`config.digest` 取 `keel.yaml` **原始字节**的 sha256（D9）：规范化配置含按项目根解析出的绝对路径，跨机器必然漂移；原始字节是最小且确定的输入。
+
+### 4.1 生成器版本解析
+
+`keel update` 需要两版生成器：`lock.generator.version`（Base）与当前 CLI 版本（Theirs）。
+
+1. 版本等于当前 CLI 版本 → 直接用当前进程渲染；
+2. 否则查 `<generatorHome>/<version>/bin/keel`（Windows 为 `keel.bat`），`generatorHome` 默认 `~/.keel/generators`，可由 `keel.yaml` 的 `regeneration.generatorHome` 覆盖；
+3. 查不到或该版本渲染失败 → 退出码 4，消息给出缺失版本、查找路径与安装方式（把对应版本 `installDist` 解压到该目录）。
+
+不做网络拉取。已发布版本由使用者保留；`lock.generator.version` 足以让任何一台机器重建 Base。
+
+字段与生命周期的完整约定见 [keel-lock-design.md](./keel-lock-design.md)。
 
 ## 5. update 流程
 
 ### 5.1 前置条件（D-030）
 
-- 模型目录与配置无未提交改动；
-- `lock.generator` 的版本可解析；
-- 目标文件已存在但 lock 里没有记录 → 视为用户自己的文件，不覆盖。
+- `keel.yaml`、`model/`、`codegen/` 无未提交改动（退出码 4，列出脏文件）；
+- `lock.model.commit` 在当前仓库存在（退出码 4）；
+- `lock.generator.version` 可解析（退出码 4，见 §4.1）；
+- 目标文件已存在但 lock 里没有记录 → `UNMANAGED_PATH_OCCUPIED`，不覆盖，退出码 3。
 
 只要求模型干净，不要求全工作区干净——因为用 `git merge-file` 而非 `git apply -3`，不需要 index（D-033）。
+
+### 5.1.1 首次运行：收养
+
+项目没有 `keel.lock` 时，`keel update` 是收养运行：正常渲染 T；磁盘不存在则写 T；已存在则**原样保留**；随后为所有 `CHECKED_IN_SOURCE` 路径写 lock，`merged = sha(磁盘当前内容)`，`model.commit = HEAD`。收养按定义零冲突，因此直接写 lock。
+
+这一步是棕地能用的前提：没有它，所有已存在文件永远"无记录、不覆盖"，模板升级永远到不了项目里。
 
 ### 5.2 六类分类
 
@@ -114,11 +151,16 @@ suppressed: []                # 用户主动删除、不再重建的路径
 | 情况 | 判据 | 动作 |
 |---|---|---|
 | 新增 | `∈T`，`∉B`，`∉O` | 写入 T |
+| 路径已被占用 | `∈T`，`∉B`，`∉L`，`∈O` 且内容不等 | 不覆盖，报告 `UNMANAGED_PATH_OCCUPIED`，退出码 3 |
 | 模板已移除 | `∈B`，`∉T` | `sha(O)==L[path]` → 删除；否则保留并报告 |
 | 未改动的已有文件 | `∈B∩T` 且 `sha(O)==L[path]` | 直接写 T |
 | 两边都没动 | `sha(B)==sha(T)` | 跳过 |
 | 用户主动删除 | `∈T∩L`，`∉O` | 不重建，记入 `suppressed` |
 | 需要合并 | 其余 | 走 5.3 |
+
+删除集合只由 `L − T` 计算：Base 是旧模型的全量渲染树，其中包含不进 lock 的 `GENERATED_SOURCE`，不能拿它判定"模板已移除"。
+
+Windows 上工作区可能是 CRLF、生成物是 LF。合并前把 Ours / Base / Theirs 统一成 LF，合并后若原文件是 CRLF 再还原，避免整文件假冲突。
 
 ### 5.3 合并
 
@@ -133,7 +175,9 @@ git merge-file --diff3 \
 
 ### 5.4 写回与事务
 
-结果先落 staging，再逐个移到位，`keel.lock` 最后写。中途失败可 `git checkout -- .` 回退。
+合并只在 staging 目录里发生，分类结果先收集；`UNMANAGED_PATH_OCCUPIED` 与 `OWNED_FILE_DRIFT` 在任何写盘前检查，命中即退出且不动文件与 lock。检查通过后才删除/写入，`keel.lock` 最后写。
+
+冲突不是异常：merge 非零退出按冲突块处理，含标记的内容照常写盘，报告冲突文件并退出 3，lock 保持不变。
 
 ### 5.5 lock 推进（D-034）
 
@@ -155,6 +199,18 @@ keel accept    # 确认：推进 lock，outputs.merged 更新为磁盘现状
 
 `accept` 检测到冲突标记即拒绝执行（D-031）。
 
+### 5.6 退出码（D-018）
+
+| 码 | 含义 | 典型场景 |
+|---|---|---|
+| `0` | 成功 | render / update / accept 正常完成，或 `no model change` |
+| `2` | 配置/模型/插件装载错误 | `sources`、模型装配失败、lock 损坏、模板 jar 装载失败 |
+| `3` | 冲突或路径/所有权冲突 | 合并产生标记、`UNMANAGED_PATH_OCCUPIED`、`OWNED_FILE_DRIFT` |
+| `4` | 前置条件不满足 | 脏工作区、lock commit 不存在、生成器版本不可用 |
+| `1` | 内部错误 | 模板语法错误等生成器缺陷 |
+
+每次失败 stdout 不写半截摘要；错误写 stderr。
+
 ## 6. 生成后三种状态（D-027、D-028）
 
 | 状态 | 判据 | 谁处理 |
@@ -173,7 +229,7 @@ Base 重放要求"任意历史版本可渲染"，而 Gradle 无法同时加载�
 
 两个入口必须共享同一个 `render`——否则 Base 与 Theirs 不可比。
 
-已实现形态：`keel-generator-cli` 提供 `keel render --project <dir> [--out <dir>] [--plugin <jar>]... [--verbose]`，`installDist` 产出 `bin/keel`；Gradle 插件只负责读 `keel.yaml`、解析 `keelPipeline` jar 列表并注册 `keel*` 任务，两者都进入共享的 `KeelRenderer`。
+已实现形态：`keel-generator-cli` 提供 `keel render / update / accept` 三个子命令，三者都接受 `--plugin <jar>`（与 Gradle 的 `keelPipeline` 配置同源），`installDist` 产出 `bin/keel`；Gradle 插件只负责读 `keel.yaml`、解析 `keelPipeline` jar 列表并注册 `keelPlan` / `keelGenerate` / `keelGenerateSources` / `keelUpdate` / `keelAccept` 等任务。CLI 与 Gradle 任务都进入共享的 `KeelRenderer` / `KeelUpdateEngine` / `KeelAcceptEngine`，没有第二套分类或合并逻辑。
 
 ### 7.2 配置外置（D-038）
 
@@ -185,7 +241,13 @@ Base 重放要求"任意历史版本可渲染"，而 Gradle 无法同时加载�
 
 pipeline extension 现在是 `project(...)` 依赖，本地构建、无版本号。源码在 git 里所以可回溯，但要重放就得先跑构建。必须发布成 `groupId:artifactId:version`。
 
-当前状态：CLI 用 `--plugin`、Gradle 用 `keelPipeline` 装载本地 jar，两边共用同一个 `ServiceLoader` 装载器；坐标解析与发布推后到 C4。
+当前状态：CLI 用 `--plugin`、Gradle 用 `keelPipeline` 装载本地 jar，两边共用同一个 `ServiceLoader` 装载器；坐标解析与发布推后到 C7（addon 拆分）。
+
+### 7.4 入口骨架的边界
+
+`http` / `rpc` 入口生成 `<Name>EndpointHandler`：实现 `EndpointHandler<Request, Response>`，方法体只有 `TODO(...)`，不绑定任何 Command / Query。入口可以先查多次再发命令，调用关系属于 handler 体，不属于模型（D-014）。
+
+`transport: event` 入口**不生成 handler**：入站事件类型由运行时决定，生成器无法凭空命名一个存在的类型，硬生成只会造出编译不过的代码；模型仍能渲染契约与文档（D-015）。
 
 ## 8. 业界依据
 

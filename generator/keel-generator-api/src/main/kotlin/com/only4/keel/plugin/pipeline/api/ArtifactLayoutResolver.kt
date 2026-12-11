@@ -33,6 +33,9 @@ class ArtifactLayoutResolver(
     fun designEndpointPackage(designPackage: String): String =
         packageFromLayout(artifactLayout.designEndpoint, designPackage)
 
+    fun designEndpointHandlerPackage(designPackage: String): String =
+        packageFromLayout(artifactLayout.designEndpointHandler, designPackage)
+
     fun designCommandPackage(designPackage: String): String =
         packageFromLayout(artifactLayout.designCommand, designPackage)
 

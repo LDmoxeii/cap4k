@@ -34,6 +34,7 @@ class DesignCapabilityArtifactPlanner : GeneratorProvider {
                     block = block,
                 ).toContextMap() + mapOf("buildingBlock" to block.buildingBlockContext(id)),
                 conflictPolicy = config.templates.conflictPolicy,
+                ownership = ArtifactOwnership.OWNED,
             )
         }
     }

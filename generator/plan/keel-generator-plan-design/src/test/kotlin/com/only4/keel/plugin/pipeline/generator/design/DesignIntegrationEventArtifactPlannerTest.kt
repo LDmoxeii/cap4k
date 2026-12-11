@@ -161,7 +161,6 @@ class DesignIntegrationEventArtifactPlannerTest {
         basePackage = "com.acme.demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = modules,
-        sources = emptyMap(),
         typeRegistry = TypeRegistryConfig(entries = mapOf("UUID" to TypeRegistryEntry("java.util.UUID"))),
         generators = mapOf("integration-event" to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),

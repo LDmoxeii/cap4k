@@ -76,7 +76,6 @@ class DesignDomainServiceArtifactPlannerTest {
         basePackage = "com.acme.demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = modules,
-        sources = emptyMap(),
         generators = mapOf("domain-service" to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
     )

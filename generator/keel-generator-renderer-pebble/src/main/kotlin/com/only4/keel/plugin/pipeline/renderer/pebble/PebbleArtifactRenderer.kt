@@ -46,6 +46,7 @@ class PebbleArtifactRenderer(
                 conflictPolicy = item.conflictPolicy,
                 outputKind = item.outputKind,
                 resolvedOutputRoot = item.resolvedOutputRoot,
+                ownership = item.ownership,
             )
         } finally {
             sessionState.remove()
