@@ -7,6 +7,8 @@ public pipeline plugin id 是 `io.github.ldmoxeii.keel.pipeline`。公开 Gradle
 - `keelPlan`
 - `keelGenerate`
 - `keelGenerateSources`
+- `keelUpdate`
+- `keelAccept`
 - `keelAnalysisPlan`
 - `keelAnalysisGenerate`
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
@@ -33,6 +35,12 @@ build-owned generated source 与 resource 的入口是：
 keelGenerateSources
 ```
 
+再生成与合并的入口是：
+
+```text
+keelUpdate -> 解决冲突 -> keelAccept
+```
+
 analysis evidence 的概念顺序是：
 
 ```text
@@ -49,13 +57,13 @@ keelAnalysisPlan -> keelAnalysisGenerate
 
 ## keelPlan
 
-`keelPlan` 使用 source generation config。它读取 DB/schema、design JSON、enum manifest、value-object manifest、Gradle extension 和 generator configuration，写出本地 `build/keel/plan.json`。
+`keelPlan` 使用 source generation config。它读取模型切片、enum manifest、value-object manifest、Gradle extension 和 generator configuration，写出本地 `build/keel/plan.json`。
 
 `plan.json` 是 generation 前的 ownership evidence。它说明 planned output 的 `generatorId`、`templateId`、`outputKind`、`resolvedOutputRoot`、`conflictPolicy` 和 output path。它不是 business decision source，也不是已提交源码事实。
 
 ## keelGenerate
 
-`keelGenerate` materialize source generation plan。它首次写 checked-in skeletons，并按 plan 处理其他 source-generation artifacts；已有 checked-in file 一律 SKIP。
+`keelGenerate` materialize source generation plan。它首次写 checked-in skeletons，并按 plan 处理其他 source-generation artifacts；已有 checked-in file 一律 SKIP，后续模型变化走 `keelUpdate`。
 
 常见 checked-in skeleton root 是：
 
@@ -63,7 +71,7 @@ keelAnalysisPlan -> keelAnalysisGenerate
 <module>/src/main/kotlin
 ```
 
-这些 skeleton 可以成为长期维护的入口，例如 Command、Query、Capability、Endpoint contract、Subscriber、Repository adapter、Factory、Creation、Domain Event、Integration Event contract、Value Object 或 enum。所有 checked-in skeleton 都固定使用 `SKIP`；Keel 不承诺后续同步最新 template。
+这些 skeleton 可以成为长期维护的入口，例如 Command、Query、Capability、Endpoint contract、Endpoint handler、Subscriber、Repository adapter、Factory、Creation、Domain Event、Integration Event contract、Value Object 或 enum。首次落地使用 `SKIP` 保护既有文件；此后的模板与模型变化由 `keelUpdate` 的三方合并同步。
 
 生成后仍要在 intended handwritten slot 中写业务实现。不要把“文件生成了”解释成“业务完成了”。
 
@@ -80,6 +88,19 @@ keelAnalysisPlan -> keelAnalysisGenerate
 
 如果需要修改业务行为或装配 metadata，应回到 checked-in skeleton 的 handwritten slot、domain/application implementation、schema、design JSON 或 generator configuration，而不是手改 build-owned output。
 
+## keelUpdate
+
+`keelUpdate` 是再生成入口。它从 `keel.lock` 取上一次的模型 commit 与生成器版本，用同一套渲染函数重放 Base，再对每个产物按所有权处理：
+
+- `SHARED`：Base、磁盘现状、当前渲染结果三方合并；手写逻辑保留，真实冲突以 `<<<<<<<` 标记写回文件。
+- `OWNED`：只比较磁盘内容与 lock 记录，不一致即报 `OWNED_FILE_DRIFT`，不覆盖、不合并。
+
+出现冲突块或所有权漂移时，任务以冲突状态退出，`keel.lock` 不推进。`--dry-run` 只报告将发生的变化。
+
+## keelAccept
+
+`keelAccept` 是冲突解决后的显式确认。它重新渲染当前模型，确认产物中不再有冲突标记且 `OWNED` 文件与 lock 一致，然后把 `keel.lock` 推进到当前模型 commit 与生成器版本。存在未解决冲突时拒绝推进。
+
 ## Checked-In Source Vs Generated Outputs
 
 `CHECKED_IN_SOURCE` 和 `GENERATED_SOURCE` 的区别是 ownership，不只是路径差异。
@@ -89,7 +110,7 @@ keelAnalysisPlan -> keelAnalysisGenerate
 - 通常位于 `<module>/src/main/kotlin`。
 - 可以作为稳定 skeleton 或 type source 提交。
 - 首次 materialization 后由项目按普通提交源码维护。
-- 固定 `SKIP` 保护已有手写逻辑，没有 managed-section merge/refresh 合同。
+- 首次落地固定 `SKIP` 保护已有文件；再生成走 `keelUpdate` 的三方合并。
 
 `GENERATED_SOURCE`：
 
@@ -127,7 +148,7 @@ analysis evidence 详见 [Analysis Evidence](analysis-evidence.md) 和 [Analysis
 
 - 先读 plan，再 materialize output。
 - 先区分 checked-in skeleton、build-owned generated source 与 generated resource，再决定在哪里写业务逻辑或装配 metadata。
-- 确认 checked-in item 固定 `SKIP`，并单独审查 build-owned output 的 `conflictPolicy`。
+- 确认首次落地固定 `SKIP`，并对再生成的 `SHARED` 合并结果与 build-owned output 的 `conflictPolicy` 分别审查。
 - 先理解 analysis tasks 的观察边界，再把 flow evidence 用于 verification。
 
 public docs 把任务名解释成 authoring loop 中的证据和 ownership 节点，而不是把它们当作线性命令清单。
