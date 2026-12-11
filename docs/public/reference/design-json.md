@@ -13,7 +13,7 @@
 - `domain_event.fields` 是生成事件的完整 payload；省略或留空时生成无 payload 的 marker event。
 - `domain_event.aggregates` 只表达归属和放置，不会隐式生成 Aggregate、Entity、Strong ID 或 snapshot 字段。
 - Domain Event field 的 resolved semantic type graph 不得直接或嵌套包含 Keel 已知的 Aggregate/Entity；应显式使用标量、Strong ID、Value Object、enum 或专用不可变 snapshot。
-- 当前 Drawing Board generator 的普通 tag 输出满足这些规则，可以由人或 Agent 通过 `sources.design-json.files` 显式注册为普通 design JSON 输入；Aggregate element 结构文件不满足 Design JSON contract。Keel 不会自动注册或回灌 analysis output。
+- Analysis outputs are observation evidence, not Design JSON input. Flow graph and detail data cannot be registered through `sources.design-json.options.files`.
 
 ## 支持的 Normal Tags
 
@@ -200,9 +200,7 @@ Provider 的本地实现和 generated RPC Consumer remote Handler 都以各自�
 
 ## Analysis 片段边界
 
-Drawing Board JSON 是 analysis evidence。当前 Drawing Board generator 的普通 `drawing_board_<tag>.json` 文件满足本页字段集合、tag 约束、field shape 和 artifact selection；人或 Agent 可以把选定的普通 tag 文件显式加入 `sources.design-json.files`。这不会自动发生，也不代表任意 analysis JSON 都是合法输入。
-
-`drawing_board_aggregate_elements.json` 是独立的 Aggregate element 结构证据，不带 Design JSON `tag`，不能加入 `sources.design-json.files`。不要为了回灌该文件而把 `repository` 添加为 normal tag；`repository` 不在受支持的 Normal Tags 中。
+Flow analysis observes existing graph relationships and emits separate flow JSON and archify candidates. Those files are not Design JSON: do not add them to `sources.design-json.options.files` or invent a tag for them. `repository` is not a supported normal tag.
 
 跨上下文复用 Integration Event 时，可以复制 outbound published-language contract，并显式把 artifact variant 改为 inbound。这个修改是消费上下文的新设计决策；Analyzer 和 Generator 都不会自动改变 event direction。
 

@@ -1,96 +1,50 @@
 package com.only4.keel.plugin.pipeline.generator.flow
 
-import com.only4.keel.plugin.pipeline.json.PipelineJson
 import com.only4.keel.plugin.pipeline.api.AnalysisEdgeModel
 import com.only4.keel.plugin.pipeline.api.AnalysisGraphModel
 import com.only4.keel.plugin.pipeline.api.AnalysisNodeModel
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
-internal data class PlannedFlowEntry(
-    val slug: String,
-    val jsonContent: String,
-    val mermaidText: String,
-    val indexEntry: FlowIndexEntryPayload,
-)
-
-internal data class PlannedFlowSet(
-    val entries: List<PlannedFlowEntry>,
-    val indexJsonContent: String,
-)
-
-internal data class FlowIndexEntryPayload(
-    val entryId: String,
-    val entryType: String,
-    val nodeCount: Int,
-    val edgeCount: Int,
-    val json: String,
-    val mermaid: String,
-)
-
-private data class FlowNodePayload(
-    val id: String,
-    val name: String,
-    val fullName: String,
-    val type: String,
-)
-
-private data class FlowEdgePayload(
+internal data class ProjectedFlowEdge(
     val fromId: String,
     val toId: String,
     val type: String,
-    val label: String?,
-)
-
-private data class FlowEntryPayload(
-    val entryId: String,
-    val entryType: String,
-    val nodeCount: Int,
-    val edgeCount: Int,
-    val nodes: List<FlowNodePayload>,
-    val edges: List<FlowEdgePayload>,
-)
-
-private data class FlowIndexPayload(
-    val inputDirs: List<String>,
-    val entryTypes: List<String>,
-    val entryTypeCounts: Map<String, Int>,
-    val nodeCount: Int,
-    val edgeCount: Int,
-    val flowCount: Int,
-    val flows: List<FlowIndexEntryPayload>,
-)
-
-private data class FlowGraph(
-    val nodes: List<AnalysisNodeModel>,
-    val edges: List<AnalysisEdgeModel>,
-)
-
-private data class EdgeKey(
-    val fromId: String,
-    val toId: String,
-    val type: String,
-    val label: String?,
-)
-
-internal data class FlowProjectionEvidence(
-    val projectedEdge: AnalysisEdgeModel,
-    val rawPath: List<AnalysisEdgeModel>,
-)
+    val rawPaths: List<List<AnalysisEdgeModel>>,
+) {
+    val hasHiddenPath: Boolean
+        get() = rawPaths.any { path -> path.size > 1 }
+}
 
 internal data class CausalProjection(
-    val edges: List<AnalysisEdgeModel>,
+    val edges: List<ProjectedFlowEdge>,
     val entryNodeIds: Set<String>,
-    val evidence: List<FlowProjectionEvidence>,
+    val skippedEntryIds: Set<String>,
 )
 
-private data class HiddenPathState(
-    val nodeId: String,
-    val rawPath: List<AnalysisEdgeModel>,
+private data class ProjectedEdgeKey(
+    val fromId: String,
+    val toId: String,
+    val type: String,
 )
 
-private val flowJsonMapper = PipelineJson.newMapper()
-private val flowJsonWriter = PipelineJson.prettyWriter(flowJsonMapper)
+private data class RawEdgeKey(
+    val fromId: String,
+    val toId: String,
+    val type: String,
+    val label: String?,
+)
+
+private val flowNodeComparator = compareBy<AnalysisNodeModel> { it.id }
+private val causalEdgeComparator = compareBy<AnalysisEdgeModel> { it.fromId }
+    .thenBy { it.toId }
+    .thenBy { it.type }
+    .thenBy { it.label.orEmpty() }
+private val rawPathComparator = Comparator<List<AnalysisEdgeModel>> { left, right ->
+    val leftSignature = left.joinToString("\u0000") { edge -> pathKey(edge) }
+    val rightSignature = right.joinToString("\u0000") { edge -> pathKey(edge) }
+    leftSignature.compareTo(rightSignature)
+}
 
 private const val CommandToCommandHandler = "CommandToCommandHandler"
 private const val CommandHandlerToEntityMethod = "CommandHandlerToEntityMethod"
@@ -129,93 +83,71 @@ private val hiddenCausalNodeTypes = setOf(
     "entitymethod",
 )
 
-private val causalEdgeComparator = compareBy<AnalysisEdgeModel> { it.fromId }
-    .thenBy { it.toId }
-    .thenBy { it.type }
-    .thenBy { it.label.orEmpty() }
+private val explicitCommandTriggerRoles = mapOf(
+    "ControllerMethodToCommand" to "controllermethod",
+    "EndpointHttpBindingToCommand" to "endpointhttpbinding",
+    "EndpointRpcProviderBindingToCommand" to "endpointrpcproviderbinding",
+    "TemporalTriggerMethodToCommand" to "temporaltriggermethod",
+)
 
 internal fun buildPlannedFlows(graph: AnalysisGraphModel): PlannedFlowSet {
     val nodesById = linkedMapOf<String, AnalysisNodeModel>()
     graph.nodes
-        .sortedBy(AnalysisNodeModel::id)
-        .forEach { node ->
-            nodesById.putIfAbsent(node.id, node)
-        }
+        .sortedWith(flowNodeComparator)
+        .forEach { node -> nodesById.putIfAbsent(node.id, node) }
 
     val projection = projectCausalGraph(nodesById, graph.edges)
-    val edges = projection.edges
-    val adjacency = edges.groupBy { it.fromId }
-    val entryNodes = selectRootEntryNodes(nodesById, projection.entryNodeIds, edges)
-
+    val entryNodes = selectRootEntryNodes(nodesById, projection.entryNodeIds, projection.edges)
     val usedSlugs = linkedSetOf<String>()
+
     val plannedEntries = entryNodes.map { entry ->
-        val flowGraph = collectFlow(entry.id, nodesById, adjacency)
+        val reachable = collectReachableEdges(entry.id, projection.edges)
         val slug = slugify(entry.id, usedSlugs)
-        val entryType = if (entry.id == "<anonymous>") "<anonymous>" else entry.type
-        val payload = FlowEntryPayload(
-            entryId = entry.id,
-            entryType = entryType,
-            nodeCount = flowGraph.nodes.size,
-            edgeCount = flowGraph.edges.size,
-            nodes = flowGraph.nodes.map { FlowNodePayload(it.id, it.name, it.fullName, it.type) },
-            edges = flowGraph.edges.map { FlowEdgePayload(it.fromId, it.toId, it.type, it.label) },
-        )
+        val details = reachable
+            .filter(ProjectedFlowEdge::hasHiddenPath)
+            .map { edge -> edge.toDetail(entry.id, nodesById) }
+        val payload = buildFlowPayload(entry, reachable, details, nodesById)
 
         PlannedFlowEntry(
             slug = slug,
-            jsonContent = flowJsonWriter.writeValueAsString(payload),
-            mermaidText = renderMermaid(flowGraph.nodes, flowGraph.edges),
+            jsonContent = renderFlowJson(payload),
+            architectureJsonContent = renderArchifyCandidate(
+                ArchifyCandidateMapper.flowCandidate(slug, payload),
+            ),
+            details = details.map { detail ->
+                PlannedFlowDetail(
+                    id = detail.detailId,
+                    jsonContent = renderFlowDetailJson(detail.payload),
+                    architectureJsonContent = renderArchifyCandidate(
+                        ArchifyCandidateMapper.detailCandidate(detail.detailId, detail.payload),
+                    ),
+                )
+            },
             indexEntry = FlowIndexEntryPayload(
-                entryId = payload.entryId,
-                entryType = payload.entryType,
-                nodeCount = payload.nodeCount,
-                edgeCount = payload.edgeCount,
+                entryId = payload.entry.id,
+                entryType = entry.type,
                 json = "$slug.json",
-                mermaid = "$slug.mmd",
+                architecture = "$slug.architecture.json",
+                nodeCount = payload.nodes.size,
+                edgeCount = payload.edges.size,
+                detailCount = payload.details.size,
             ),
         )
     }
 
-    val entryTypeCounts = linkedMapOf<String, Int>()
-    plannedEntries.forEach { entry ->
-        entryTypeCounts[entry.indexEntry.entryType] = (entryTypeCounts[entry.indexEntry.entryType] ?: 0) + 1
-    }
+    val skipped = projection.skippedEntryIds
+        .sorted()
+        .map { entryId -> FlowSkippedEntryPayload(reason = "not-a-command-entry", entryId = entryId) }
 
     return PlannedFlowSet(
         entries = plannedEntries,
-        indexJsonContent = flowJsonWriter.writeValueAsString(
+        indexJsonContent = renderFlowIndexJson(
             FlowIndexPayload(
-                inputDirs = graph.inputDirs,
-                entryTypes = entryTypeCounts.keys.sorted(),
-                entryTypeCounts = entryTypeCounts.toSortedMap(),
-                nodeCount = nodesById.size,
-                edgeCount = edges.size,
-                flowCount = plannedEntries.size,
-                flows = plannedEntries.map { it.indexEntry },
+                flows = plannedEntries.map(PlannedFlowEntry::indexEntry),
+                skipped = skipped,
             ),
         ),
     )
-}
-
-private fun selectRootEntryNodes(
-    nodesById: Map<String, AnalysisNodeModel>,
-    entryNodeIds: Set<String>,
-    edges: List<AnalysisEdgeModel>,
-): List<AnalysisNodeModel> {
-    val nodesWithUpstream = edges
-        .map { it.toId }
-        .toSet()
-    val nodesWithOutgoing = edges
-        .map { it.fromId }
-        .toSet()
-
-    return entryNodeIds
-        .asSequence()
-        .filterNot { it in nodesWithUpstream }
-        .filter { it in nodesWithOutgoing }
-        .map { entryId -> requireNotNull(nodesById[entryId]) }
-        .sortedBy { it.id }
-        .toList()
 }
 
 internal fun projectCausalGraph(
@@ -233,19 +165,11 @@ internal fun projectCausalGraph(
 
     val rawEdges = edges
         .filter { edge -> isCausalEdge(edge, nodesById) }
-        .distinctBy { EdgeKey(it.fromId, it.toId, it.type, it.label) }
+        .distinctBy { RawEdgeKey(it.fromId, it.toId, it.type, it.label) }
         .sortedWith(causalEdgeComparator)
 
-    rawEdges.forEach { edge ->
-        require(edge.fromId in nodesById) {
-            "Flow causal relationship '${edge.type}' references missing fromId '${edge.fromId}'"
-        }
-        require(edge.toId in nodesById) {
-            "Flow causal relationship '${edge.type}' references missing toId '${edge.toId}'"
-        }
-    }
-
     val outgoingByNode = rawEdges.groupBy(AnalysisEdgeModel::fromId)
+    val allOutgoingByNode = edges.groupBy(AnalysisEdgeModel::fromId)
     val entryNodeIds = nodesById.values
         .asSequence()
         .filter { node ->
@@ -260,72 +184,253 @@ internal fun projectCausalGraph(
         .map(AnalysisNodeModel::id)
         .toSet()
 
-    val evidenceByProjectedEdge = linkedMapOf<EdgeKey, FlowProjectionEvidence>()
+    val rawPathsByEdge = linkedMapOf<ProjectedEdgeKey, MutableList<List<AnalysisEdgeModel>>>()
     visibleNodeIds.sorted().forEach { sourceId ->
         val sourceNode = requireNotNull(nodesById[sourceId])
-        val hiddenQueue = ArrayDeque<HiddenPathState>()
-        val visitedHiddenNodes = linkedSetOf<String>()
 
-        fun acceptPath(path: List<AnalysisEdgeModel>) {
+        fun expand(path: List<AnalysisEdgeModel>, visitedHidden: Set<String>) {
             val terminalEdge = path.last()
             val targetNode = requireNotNull(nodesById[terminalEdge.toId])
-            when {
-                targetNode.id in visibleNodeIds -> {
-                    val projectedEdge = if (path.size == 1) {
-                        terminalEdge
-                    } else {
-                        AnalysisEdgeModel(
-                            fromId = sourceNode.id,
-                            toId = targetNode.id,
-                            type = projectedEdgeType(sourceNode, targetNode),
-                            label = path.asReversed().firstNotNullOfOrNull(AnalysisEdgeModel::label),
-                        )
-                    }
-                    val key = EdgeKey(
-                        projectedEdge.fromId,
-                        projectedEdge.toId,
-                        projectedEdge.type,
-                        projectedEdge.label,
-                    )
-                    evidenceByProjectedEdge.putIfAbsent(
-                        key,
-                        FlowProjectionEvidence(projectedEdge = projectedEdge, rawPath = path),
-                    )
+            if (targetNode.id in visibleNodeIds) {
+                val projectedType = if (path.size == 1) {
+                    terminalEdge.type
+                } else {
+                    projectedEdgeType(sourceNode, targetNode)
                 }
+                rawPathsByEdge
+                    .getOrPut(ProjectedEdgeKey(sourceNode.id, targetNode.id, projectedType)) { mutableListOf() }
+                    .add(path)
+                return
+            }
 
-                targetNode.type.lowercase() in hiddenCausalNodeTypes && visitedHiddenNodes.add(targetNode.id) -> {
-                    hiddenQueue.addLast(HiddenPathState(targetNode.id, path))
-                }
+            val targetRole = canonicalRole(targetNode.type)
+            if (targetRole !in hiddenCausalNodeTypes || targetNode.id in visitedHidden) {
+                return
+            }
+            val nextVisited = visitedHidden + targetNode.id
+            outgoingByNode[targetNode.id].orEmpty().forEach { edge ->
+                expand(path + edge, nextVisited)
             }
         }
 
-        outgoingByNode[sourceId].orEmpty().forEach { edge -> acceptPath(listOf(edge)) }
-        while (hiddenQueue.isNotEmpty()) {
-            val state = hiddenQueue.removeFirst()
-            outgoingByNode[state.nodeId].orEmpty().forEach { edge ->
-                acceptPath(state.rawPath + edge)
+        outgoingByNode[sourceId].orEmpty().forEach { edge ->
+            expand(listOf(edge), emptySet())
+        }
+    }
+
+    val projectedEdges = rawPathsByEdge
+        .map { (key, paths) ->
+            ProjectedFlowEdge(
+                fromId = key.fromId,
+                toId = key.toId,
+                type = key.type,
+                rawPaths = paths
+                    .distinctBy { path -> path.joinToString("\u0000") { edge -> pathKey(edge) } }
+                    .sortedWith(rawPathComparator),
+            )
+        }
+        .sortedWith(compareBy<ProjectedFlowEdge> { it.fromId }.thenBy { it.toId }.thenBy { it.type })
+
+    val skippedEntryIds = nodesById.values
+        .asSequence()
+        .filter { node -> node.id !in entryNodeIds }
+        .filter(::isPotentialEntryNode)
+        .filter { node -> allOutgoingByNode[node.id].orEmpty().isNotEmpty() }
+        .map(AnalysisNodeModel::id)
+        .toSortedSet()
+
+    return CausalProjection(
+        edges = projectedEdges,
+        entryNodeIds = entryNodeIds,
+        skippedEntryIds = skippedEntryIds,
+    )
+}
+
+private fun selectRootEntryNodes(
+    nodesById: Map<String, AnalysisNodeModel>,
+    entryNodeIds: Set<String>,
+    edges: List<ProjectedFlowEdge>,
+): List<AnalysisNodeModel> {
+    val nodesWithUpstream = edges.map(ProjectedFlowEdge::toId).toSet()
+    val nodesWithOutgoing = edges.map(ProjectedFlowEdge::fromId).toSet()
+
+    return entryNodeIds
+        .asSequence()
+        .filterNot { it in nodesWithUpstream }
+        .filter { it in nodesWithOutgoing }
+        .map { entryId -> requireNotNull(nodesById[entryId]) }
+        .sortedWith(flowNodeComparator)
+        .toList()
+}
+
+private fun collectReachableEdges(
+    entryId: String,
+    edges: List<ProjectedFlowEdge>,
+): List<ProjectedFlowEdge> {
+    val adjacency = edges.groupBy(ProjectedFlowEdge::fromId)
+    val visitedNodes = linkedSetOf(entryId)
+    val visitedEdges = linkedSetOf<ProjectedEdgeKey>()
+    val queue = ArrayDeque<String>()
+    queue.addLast(entryId)
+
+    while (queue.isNotEmpty()) {
+        val current = queue.removeFirst()
+        adjacency[current].orEmpty().forEach { edge ->
+            if (visitedEdges.add(ProjectedEdgeKey(edge.fromId, edge.toId, edge.type))) {
+                if (visitedNodes.add(edge.toId)) {
+                    queue.addLast(edge.toId)
+                }
             }
         }
     }
 
-    val evidence = evidenceByProjectedEdge.values
-        .sortedWith(compareBy<FlowProjectionEvidence> { it.projectedEdge.fromId }
-            .thenBy { it.projectedEdge.toId }
-            .thenBy { it.projectedEdge.type }
-            .thenBy { it.projectedEdge.label.orEmpty() })
-    return CausalProjection(
-        edges = evidence.map(FlowProjectionEvidence::projectedEdge),
-        entryNodeIds = entryNodeIds,
-        evidence = evidence,
+    return edges
+        .filter { edge -> ProjectedEdgeKey(edge.fromId, edge.toId, edge.type) in visitedEdges }
+        .sortedWith(compareBy<ProjectedFlowEdge> { it.fromId }.thenBy { it.toId }.thenBy { it.type })
+}
+
+private data class BuiltDetail(
+    val detailId: String,
+    val type: String,
+    val payload: FlowDetailPayload,
+)
+
+private fun ProjectedFlowEdge.toDetail(
+    entryId: String,
+    nodesById: Map<String, AnalysisNodeModel>,
+): BuiltDetail {
+    val detailId = detailId(entryId, fromId, toId, type)
+    val nodeIds = linkedSetOf<String>()
+    val detailEdges = mutableListOf<AnalysisEdgeModel>()
+    rawPaths.forEach { path ->
+        nodeIds.add(fromId)
+        nodeIds.add(toId)
+        path.forEach { edge ->
+            nodeIds.add(edge.fromId)
+            nodeIds.add(edge.toId)
+            detailEdges.add(edge)
+        }
+    }
+
+    val nodes = nodeIds
+        .sorted()
+        .map { nodeId ->
+            val node = requireNotNull(nodesById[nodeId]) {
+                "Flow detail '$detailId' references missing node '$nodeId'"
+            }
+            FlowDetailNodePayload(
+                id = node.id,
+                label = nodeLabel(node),
+                type = node.type,
+            )
+        }
+    val edges = detailEdges
+        .sortedWith(causalEdgeComparator)
+        .map { edge -> FlowEdgePayload(from = edge.fromId, to = edge.toId, kind = edge.type) }
+
+    return BuiltDetail(
+        detailId = detailId,
+        type = type,
+        payload = FlowDetailPayload(
+            id = detailId,
+            entryId = entryId,
+            from = fromId,
+            to = toId,
+            nodes = nodes,
+            edges = edges,
+        ),
     )
 }
 
-private val explicitCommandTriggerRoles = mapOf(
-    "ControllerMethodToCommand" to "controllermethod",
-    "EndpointHttpBindingToCommand" to "endpointhttpbinding",
-    "EndpointRpcProviderBindingToCommand" to "endpointrpcproviderbinding",
-    "TemporalTriggerMethodToCommand" to "temporaltriggermethod",
-)
+private fun buildFlowPayload(
+    entry: AnalysisNodeModel,
+    reachable: List<ProjectedFlowEdge>,
+    details: List<BuiltDetail>,
+    nodesById: Map<String, AnalysisNodeModel>,
+): FlowPayload {
+    val detailByEdge = details.associateBy { detail ->
+        ProjectedEdgeKey(detail.payload.from, detail.payload.to, detail.type)
+    }
+    val nodeIds = linkedSetOf<String>()
+    nodeIds.add(entry.id)
+    reachable.forEach { edge ->
+        nodeIds.add(edge.fromId)
+        nodeIds.add(edge.toId)
+    }
+    val nodes = nodeIds
+        .sorted()
+        .map { nodeId ->
+            val node = requireNotNull(nodesById[nodeId]) {
+                "Flow entry '${entry.id}' references missing node '$nodeId'"
+            }
+            FlowNodePayload(
+                id = nodeId,
+                label = nodeLabel(node),
+                role = if (nodeId == entry.id) "trigger" else flowRole(node),
+            )
+        }
+
+    val edges = mutableListOf<FlowEdgePayload>()
+    val detailRefs = mutableListOf<FlowDetailRefPayload>()
+    reachable.forEach { edge ->
+        val detail = detailByEdge[ProjectedEdgeKey(edge.fromId, edge.toId, edge.type)]
+        if (detail == null) {
+            edges.add(FlowEdgePayload(from = edge.fromId, to = edge.toId, kind = edge.type))
+        } else {
+            val detailNodeId = "detail-${detail.detailId}"
+            edges.add(FlowEdgePayload(from = edge.fromId, to = detailNodeId, kind = "detail"))
+            edges.add(FlowEdgePayload(from = detailNodeId, to = edge.toId, kind = "detail"))
+            detailRefs.add(FlowDetailRefPayload(id = detail.detailId, label = "处理细节"))
+        }
+    }
+
+    val detailNodes = details.map { detail ->
+        FlowNodePayload(
+            id = "detail-${detail.detailId}",
+            label = "处理细节",
+            role = "detail",
+            detail = detail.detailId,
+        )
+    }
+
+    return FlowPayload(
+        entry = FlowEntryRefPayload(id = entry.id, label = nodeLabel(entry)),
+        trigger = triggerOf(entry),
+        nodes = (nodes + detailNodes).sortedBy(FlowNodePayload::id),
+        edges = edges.sortedWith(compareBy<FlowEdgePayload> { it.from }.thenBy { it.to }.thenBy { it.kind }),
+        details = detailRefs,
+    )
+}
+
+private fun flowRole(node: AnalysisNodeModel): String =
+    when (node.type.lowercase()) {
+        "command" -> "command"
+        "domainevent" -> "domain_event"
+        "integrationevent" -> "integration_event"
+        else -> "trigger"
+    }
+
+private fun triggerOf(node: AnalysisNodeModel): String =
+    when (canonicalRole(node.type)) {
+        "temporaltriggermethod" -> "temporal"
+        "controllermethod", "endpointhttpbinding" -> "http"
+        "endpointrpcproviderbinding" -> "rpc"
+        "integrationevent" -> "event"
+        else -> error("Unsupported flow entry type: ${node.type}")
+    }
+
+private fun nodeLabel(node: AnalysisNodeModel): String =
+    node.name.ifBlank { node.fullName.ifBlank { node.id } }
+
+private fun detailId(entryId: String, fromId: String, toId: String, type: String): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest("$entryId|$fromId|$toId|$type".toByteArray(StandardCharsets.UTF_8))
+        .joinToString("") { byte -> "%02x".format(byte) }
+    return digest.take(12)
+}
+
+private fun pathKey(edge: AnalysisEdgeModel): String =
+    "${edge.fromId}\u0001${edge.toId}\u0001${edge.type}\u0001${edge.label.orEmpty()}"
 
 private fun isPotentialCausalRelationshipType(edge: AnalysisEdgeModel): Boolean =
     edge.type in rawCausalEdgeTypes || edge.type in explicitCommandTriggerRoles
@@ -400,108 +505,20 @@ private fun projectionRole(node: AnalysisNodeModel): String =
             .ifBlank { "Entry" }
     }
 
-private fun collectFlow(
-    entryId: String,
-    nodesById: Map<String, AnalysisNodeModel>,
-    adjacency: Map<String, List<AnalysisEdgeModel>>,
-): FlowGraph {
-    val visitedNodes = linkedSetOf(entryId)
-    val visitedEdges = linkedSetOf<EdgeKey>()
-    val stack = ArrayDeque<String>()
-    stack.add(entryId)
-
-    while (stack.isNotEmpty()) {
-        val current = stack.removeLast()
-        adjacency[current].orEmpty().forEach { edge ->
-            val edgeKey = EdgeKey(edge.fromId, edge.toId, edge.type, edge.label)
-            if (!visitedEdges.add(edgeKey)) {
-                return@forEach
-            }
-            if (visitedNodes.add(edge.toId)) {
-                stack.add(edge.toId)
-            }
-        }
-    }
-
-    val nodes = visitedNodes.map { nodeId ->
-        nodesById[nodeId] ?: AnalysisNodeModel(
-            id = nodeId,
-            name = shortName(nodeId),
-            fullName = nodeId,
-            type = "unknown",
-        )
-    }.sortedBy { it.id }
-
-    val edges = visitedEdges.map { edge ->
-        AnalysisEdgeModel(
-            fromId = edge.fromId,
-            toId = edge.toId,
-            type = edge.type,
-            label = edge.label,
-        )
-    }.sortedWith(compareBy<AnalysisEdgeModel> { it.fromId }.thenBy { it.toId }.thenBy { it.type })
-
-    return FlowGraph(nodes = nodes, edges = edges)
-}
-
-private fun renderMermaid(nodes: List<AnalysisNodeModel>, edges: List<AnalysisEdgeModel>): String {
-    val idMap = linkedMapOf<String, String>()
-    val lines = mutableListOf("flowchart TD")
-
-    nodes.forEachIndexed { index, node ->
-        val localId = "N${index + 1}"
-        idMap[node.id] = localId
-        lines.add("  $localId[\"${escapeMermaidQuotedLabel(node.name.ifBlank { node.id })}\"]")
-    }
-
-    edges.forEach { edge ->
-        val fromId = idMap[edge.fromId]
-        val toId = idMap[edge.toId]
-        if (fromId != null && toId != null) {
-            lines.add("  $fromId -->|${sanitize(edge.type)}| $toId")
-        }
-    }
-
-    return lines.joinToString("\n", postfix = "\n")
-}
-
-private fun shortName(id: String): String =
-    id.substringAfterLast("::", id).substringAfterLast('.')
-
-private fun escapeMermaidQuotedLabel(text: String): String =
-    text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\\", "&#92;")
-        .replace("\"", "&quot;")
-        .replace("\r\n", " ")
-        .replace("\n", " ")
-        .replace("\r", " ")
-
-private fun sanitize(text: String): String =
-    text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "'")
-        .replace("\n", " ")
-        .replace("\r", " ")
-
 private fun slugify(text: String, used: MutableSet<String>): String {
-    var slug = text.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
-    if (slug.isEmpty()) {
-        slug = "entry"
+    val base = text
+        .lowercase()
+        .split(Regex("[^a-z0-9]+"))
+        .filter(String::isNotBlank)
+        .joinToString("-")
+        .take(80)
+        .trim('-')
+        .ifEmpty { "entry" }
+    var slug = base
+    var suffix = 2
+    while (!used.add(slug)) {
+        slug = "$base-$suffix"
+        suffix += 1
     }
-    slug = slug.take(80)
-
-    if (used.contains(slug)) {
-        val digest = MessageDigest.getInstance("MD5")
-            .digest(text.toByteArray(StandardCharsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        slug = "${slug}_${digest.take(8)}"
-    }
-
-    used.add(slug)
     return slug
 }

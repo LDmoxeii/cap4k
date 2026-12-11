@@ -22,7 +22,7 @@ import java.nio.file.Files
 class AnalysisMetadataContractIntegrationTest {
 
     @Test
-    fun `custom design template without metadata fails drawing board after real analyzer compilation`() {
+    fun `custom design template without metadata reports design projection diagnostics after real analyzer compilation`() {
         val overrideDir = Files.createTempDirectory("cap4k-design-metadata-opt-out")
         val templateDir = Files.createDirectories(overrideDir.resolve("design"))
         templateDir.resolve("command.kt.peb").toFile().writeText(
@@ -59,7 +59,7 @@ class AnalysisMetadataContractIntegrationTest {
         val nodes = analysisDir.resolve("nodes.json").toFile().readText()
         assertTrue(nodes.contains("demo.application.commands.OptedOutCmd.Request"), nodes)
         assertTrue(nodes.contains("com.only4.keel.analysis.metadata.DesignBlockMetadata"), nodes)
-        val snapshot = IrAnalysisSourceProvider().collect(analysisConfig(analysisDir.toString(), "drawing-board"))
+        val snapshot = IrAnalysisSourceProvider().collect(analysisConfig(analysisDir.toString(), "flow"))
         assertEquals(AgentSnapshotStatus.INVALID, snapshot.designProjection.status)
         assertTrue(snapshot.designProjection.diagnostics.any { it.message.contains("demo.application.commands.OptedOutCmd") })
         assertTrue(snapshot.designProjection.diagnostics.any { it.message.contains("DesignBlockMetadata") })

@@ -2137,9 +2137,10 @@ class PipelinePluginFunctionalTest {
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(analysisPlanFile.toFile().exists())
         assertTrue(analysisPlanFile.readText().contains("\"templateId\": \"flow/index.json.peb\""))
-        assertTrue(projectDir.resolve("flows/OrderController_submit.json").toFile().exists())
-        assertTrue(projectDir.resolve("flows/OrderController_submit.mmd").toFile().exists())
-        assertTrue(projectDir.resolve("flows/index.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.architecture.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
+        assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
@@ -2152,31 +2153,24 @@ class PipelinePluginFunctionalTest {
             .withArguments("keelAnalysisPlan", "keelAnalysisGenerate")
             .build()
 
-        val entryFile = projectDir.resolve("flows/MediaProcessingCompletedIntegrationEvent.json")
-        val mermaidFile = projectDir.resolve("flows/MediaProcessingCompletedIntegrationEvent.mmd")
-        val indexFile = projectDir.resolve("flows/index.json")
+        val flowDir = projectDir.resolve("build/keel/views/flows")
+        val entryFile = flowDir.resolve("mediaprocessingcompletedintegrationevent.json")
+        val candidateFile = flowDir.resolve("mediaprocessingcompletedintegrationevent.architecture.json")
+        val indexFile = flowDir.resolve("index.json")
         val entry = jsonMapper.readTree(entryFile.toFile()).requireObjectNode()
         val index = jsonMapper.readTree(indexFile.toFile()).requireObjectNode()
         val visibleNodeIds = entry.requireArrayNode("nodes")
+            .filter { node -> node.get("role").asText() != "detail" }
             .map { node -> node.get("id").asText() }
             .toSet()
-        val visibleNodeTypes = entry.requireArrayNode("nodes")
-            .map { node -> node.get("type").asText() }
-            .toSet()
-        val edgeTypes = entry.requireArrayNode("edges")
-            .map { edge -> edge.get("type").asText() }
-            .toSet()
-        val mermaid = mermaidFile.readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
         assertTrue(entryFile.toFile().exists())
-        assertTrue(mermaidFile.toFile().exists())
+        assertTrue(candidateFile.toFile().exists())
         assertTrue(indexFile.toFile().exists())
-        assertEquals("MediaProcessingCompletedIntegrationEvent", entry.get("entryId").asText())
-        assertEquals("integrationevent", entry.get("entryType").asText())
-        assertEquals(4, entry.get("nodeCount").asInt())
-        assertEquals(3, entry.get("edgeCount").asInt())
+        assertEquals("MediaProcessingCompletedIntegrationEvent", entry.requireObjectNode("entry").get("id").asText())
+        assertEquals("event", entry.get("trigger").asText())
         assertEquals(
             setOf(
                 "MediaProcessingCompletedIntegrationEvent",
@@ -2186,25 +2180,17 @@ class PipelinePluginFunctionalTest {
             ),
             visibleNodeIds,
         )
-        assertEquals(setOf("integrationevent", "command", "domainevent"), visibleNodeTypes)
+        assertEquals(3, entry.requireArrayNode("details").size())
+        assertEquals(3, entry.requireArrayNode("nodes").count { node -> node.get("role").asText() == "detail" })
+        assertTrue(entry.requireArrayNode("nodes").none { node -> node.get("id").asText().contains("Handler") })
+        assertTrue(entry.requireArrayNode("nodes").none { node -> node.get("id").asText().contains("MediaProcessing::") })
+        assertEquals(1, index.requireArrayNode("flows").size())
         assertEquals(
-            setOf("IntegrationEventToCommand", "CommandToDomainEvent", "DomainEventToCommand"),
-            edgeTypes,
-        )
-        assertEquals(1, index.get("flowCount").asInt())
-        assertEquals(1, index.get("entryTypeCounts").get("integrationevent").asInt())
-        assertEquals(
-            "MediaProcessingCompletedIntegrationEvent.json",
+            "mediaprocessingcompletedintegrationevent.json",
             index.requireArrayNode("flows").single().get("json").asText(),
         )
-        assertTrue(mermaid.contains("MediaProcessingCompletedIntegrationEvent"))
-        assertTrue(mermaid.contains("PublishContentCmd"))
-        assertFalse(mermaid.contains("Handler"))
-        assertFalse(mermaid.contains("MediaProcessing::"))
-        assertFalse(projectDir.resolve("flows/process.json").toFile().exists())
-        assertFalse(projectDir.resolve("flows/process-index.json").toFile().exists())
-        assertFalse(projectDir.resolve("process").toFile().exists())
-        assertFalse(result.output.contains("keelFlow"))
+        assertEquals(3, index.requireArrayNode("flows").single().get("detailCount").asInt())
+        assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
@@ -2237,89 +2223,37 @@ class PipelinePluginFunctionalTest {
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `keelAnalysisGenerate flow artifacts support custom layout output root`() {
-        val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow-layout")
+    fun `keelAnalysisGenerate flow artifacts use the fixed output root`() {
+        val projectDir = Files.createTempDirectory("pipeline-functional-analysis-flow-fixed-root")
         copyFixture(projectDir, "flow-sample")
-        projectDir.updateKeelYaml {
-            it.replaceScalar(listOf("artifactLayout", "flow", "outputRoot"), "build/keel-flows")
-        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
             .withArguments("keelAnalysisPlan", "keelAnalysisGenerate")
             .build()
 
         val analysisPlanFile = projectDir.resolve("build/keel/analysis-plan.json")
-        val analysisPlanContent = analysisPlanFile.readText()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertTrue(analysisPlanContent.contains("\"outputPath\": \"build/keel-flows/OrderController_submit.json\""))
-        assertTrue(projectDir.resolve("build/keel-flows/OrderController_submit.json").toFile().exists())
-        assertTrue(projectDir.resolve("build/keel-flows/OrderController_submit.mmd").toFile().exists())
-        assertTrue(projectDir.resolve("build/keel-flows/index.json").toFile().exists())
-        assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
+        assertTrue(analysisPlanFile.readText().contains("\"outputPath\": \"build/keel/views/flows/ordercontroller-submit.json\""))
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.architecture.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel-flows/index.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)
     @Test
-    fun `keelPlan and keelGenerate ignore flow and drawing board generators`() {
+    fun `keelPlan and keelGenerate ignore analysis generators`() {
         val projectDir = Files.createTempDirectory("pipeline-functional-main-ignores-analysis")
         copyFixture(projectDir, "flow-sample")
-        projectDir.updateKeelYaml {
-            it.upsertSectionChild(
-                section = "artifactLayout",
-                key = "drawingBoard",
-                childBlock = listOf(
-                    "  drawingBoard:",
-                    "    outputRoot: design",
-                ),
-            )
-        }
 
         val result = FunctionalFixtureSupport.runner(projectDir)
             .withArguments("keelPlan", "keelGenerate")
             .build()
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
-        assertFalse(projectDir.resolve("flows/index.json").toFile().exists())
-        assertFalse(projectDir.resolve("design/drawing_board_capability.json").toFile().exists())
-        assertFalse(projectDir.resolve("design/drawing_board_command.json").toFile().exists())
+        assertFalse(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
         assertFalse(projectDir.resolve("build/keel/analysis-plan.json").toFile().exists())
-    }
-    @OptIn(ExperimentalPathApi::class)
-    @Test
-    fun `keelAnalysisGenerate alone rejects incomplete drawing board metadata without replacing outputs`() {
-        val projectDir = Files.createTempDirectory("pipeline-functional-analysis-drawing-missing-metadata")
-        copyFixture(projectDir, "drawing-board-sample")
-        val nodesFile = projectDir.resolve("analysis/app/build/cap4k-code-analysis/nodes.json")
-        nodesFile.writeText(
-            """
-            [
-              {
-                "id": "SubmitOrderCmd",
-                "name": "SubmitOrderCmd",
-                "fullName": "com.acme.demo.application.commands.SubmitOrderCmd",
-                "type": "command",
-                "missingMetadata": ["com.only4.keel.analysis.metadata.DesignBlockMetadata"]
-              }
-            ]
-            """.trimIndent()
-        )
-
-        val outputDir = projectDir.resolve("design")
-        Files.createDirectories(outputDir)
-        val sentinel = outputDir.resolve("sentinel.txt")
-        sentinel.writeText("unchanged")
-
-        val result = FunctionalFixtureSupport.runner(projectDir)
-            .withArguments("keelAnalysisGenerate")
-            .buildAndFail()
-
-        assertTrue(result.output.contains("com.acme.demo.application.commands.SubmitOrderCmd"))
-        assertTrue(result.output.contains("DesignBlockMetadata"))
-        assertTrue(result.output.contains("Analyzer partition 'designProjection' is invalid"))
-        assertTrue(result.output.contains("compileOnly classpath"))
-        assertFalse(projectDir.resolve("design/drawing_board_command.json").toFile().exists())
-        assertEquals("unchanged", sentinel.readText())
     }
 
     @OptIn(ExperimentalPathApi::class)
@@ -2364,9 +2298,9 @@ class PipelinePluginFunctionalTest {
 
         assertTrue(result.output.contains("BUILD SUCCESSFUL"))
         assertTrue(projectDir.resolve("build/cap4k-code-analysis/nodes.json").toFile().exists())
-        assertTrue(projectDir.resolve("flows/OrderController_submit.json").toFile().exists())
-        assertTrue(projectDir.resolve("flows/OrderController_submit.mmd").toFile().exists())
-        assertTrue(projectDir.resolve("flows/index.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/ordercontroller-submit.architecture.json").toFile().exists())
+        assertTrue(projectDir.resolve("build/keel/views/flows/index.json").toFile().exists())
     }
 
     @OptIn(ExperimentalPathApi::class)

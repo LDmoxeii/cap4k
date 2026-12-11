@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Users\\LD_moxeii\\AppData\\Local\\Temp\\keel-archify-a11-run2\\39204a1edb4c.architecture.json",
+    "sha256": "5d889634abfa1bd1c52b5392443bce5b8085c7c987380b8245011fec6de9db21",
+    "bytes": 908
+  },
+  "artifact": {
+    "path": "C:\\Users\\LD_MOX~1\\AppData\\Local\\Temp\\keel-archify-a11-run2\\39204a1edb4c.html",
+    "sha256": "ecb7740d4564175130b2b40cbfec3f7dc31884e20720430e45a43b4108d5f226",
+    "bytes": 925937
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\LD_moxeii\\AppData\\Local\\Temp\\keel-archify-a11-run2\\39204a1edb4c.finalize.json",
+    "summaryReceipt": "C:\\Users\\LD_moxeii\\AppData\\Local\\Temp\\keel-archify-a11-run2\\39204a1edb4c.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\LD_MOX~1\\AppData\\Local\\Temp\\keel-archify-a11-run2\\39204a1edb4c.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T10:04:26.868Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3908,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

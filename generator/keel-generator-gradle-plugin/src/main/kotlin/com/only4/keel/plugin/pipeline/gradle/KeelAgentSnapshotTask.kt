@@ -710,7 +710,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         val plannedByPartition = AgentAnalysisPartitionIds.ALL.associateWith { mutableListOf<String>() }
         val availableByPartition = AgentAnalysisPartitionIds.ALL.associateWith { mutableListOf<String>() }
         report?.items.orEmpty().forEach { item ->
-            val partitionId = analysisPartitionId(item.generatorId, item.outputPath) ?: return@forEach
+            val partitionId = analysisPartitionId(item.generatorId) ?: return@forEach
             val outputPath = displayPath(item.outputPath)
             plannedByPartition.getValue(partitionId) += outputPath
             val outputFile = project.file(item.outputPath)
@@ -720,10 +720,6 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         }
         val requestedPartitions = buildSet {
             if ("flow" in taskConfig.generators) add(AgentAnalysisPartitionIds.GRAPH)
-            if ("drawing-board" in taskConfig.generators) {
-                add(AgentAnalysisPartitionIds.DESIGN_PROJECTION)
-                add(AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE)
-            }
         }
         val planStatus = evidenceStatus(report, freshness.freshness)
         val sourcePathById = observedInput
@@ -860,13 +856,8 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         )
     }
 
-    private fun analysisPartitionId(generatorId: String, outputPath: String): String? = when (generatorId) {
+    private fun analysisPartitionId(generatorId: String): String? = when (generatorId) {
         "flow" -> AgentAnalysisPartitionIds.GRAPH
-        "drawing-board" -> if (outputPath.replace('\\', '/').endsWith("/drawing_board_aggregate_elements.json")) {
-            AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE
-        } else {
-            AgentAnalysisPartitionIds.DESIGN_PROJECTION
-        }
         else -> null
     }
 

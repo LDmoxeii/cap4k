@@ -45,8 +45,6 @@ class ProjectConfigTest {
             config.templates.templateConflictPolicies,
         )
         assertEquals("domain.aggregates", config.artifactLayout.aggregate.packageRoot)
-        assertEquals("flows", config.artifactLayout.flow.outputRoot)
-        assertEquals("design", config.artifactLayout.drawingBoard.outputRoot)
     }
 
     @Test

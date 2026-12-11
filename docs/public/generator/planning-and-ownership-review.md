@@ -22,7 +22,7 @@ source generation plan 的本地产物是 `build/keel/plan.json`。analysis plan
 
 ## Ownership Fields
 
-`generatorId` 表示哪个 generator 计划产出这个 item。它帮助作者区分 aggregate family、design JSON building block、type manifest、analysis flow 或 drawing-board 等来源。
+`generatorId` 表示哪个 generator 计划产出这个 item。它帮助作者区分 aggregate family、design JSON building block、type manifest 和 flow analysis 等来源。
 
 `templateId` 表示首次 materialization 使用哪个模板。模板会影响输出 family 和初始 slot shape；checked-in file 生成后不再由模板同步维护。
 
@@ -31,7 +31,7 @@ source generation plan 的本地产物是 `build/keel/plan.json`。analysis plan
 - `CHECKED_IN_SOURCE`：仓库内的稳定 skeleton 或 type source，通常在 `<module>/src/main/kotlin`。
 - `GENERATED_SOURCE`：build-owned generated source，通常在 `<module>/build/generated/keel/main/kotlin`。
 - `GENERATED_RESOURCE`：build-owned generated resource，通常在 `<module>/build/generated/keel/main/resources`。
-- `OUTPUT_ARTIFACT`：非源码 evidence output；内置 flow 与 drawing-board planner 使用该类型。
+- `OUTPUT_ARTIFACT`：非源码 evidence output；内置 flow planner 使用该类型。
 
 `resolvedOutputRoot` 表示实际输出根。它可以帮助作者检查 source root 是否落在预期 module，而不是只看文件名。
 

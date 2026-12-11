@@ -22,8 +22,6 @@ import com.only4.keel.plugin.pipeline.api.DesignBlockModel
 import com.only4.keel.plugin.pipeline.api.DomainEventModel
 import com.only4.keel.plugin.pipeline.api.DesignElementSnapshot
 import com.only4.keel.plugin.pipeline.api.DesignSpecEntry
-import com.only4.keel.plugin.pipeline.api.DrawingBoardElementModel
-import com.only4.keel.plugin.pipeline.api.DrawingBoardModel
 import com.only4.keel.plugin.pipeline.api.DomainServiceModel
 import com.only4.keel.plugin.pipeline.api.DbColumnSnapshot
 import com.only4.keel.plugin.pipeline.api.DbSchemaSnapshot
@@ -111,14 +109,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             if ("flow" in config.generators) {
                 require(snapshot.graph.status == AgentSnapshotStatus.OK) {
                     analyzerPartitionFailure("graph", snapshot.graph.diagnostics.map { it.message })
-                }
-            }
-            if ("drawing-board" in config.generators) {
-                require(snapshot.designProjection.status == AgentSnapshotStatus.OK) {
-                    analyzerPartitionFailure("designProjection", snapshot.designProjection.diagnostics.map { it.message })
-                }
-                require(snapshot.aggregateStructure.status == AgentSnapshotStatus.OK) {
-                    analyzerPartitionFailure("aggregateStructure", snapshot.aggregateStructure.diagnostics.map { it.message })
                 }
             }
         }
@@ -534,42 +524,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             )
         }
 
-        val drawingBoardElements = analysisSnapshot
-            ?.designProjection
-            ?.designBlocks
-            .orEmpty()
-            .mapNotNull { element ->
-                element.toDrawingBoardElementOrNull(
-                    compiler = semanticCompiler,
-                    artifactLayout = artifactLayout,
-                    config = config,
-                    aggregateEntityMetadata = aggregateEntityMetadata,
-                )
-            }
-            .fold(linkedMapOf<String, DrawingBoardElementModel>()) { acc, element ->
-                val key = drawingBoardElementKey(element)
-                acc[key] = acc[key]?.let { existing -> mergeDrawingBoardElements(existing, element) } ?: element
-                acc
-            }
-            .values
-            .onEach { element ->
-                validateArtifactSelections(
-                    entryName = element.name,
-                    tag = element.tag,
-                    artifacts = element.artifacts,
-                )
-            }
-            .toList()
-            .orEmpty()
-        val drawingBoard = if (drawingBoardElements.isNotEmpty()) {
-            DrawingBoardModel(
-                elements = drawingBoardElements,
-                elementsByTag = drawingBoardElements.groupBy { it.tag },
-            )
-        } else {
-            null
-        }
-
         return CanonicalAssemblyResult(
             model = CanonicalModel(
                 designBlocks = designBlocks,
@@ -579,7 +533,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                 entities = entities,
                 repositories = aggregateModels.mapNotNull { it.third },
                 analysisGraph = analysisGraph,
-                drawingBoard = drawingBoard,
                 aggregateStructure = aggregateElements,
                 sharedEnums = sharedEnums,
                 aggregateRelations = aggregateRelations,
@@ -1036,74 +989,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             else -> error("Unsupported design tag: $tag")
         }
 
-    private fun DesignElementSnapshot.toDrawingBoardElementOrNull(
-        compiler: SemanticValueCompiler,
-        artifactLayout: ArtifactLayoutResolver,
-        config: ProjectConfig,
-        aggregateEntityMetadata: Map<String, AggregateMetadataRecord>,
-    ): DrawingBoardElementModel? {
-        val normalizedTag = normalizeDrawingBoardTag(tag) ?: return null
-        if (normalizedTag !in SupportedDrawingBoardTags) {
-            return null
-        }
-        val recoveredPersist = persist.takeIf { normalizedTag == "domain_event" }
-        val recoveredEventName = eventName.takeIf { normalizedTag in EventNameTags }
-        val recoveredResultFields = resultFields
-            .takeIf { normalizedTag in ResultFieldTags }
-            .orEmpty()
-        val compiled = DesignSpecEntry(
-            tag = normalizedTag,
-            packageName = packageName,
-            name = name,
-            description = description,
-            aggregates = aggregates,
-            persist = recoveredPersist,
-            artifacts = if (artifactsDeclared) artifacts else null,
-            fields = fields,
-            resultFields = recoveredResultFields,
-            eventName = recoveredEventName,
-            operationName = operationName,
-        ).toDesignBlockModel(
-            compiler = compiler,
-            artifactLayout = artifactLayout,
-            config = config,
-            aggregateEntityMetadata = aggregateEntityMetadata,
-            allowRecoveredDomainEventWithoutAggregateMetadata = true,
-            requireCompleteArtifactSet = false,
-        )
-
-        return DrawingBoardElementModel(
-            tag = normalizedTag,
-            packageName = packageName,
-            name = name,
-            description = description,
-            aggregates = aggregates,
-            artifacts = compiled.artifacts,
-            artifactsDeclared = artifactsDeclared,
-            persist = recoveredPersist,
-            request = compiled.request,
-            response = compiled.response,
-            eventName = recoveredEventName,
-            operationName = operationName,
-        )
-    }
-
-    private fun normalizeDrawingBoardTag(tag: String): String? =
-        when (tag.lowercase(Locale.ROOT)) {
-            "command" -> "command"
-            "query" -> "query"
-            "capability" -> "capability"
-            "endpoint" -> "endpoint"
-            "domain_event" -> "domain_event"
-            "integration_event" -> "integration_event"
-            "domain_service" -> "domain_service"
-            else -> null
-        }
-
-    private fun drawingBoardElementKey(element: DrawingBoardElementModel): String {
-        return "${element.tag}|${element.packageName}|${element.name}"
-    }
-
     private fun designBlockKey(block: DesignBlockModel): String {
         return "${block.tag}|${block.packageName}|${block.name}"
     }
@@ -1226,46 +1111,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
 
     private fun SemanticValueDefinition.isEmptyRecoveredFragment(): Boolean =
         fields.isEmpty() && nestedDefinitions.isEmpty() && envelope == null
-
-    private fun mergeDrawingBoardElements(
-        existing: DrawingBoardElementModel,
-        incoming: DrawingBoardElementModel,
-    ): DrawingBoardElementModel {
-        val context = "${existing.tag} ${existing.packageName} ${existing.name}"
-        require(existing.tag == incoming.tag && existing.packageName == incoming.packageName && existing.name == incoming.name) {
-            "cannot merge different drawing-board elements: $context"
-        }
-
-        val artifacts = (existing.artifacts + incoming.artifacts)
-            .distinctBy { it.selectionKey() }
-        validateArtifactSelections(
-            entryName = existing.name,
-            tag = existing.tag,
-            artifacts = artifacts,
-            requireCompleteArtifactSet = false,
-        )
-
-        return existing.copy(
-            description = mergeStringMetadata(context, "description", existing.description, incoming.description),
-            aggregates = mergeListMetadata(context, "aggregates", existing.aggregates, incoming.aggregates),
-            artifacts = artifacts,
-            artifactsDeclared = existing.artifactsDeclared || incoming.artifactsDeclared,
-            persist = mergeBooleanMetadata(context, "persist", existing.persist, incoming.persist),
-            request = mergeNullableSemanticValueDefinition(context, "fields", existing.request, incoming.request),
-            response = when {
-                existing.response == null -> incoming.response
-                incoming.response == null -> existing.response
-                else -> mergeSemanticValueDefinition(
-                    context,
-                    "resultFields",
-                    requireNotNull(existing.response),
-                    requireNotNull(incoming.response),
-                )
-            },
-            eventName = mergeNullableStringMetadata(context, "eventName", existing.eventName, incoming.eventName),
-            operationName = mergeNullableStringMetadata(context, "operationName", existing.operationName, incoming.operationName),
-        )
-    }
 
     private fun mergeNullableStringMetadata(
         context: String,
@@ -2275,15 +2120,6 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
         val PageFieldNames = setOf("pageNum", "pageSize")
         val VariantFamilies = setOf("query", "integration-event")
 
-        val SupportedDrawingBoardTags = setOf(
-            "command",
-            "query",
-            "capability",
-            "endpoint",
-            "domain_event",
-            "integration_event",
-            "domain_service",
-        )
         val UpperCamelSplitRegex = Regex("(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+")
 
         fun lowerCamelIdentifier(value: String): String {

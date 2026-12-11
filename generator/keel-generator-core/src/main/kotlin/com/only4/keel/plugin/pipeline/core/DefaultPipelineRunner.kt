@@ -201,11 +201,12 @@ class DefaultPipelineRunner(
     }
 
     private companion object {
-        val observationOutputGeneratorIds = setOf("drawing-board", "flow")
+        val observationOutputGeneratorIds = setOf("flow")
         val observationOutputTemplateIds = setOf(
-            "drawing-board/document.json.peb",
             "flow/entry.json.peb",
-            "flow/entry.mmd.peb",
+            "flow/entry.architecture.json.peb",
+            "flow/detail.json.peb",
+            "flow/detail.architecture.json.peb",
             "flow/index.json.peb",
         )
     }

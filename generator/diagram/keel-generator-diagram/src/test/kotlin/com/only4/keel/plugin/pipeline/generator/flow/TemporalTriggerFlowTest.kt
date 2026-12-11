@@ -1,23 +1,27 @@
 package com.only4.keel.plugin.pipeline.generator.flow
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.only4.keel.plugin.pipeline.api.AnalysisEdgeModel
 import com.only4.keel.plugin.pipeline.api.AnalysisGraphModel
 import com.only4.keel.plugin.pipeline.api.AnalysisNodeModel
-import com.only4.keel.plugin.pipeline.api.ArtifactLayoutConfig
+import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.CanonicalModel
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
-import com.only4.keel.plugin.pipeline.api.OutputRootLayout
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
+import com.only4.keel.plugin.pipeline.json.PipelineJson
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TemporalTriggerFlowTest {
+    private val jsonMapper = PipelineJson.newMapper()
+
     @Test
-    fun `temporal trigger method produces one entry json mermaid and index record`() {
+    fun `temporal trigger method produces flow data candidate and index without endpoint binding`() {
         val plan = plan(
             nodes = listOf(
                 node("demo.CatalogSchedule::refresh", "temporaltriggermethod"),
@@ -32,22 +36,26 @@ class TemporalTriggerFlowTest {
             ),
         )
 
-        val entryJson = plan.single { it.templateId == "flow/entry.json.peb" }.context.getValue("jsonContent") as String
-        val mermaid = plan.single { it.templateId == "flow/entry.mmd.peb" }.context.getValue("mermaidText") as String
-        val index = plan.single { it.templateId == "flow/index.json.peb" }.context.getValue("jsonContent") as String
-
         assertEquals(3, plan.size)
-        assertTrue(entryJson.contains("\"entryId\": \"demo.CatalogSchedule::refresh\""), entryJson)
-        assertTrue(entryJson.contains("\"entryType\": \"temporaltriggermethod\""), entryJson)
-        assertTrue(entryJson.contains("\"TemporalTriggerMethodToCommand\""), entryJson)
-        assertTrue(mermaid.contains("CatalogSchedule::refresh"), mermaid)
-        assertTrue(mermaid.contains("TemporalTriggerMethodToCommand"), mermaid)
-        assertTrue(index.contains("\"flowCount\": 1"), index)
-        assertTrue(index.contains("\"temporaltriggermethod\": 1"), index)
+        val flow = plan.json("build/keel/views/flows/demo-catalogschedule-refresh.json")
+        val index = plan.json("build/keel/views/flows/index.json")
+
+        assertEquals("demo.CatalogSchedule::refresh", flow.get("entry").get("id").asText())
+        assertEquals("temporal", flow.get("trigger").asText())
+        assertEquals("demo.CatalogSchedule::refresh", flow.get("nodes").first().get("id").asText())
+        assertEquals("trigger", flow.get("nodes").first().get("role").asText())
+        assertEquals("demo.RefreshCatalogCmd", flow.get("nodes").last().get("id").asText())
+        assertEquals("command", flow.get("nodes").last().get("role").asText())
+        assertEquals(
+            "TemporalTriggerMethodToCommand",
+            flow.get("edges").single().get("kind").asText(),
+        )
+        assertEquals(1, index.get("flows").size())
+        assertEquals("temporaltriggermethod", index.get("flows").single().get("entryType").asText())
     }
 
     @Test
-    fun `temporal trigger method with only query and capability evidence produces zero flows`() {
+    fun `temporal trigger method with only query and capability evidence is skipped`() {
         val plan = plan(
             nodes = listOf(
                 node("demo.CatalogSchedule::inspect", "temporaltriggermethod"),
@@ -64,8 +72,9 @@ class TemporalTriggerFlowTest {
             ),
         )
 
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertTrue((plan.single().context.getValue("jsonContent") as String).contains("\"flowCount\": 0"))
+        val index = plan.json("build/keel/views/flows/index.json")
+        assertEquals(0, index.get("flows").size())
+        assertEquals("not-a-command-entry", index.get("skipped").single().get("reason").asText())
     }
 
     @Test
@@ -76,17 +85,13 @@ class TemporalTriggerFlowTest {
                 node("demo.SubmitOrderCmd", "command"),
             ),
             edges = listOf(
-                edge(
-                    "demo.OrderRpc::submit",
-                    "demo.SubmitOrderCmd",
-                    "RpcSenderMethodToCommand",
-                ),
+                edge("demo.OrderRpc::submit", "demo.SubmitOrderCmd", "RpcSenderMethodToCommand"),
             ),
         )
 
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        val index = plan.single().context.getValue("jsonContent") as String
-        assertTrue(index.contains("\"flowCount\": 0"), index)
+        val index = plan.json("build/keel/views/flows/index.json")
+        assertEquals(0, index.get("flows").size())
+        assertFalse(index.get("skipped").any { it.get("entryId").asText() == "demo.OrderRpc::submit" })
     }
 
     @Test
@@ -97,16 +102,11 @@ class TemporalTriggerFlowTest {
                 node("demo.RefreshCatalogCmd", "command"),
             ),
             edges = listOf(
-                edge(
-                    "demo.CatalogSchedule::refresh",
-                    "demo.RefreshCatalogCmd",
-                    "ControllerMethodToCommand",
-                ),
+                edge("demo.CatalogSchedule::refresh", "demo.RefreshCatalogCmd", "ControllerMethodToCommand"),
             ),
         )
 
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertTrue((plan.single().context.getValue("jsonContent") as String).contains("\"flowCount\": 0"))
+        assertEquals(0, plan.json("build/keel/views/flows/index.json").get("flows").size())
     }
 
     @Test
@@ -121,8 +121,7 @@ class TemporalTriggerFlowTest {
             ),
         )
 
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertTrue((plan.single().context.getValue("jsonContent") as String).contains("\"flowCount\": 0"))
+        assertEquals(0, plan.json("build/keel/views/flows/index.json").get("flows").size())
     }
 
     @Test
@@ -132,16 +131,19 @@ class TemporalTriggerFlowTest {
             edges = listOf(edge("endpoint-http:booking.create", "demo.CreateBookingCmd", "EndpointHttpBindingToCommand")),
         )
         assertEquals(3, commandPlan.size)
-        val commandIndex = commandPlan.single { it.templateId == "flow/index.json.peb" }.context.getValue("jsonContent") as String
-        assertTrue(commandIndex.contains("\"flowCount\": 1"), commandIndex)
-        assertTrue(commandIndex.contains("\"endpointhttpbinding\": 1"), commandIndex)
+        val commandFlow = commandPlan.json("build/keel/views/flows/endpoint-http-booking-create.json")
+        assertEquals("http", commandFlow.get("trigger").asText())
+        assertEquals(
+            "endpoint-http:booking.create",
+            commandPlan.json("build/keel/views/flows/index.json").get("flows").single().get("entryId").asText(),
+        )
 
         val queryPlan = plan(
             nodes = listOf(node("endpoint-http:booking.read", "endpointhttpbinding"), node("demo.ReadBookingQuery", "query")),
             edges = listOf(edge("endpoint-http:booking.read", "demo.ReadBookingQuery", "EndpointHttpBindingToQuery")),
         )
-        assertEquals(listOf("flow/index.json.peb"), queryPlan.map { it.templateId })
-        assertTrue((queryPlan.single().context.getValue("jsonContent") as String).contains("\"flowCount\": 0"))
+        assertEquals(listOf("build/keel/views/flows/index.json"), queryPlan.map(ArtifactPlanItem::outputPath))
+        assertEquals(0, queryPlan.json("build/keel/views/flows/index.json").get("flows").size())
     }
 
     @Test
@@ -151,21 +153,22 @@ class TemporalTriggerFlowTest {
             edges = listOf(edge("endpoint-rpc:booking-service:booking.create", "demo.CreateBookingCmd", "EndpointRpcProviderBindingToCommand")),
         )
         assertEquals(3, commandPlan.size)
-        val commandIndex = commandPlan.single { it.templateId == "flow/index.json.peb" }.context.getValue("jsonContent") as String
-        assertTrue(commandIndex.contains("\"flowCount\": 1"), commandIndex)
-        assertTrue(commandIndex.contains("\"endpointrpcproviderbinding\": 1"), commandIndex)
+        assertEquals(
+            "rpc",
+            commandPlan.json("build/keel/views/flows/endpoint-rpc-booking-service-booking-create.json")
+                .get("trigger").asText(),
+        )
 
         val queryPlan = plan(
             nodes = listOf(node("endpoint-rpc:booking-service:booking.read", "endpointrpcproviderbinding"), node("demo.ReadBookingQuery", "query")),
             edges = listOf(edge("endpoint-rpc:booking-service:booking.read", "demo.ReadBookingQuery", "EndpointRpcProviderBindingToQuery")),
         )
-        assertEquals(listOf("flow/index.json.peb"), queryPlan.map { it.templateId })
-        assertTrue((queryPlan.single().context.getValue("jsonContent") as String).contains("\"flowCount\": 0"))
+        assertEquals(0, queryPlan.json("build/keel/views/flows/index.json").get("flows").size())
     }
 
     @Test
-    fun `http and rpc Provider bindings for one operation remain two actor roots with shared command`() {
-        val flowPlan = plan(
+    fun `http and rpc provider bindings for one operation remain two roots with shared command`() {
+        val plan = plan(
             nodes = listOf(
                 node("endpoint-http:booking.create", "endpointhttpbinding"),
                 node("endpoint-rpc:booking-service:booking.create", "endpointrpcproviderbinding"),
@@ -181,18 +184,18 @@ class TemporalTriggerFlowTest {
             ),
         )
 
-        assertEquals(5, flowPlan.size)
-        val index = flowPlan.single { it.templateId == "flow/index.json.peb" }.context.getValue("jsonContent") as String
-        assertTrue(index.contains("\"flowCount\": 2"), index)
-        assertTrue(index.contains("\"endpointhttpbinding\": 1"), index)
-        assertTrue(index.contains("\"endpointrpcproviderbinding\": 1"), index)
-        val entries = flowPlan.filter { it.templateId == "flow/entry.json.peb" }
+        assertEquals(5, plan.size)
+        val index = plan.json("build/keel/views/flows/index.json")
+        assertEquals(2, index.get("flows").size())
+        val entries = plan.filter { it.templateId == "flow/entry.json.peb" }
             .map { it.context.getValue("jsonContent") as String }
         assertEquals(2, entries.size)
         assertTrue(entries.any { it.contains("endpoint-http:booking.create") })
         assertTrue(entries.any { it.contains("endpoint-rpc:booking-service:booking.create") })
         assertTrue(entries.all { it.contains("demo.CreateBookingCmd") })
+        assertFalse(entries.any { it.contains("Handler") })
     }
+
     private fun plan(
         nodes: List<AnalysisNodeModel>,
         edges: List<AnalysisEdgeModel>,
@@ -204,7 +207,6 @@ class TemporalTriggerFlowTest {
             sources = emptyMap(),
             generators = mapOf("flow" to GeneratorConfig()),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
-            artifactLayout = ArtifactLayoutConfig(flow = OutputRootLayout("flows")),
         ),
         CanonicalModel(
             analysisGraph = AnalysisGraphModel(
@@ -218,4 +220,9 @@ class TemporalTriggerFlowTest {
     private fun node(id: String, type: String) = AnalysisNodeModel(id, id, id, type)
 
     private fun edge(fromId: String, toId: String, type: String) = AnalysisEdgeModel(fromId, toId, type)
+
+    private fun List<ArtifactPlanItem>.json(outputPath: String): JsonNode {
+        val item = single { it.outputPath == outputPath }
+        return jsonMapper.readTree(item.context.getValue("jsonContent") as String)
+    }
 }

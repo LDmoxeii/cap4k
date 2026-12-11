@@ -109,7 +109,7 @@ keelAnalysisPlan -> keelAnalysisGenerate
 
 ## Analysis Task Boundary
 
-`keelAnalysisPlan` 和 `keelAnalysisGenerate` 不属于 ordinary source generation。它们使用 `sources.irAnalysis.inputDirs`、source id `ir-analysis`，并 route 到 generator ids `flow` 和 `drawing-board`。
+`keelAnalysisPlan` 和 `keelAnalysisGenerate` 不属于 ordinary source generation。它们使用 `sources.ir-analysis.options.inputDirs`、source id `ir-analysis`，并 route 到 generator id `flow`。
 
 analysis tasks 读取 compiler analysis output root：
 
@@ -117,7 +117,7 @@ analysis tasks 读取 compiler analysis output root：
 build/cap4k-code-analysis
 ```
 
-必要 IR input 是 `nodes.json`、`rels.json` 和 `aggregate-elements.json`；没有 Aggregate element 时后者也必须存在并写为 `[]`。`design-elements.json` 仍是可选 input，compiler 会输出这四个文件。Analysis output 用于观察现有代码结构，帮助 verification 看 controller、subscriber、job、Command、Query、Capability flow 与 Aggregate element 如何连接。Drawing Board 的 Aggregate element 文件是结构证据，不是 Design JSON；analysis outputs 不生成 source skeleton。
+Flow 读取 `nodes.json` 和 `rels.json`；其他 compiler analysis files 可同时存在。Analysis output 用于观察现有代码结构，帮助 verification 检查真实入口、Command 与 Domain/Integration Event 之间的 causal flow；analysis outputs 不生成 source skeleton。
 
 analysis evidence 详见 [Analysis Evidence](analysis-evidence.md) 和 [Analysis Outputs](../reference/analysis-outputs.md)。
 
@@ -128,6 +128,6 @@ analysis evidence 详见 [Analysis Evidence](analysis-evidence.md) 和 [Analysis
 - 先读 plan，再 materialize output。
 - 先区分 checked-in skeleton、build-owned generated source 与 generated resource，再决定在哪里写业务逻辑或装配 metadata。
 - 确认 checked-in item 固定 `SKIP`，并单独审查 build-owned output 的 `conflictPolicy`。
-- 先理解 analysis tasks 的观察边界，再把 flow/drawing-board evidence 用于 verification。
+- 先理解 analysis tasks 的观察边界，再把 flow evidence 用于 verification。
 
 public docs 把任务名解释成 authoring loop 中的证据和 ownership 节点，而不是把它们当作线性命令清单。

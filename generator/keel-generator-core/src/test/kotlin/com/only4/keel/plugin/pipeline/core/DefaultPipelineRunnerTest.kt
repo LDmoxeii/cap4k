@@ -174,13 +174,6 @@ class DefaultPipelineRunnerTest {
 
     @Test
     fun `observation generators run without generator config keys and checked-in outputs stay skip`() {
-        val drawingBoardItem = ArtifactPlanItem(
-            generatorId = "drawing-board",
-            moduleRole = "project",
-            templateId = "drawing-board/document.json.peb",
-            outputPath = "design/drawing_board_query.json",
-            conflictPolicy = ConflictPolicy.SKIP,
-        )
         val flowItem = ArtifactPlanItem(
             generatorId = "flow",
             moduleRole = "project",
@@ -195,9 +188,6 @@ class DefaultPipelineRunnerTest {
         }
         val assembly = CanonicalAssemblyResult(
             CanonicalModel(
-                drawingBoard = com.only4.keel.plugin.pipeline.api.DrawingBoardModel(
-                    elements = emptyList(),
-                ),
                 analysisGraph = com.only4.keel.plugin.pipeline.api.AnalysisGraphModel(
                     inputDirs = listOf("app/build/cap4k-code-analysis"),
                     nodes = emptyList(),
@@ -210,12 +200,6 @@ class DefaultPipelineRunnerTest {
         val runner = DefaultPipelineRunner(
             sources = listOf(sourceProvider),
             generators = listOf(
-                object : GeneratorProvider {
-                    override val id: String = "drawing-board"
-
-                    override fun plan(config: ProjectConfig, model: CanonicalModel): List<ArtifactPlanItem> =
-                        listOf(drawingBoardItem)
-                },
                 object : GeneratorProvider {
                     override val id: String = "flow"
 
@@ -248,7 +232,6 @@ class DefaultPipelineRunnerTest {
         )
 
         val expectedItems = listOf(
-            drawingBoardItem.copy(conflictPolicy = ConflictPolicy.SKIP),
             flowItem.copy(conflictPolicy = ConflictPolicy.SKIP),
         )
 
@@ -286,13 +269,6 @@ class DefaultPipelineRunnerTest {
 
     @Test
     fun `template conflict override cannot override checked-in skip policy`() {
-        val drawingBoardItem = ArtifactPlanItem(
-            generatorId = "drawing-board",
-            moduleRole = "project",
-            templateId = "drawing-board/document.json.peb",
-            outputPath = "design/drawing_board_query.json",
-            conflictPolicy = ConflictPolicy.SKIP,
-        )
         val flowItem = ArtifactPlanItem(
             generatorId = "flow",
             moduleRole = "project",
@@ -302,24 +278,19 @@ class DefaultPipelineRunnerTest {
         )
 
         val result = runWithCapturedPlanItems(
-            plannedItems = listOf(drawingBoardItem, flowItem),
+            plannedItems = listOf(flowItem),
             config = configuredConfig(
-                generators = mapOf(
-                    "drawing-board" to GeneratorConfig(),
-                ),
                 templates = TemplateConfig(
                     preset = "default",
                     overrideDirs = emptyList(),
                     conflictPolicy = ConflictPolicy.FAIL,
                     templateConflictPolicies = mapOf(
-                        "drawing-board/document.json.peb" to ConflictPolicy.FAIL,
                         "flow/entry.json.peb" to ConflictPolicy.FAIL,
                     ),
                 ),
             ),
             transformPlanItem = {
                 when (it.templateId) {
-                    "drawing-board/document.json.peb" -> it.copy(conflictPolicy = ConflictPolicy.SKIP)
                     "flow/entry.json.peb" -> it.copy(conflictPolicy = ConflictPolicy.SKIP)
                     else -> it
                 }
@@ -327,7 +298,6 @@ class DefaultPipelineRunnerTest {
         )
 
         assertEquals(ConflictPolicy.SKIP, result.rendererReceivedPlanItems[0].conflictPolicy)
-        assertEquals(ConflictPolicy.SKIP, result.rendererReceivedPlanItems[1].conflictPolicy)
     }
 
     @Test
@@ -367,7 +337,7 @@ class DefaultPipelineRunnerTest {
             outputPath = "demo-application/src/main/kotlin/com/acme/demo/application/commands/CreateOrderCmd.kt",
             conflictPolicy = ConflictPolicy.SKIP,
         )
-        val transformedItem = checkedInItem.copy(generatorId = "drawing-board")
+        val transformedItem = checkedInItem.copy(generatorId = "flow")
 
         val result = runWithCapturedPlanItems(
             plannedItems = listOf(checkedInItem),

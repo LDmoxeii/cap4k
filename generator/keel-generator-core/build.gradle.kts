@@ -16,7 +16,6 @@ dependencies {
     implementation(project(":generator:plan:keel-generator-plan-types"))
     implementation(project(":generator:plan:keel-generator-plan-aggregate"))
     implementation(project(":generator:diagram:keel-generator-diagram"))
-    implementation(project(":generator:diagram:keel-generator-drawing-board"))
     implementation(project(":generator:source:keel-generator-source-db"))
     implementation(project(":generator:source:keel-generator-source-design-json"))
     implementation(project(":generator:source:keel-generator-source-enum-manifest"))

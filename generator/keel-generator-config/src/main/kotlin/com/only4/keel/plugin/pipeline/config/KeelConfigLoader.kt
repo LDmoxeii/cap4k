@@ -11,7 +11,6 @@ import com.only4.keel.plugin.pipeline.api.ArtifactLayoutRule
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.ManagedFieldDefaultsConfig
-import com.only4.keel.plugin.pipeline.api.OutputRootLayout
 import com.only4.keel.plugin.pipeline.api.PackageLayout
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
@@ -70,7 +69,6 @@ object KeelConfigLoader {
     private val templateKeys = setOf("preset", "overrideDirs", "conflictPolicy", "templateConflictPolicies")
     private val managedFieldKeys = setOf("identifierDefaultPolicy", "columnPolicyDefaults")
     private val packageLayoutKeys = setOf("packageRoot", "packageSuffix", "defaultPackage")
-    private val outputRootLayoutKeys = setOf("outputRoot")
     private val artifactRuleKeys = setOf("id")
 
     private val packageLayoutNames = listOf(
@@ -90,9 +88,8 @@ object KeelConfigLoader {
         "designIntegrationEventSubscriber",
         "designDomainServicePackage",
     )
-    private val outputRootLayoutNames = listOf("flow", "drawingBoard")
     private val artifactRuleNames = listOf("designDomainService", "valueObject", "valueObjectJsonConverter")
-    private val artifactLayoutKeys = (packageLayoutNames + outputRootLayoutNames + artifactRuleNames).toSet()
+    private val artifactLayoutKeys = (packageLayoutNames + artifactRuleNames).toSet()
 
     private val reservedTypeNames = setOf(
         "Any", "Array", "Boolean", "Byte", "Char", "Collection", "Double", "Float", "Int",
@@ -633,12 +630,6 @@ object KeelConfigLoader {
                 parsePackageLayout(value, "artifactLayout.$name", default)
             } ?: default
         }
-        val outputRoots = outputRootLayoutNames.associateWith { name ->
-            val default = outputRootLayoutOf(defaults, name)
-            node.fieldOrNull(name)?.let { value ->
-                parseOutputRootLayout(value, "artifactLayout.$name", default)
-            } ?: default
-        }
         val rules = artifactRuleNames.associateWith { name ->
             val default = artifactRuleOf(defaults, name)
             node.fieldOrNull(name)?.let { value ->
@@ -651,8 +642,6 @@ object KeelConfigLoader {
             aggregateSchema = packageLayouts.getValue("aggregateSchema"),
             aggregateRepository = packageLayouts.getValue("aggregateRepository"),
             aggregateSharedEnum = packageLayouts.getValue("aggregateSharedEnum"),
-            flow = outputRoots.getValue("flow"),
-            drawingBoard = outputRoots.getValue("drawingBoard"),
             designEndpoint = packageLayouts.getValue("designEndpoint"),
             designCommand = packageLayouts.getValue("designCommand"),
             designQuery = packageLayouts.getValue("designQuery"),
@@ -689,21 +678,6 @@ object KeelConfigLoader {
                 validatePackageFragment(fragment, "$path.defaultPackage")
                 fragment
             } ?: default.defaultPackage,
-        )
-    }
-
-    private fun parseOutputRootLayout(node: JsonNode, path: String, default: OutputRootLayout): OutputRootLayout {
-        node.requireObject(path)
-        node.rejectUnknownKeys(path, outputRootLayoutKeys)
-        return OutputRootLayout(
-            outputRoot = node.fieldOrNull("outputRoot")?.let { value ->
-                val root = value.requireText("$path.outputRoot")
-                try {
-                    ArtifactLayoutResolver.normalizeOutputRoot(root, path)
-                } catch (failure: IllegalArgumentException) {
-                    throw KeelConfigException("$path.outputRoot", "${failure.message}", failure)
-                }
-            } ?: default.outputRoot,
         )
     }
 
@@ -786,12 +760,6 @@ object KeelConfigLoader {
         "designIntegrationEventSubscriber" -> layout.designIntegrationEventSubscriber
         "designDomainServicePackage" -> layout.designDomainServicePackage
         else -> error("unknown package layout: $name")
-    }
-
-    private fun outputRootLayoutOf(layout: ArtifactLayoutConfig, name: String): OutputRootLayout = when (name) {
-        "flow" -> layout.flow
-        "drawingBoard" -> layout.drawingBoard
-        else -> error("unknown output root layout: $name")
     }
 
     private fun artifactRuleOf(layout: ArtifactLayoutConfig, name: String): ArtifactLayoutRule = when (name) {

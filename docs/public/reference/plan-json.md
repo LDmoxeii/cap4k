@@ -50,7 +50,7 @@
 | `CHECKED_IN_SOURCE` | first-materialized committed source skeleton or type source，通常位于 `<module>/src/main/kotlin`；existing file 固定 SKIP。 |
 | `GENERATED_SOURCE` | build-owned generated source，位于 `<module>/build/generated/keel/main/kotlin`。 |
 | `GENERATED_RESOURCE` | build-owned generated resource，位于 `<module>/build/generated/keel/main/resources`；例如生成的 Spring auto-configuration metadata。 |
-| `OUTPUT_ARTIFACT` | non-source evidence output；内置 flow 与 drawing-board planner 使用此 ownership。 |
+| `OUTPUT_ARTIFACT` | non-source evidence output；内置 flow planner 使用此 ownership。 |
 <!-- /CAPABILITY_CONTRACT:OUTPUT_KINDS -->
 
 ## Conflict Policy Reading
@@ -67,4 +67,4 @@
 
 ## Analysis Plan
 
-`analysis-plan.json` 属于 analysis/observation output。它应把 source id `ir-analysis` route 到 generator ids `flow` 和 `drawing-board`。不要把它读成 ordinary source generation plan。
+`analysis-plan.json` 属于 analysis/observation output。它应把 source id `ir-analysis` route 到 generator id `flow`，planned paths 固定在 `build/keel/views/flows/`。不要把它读成 ordinary source generation plan。

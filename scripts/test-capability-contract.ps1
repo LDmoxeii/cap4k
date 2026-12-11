@@ -149,7 +149,7 @@ try {
 
     $readmePath = Join-Path $tempRoot 'README.md'
     $readme = Get-Content -LiteralPath $readmePath -Raw -Encoding UTF8
-    $readme = $readme.Replace('- `keelAnalysisGenerate`：生成代码分析、流程和 drawing-board 等证据。', '')
+    $readme = $readme.Replace('- `keelAnalysisGenerate`：生成固定在 `build/keel/views/flows/` 的 Flow JSON、archify candidates 与 detail 子图。', '')
     Set-Content -LiteralPath $readmePath -Value $readme -Encoding utf8NoBOM
     Invoke-ManagedDriftFixture -Root $tempRoot -Patterns @('(?s)PUBLIC_TASKS drift.*keelAnalysisGenerate')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination $readmePath -Force

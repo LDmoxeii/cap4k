@@ -57,8 +57,8 @@
 
 - `ContentStudioHappyPathHttpSmokeTest`
 - `MediaProcessingCallbackIntegrationEventSmokeTest`
-- `analysis/flows/index.json`
-- `analysis/flows/*.json`
-- `analysis/flows/*.mmd`
+- 本地 `build/keel/views/flows/index.json`
+- 本地 `build/keel/views/flows/<slug>.json`
+- 本地 `build/keel/views/flows/<slug>.architecture.json`
 
-这些 evidence surfaces 用来交叉检查 HTTP path、controller flow、integration-event subscriber flow 和 application command flow 是否和手工 `.http` 路径一致。
+这些 evidence surfaces 用来交叉检查 HTTP path、controller flow、integration-event subscriber flow 和 application command flow 是否和手工 `.http` 路径一致。flow 输出在本地 analysis 入口运行后生成，不进入提交源码面。

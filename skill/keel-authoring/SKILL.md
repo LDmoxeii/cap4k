@@ -26,7 +26,7 @@ If Gradle fails before the Agent API task starts, use the ordinary Gradle failur
 - Use supported catalog to learn what the installed version can do and effective project state to learn what is ready here; never conflate them.
 - Prepare supported inputs, review plan and diagnostics, then run mutation tasks. Do not handwrite a generator-supported parallel skeleton.
 - Put durable business logic only in checked-in author-owned surfaces or explicit handwritten exceptions. Never edit build-owned generated source or generated evidence as source truth.
-- Treat analyzer output as observation, not business truth or automatic generator input. A current-contract Drawing Board file may be explicitly registered as Design JSON after reviewing context ownership and any event-direction decision.
+- Treat analyzer output as observation, not business truth or generator input. Analysis outputs cannot be registered as Design JSON inputs.
 - When reading `analysis.json` v2, select the operation-owned Analyzer partition and inspect its local status, sources, freshness, outputs, and diagnostics; the section status is not a substitute for partition evidence.
 - Keep Domain Events as explicit immutable historical facts; never relax the Aggregate/Entity payload boundary.
 - Do not assume a provider or tactical carrier exists. Read the machine catalog and report unsupported/provider-owned boundaries honestly.

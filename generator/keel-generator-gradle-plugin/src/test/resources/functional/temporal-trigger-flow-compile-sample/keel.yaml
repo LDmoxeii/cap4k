@@ -11,6 +11,3 @@ generators:
 templates:
   overrideDirs:
   - template-overrides
-artifactLayout:
-  flow:
-    outputRoot: flows

@@ -18,6 +18,6 @@
 
 读架构页时，先看 [Architecture](../architecture/index.md) 对四层职责的说明，再用本章里的参考项目映射到 `domain`、`application`、`adapter`、`start` 四个模块。这样可以把 Clean Architecture 规则、generated skeleton、handwritten logic 和测试边界放在同一组文件里检查。
 
-真正要理解完整代码时，请进入 sibling repo `cap4k-reference-content-studio`。已提交的 inspection surfaces 包括 `design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、`.http` 文件、smoke tests、contract tests、domain tests、`analysis/flows` 和 `analysis/drawing-board` 产物。
+真正要理解完整代码时，请进入 sibling repo `cap4k-reference-content-studio`。inspection surfaces 包括 `design/design.json`、`design/value-objects.json`、`design/enums.json`、schema、source、`.http` 文件、smoke tests、contract tests 和 domain tests。
 
-运行 README 中的 generation / analysis 命令后，还可以在本地 `build/keel/` 下查看 `plan.json` 和 `analysis-plan.json`。
+运行 README 中的 generation / analysis 命令后，还可以在本地 `build/keel/` 下查看 `plan.json` 和 `analysis-plan.json`，并在 `build/keel/views/flows/` 下查看 flow artifacts。

@@ -20,7 +20,7 @@ plugins {
 | `keelGenerate` | `managed_outputs` | `true` | source-generation plan | 写出 source-generation plan 中的文件 |
 | `keelGenerateSources` | `managed_outputs` | `true` | generated source/resource task config | `<module>/build/generated/keel/main/kotlin` 与 `<module>/build/generated/keel/main/resources` |
 | `keelAnalysisPlan` | `build_evidence_only` | `false` | `sources.ir-analysis.inputDirs` | `build/keel/analysis-plan.json` |
-| `keelAnalysisGenerate` | `managed_outputs` | `false` | analysis plan | 导出 analysis artifacts，尤其是 flow 和 drawing-board |
+| `keelAnalysisGenerate` | `managed_outputs` | `false` | analysis plan | 导出固定根下的 Flow JSON、archify candidates 与 detail 子图 |
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
 `build/keel/*` 是 `build/` 下的本地 generated evidence，不是 committed source truth。
@@ -73,6 +73,6 @@ dependencies {
 | `keelAgentSnapshot` | read-only project/capability inspection；默认不连接 live external source。 |
 | `keelPlan` / `keelGenerate` | ordinary source generation，读取 DB/schema、design JSON 和 type manifests。 |
 | `keelGenerateSources` | 输出 `GENERATED_SOURCE` 与 `GENERATED_RESOURCE`，roots 分别在 `<module>/build/generated/keel/main/kotlin` 与 `<module>/build/generated/keel/main/resources`。 |
-| `keelAnalysisPlan` / `keelAnalysisGenerate` | analysis/observation path，使用 source id `ir-analysis` 和 generator ids `flow`、`drawing-board`。 |
+| `keelAnalysisPlan` / `keelAnalysisGenerate` | analysis/observation path，使用 source id `ir-analysis` 和 generator id `flow`；输出固定在 `build/keel/views/flows/`。 |
 
 新项目结构由官方 GitHub Template 或团队自己的模板/人工流程建立；pipeline plugin 不提供项目初始化 task。

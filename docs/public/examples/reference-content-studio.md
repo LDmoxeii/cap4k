@@ -40,7 +40,7 @@
 
 `build/keel/plan.json` 是运行 README generation 命令后产生的本地 generation ownership 证据面。`plan.json` 列出 generator 计划写入的 output path、`generatorId`、`templateId`、`moduleRole`、`conflictPolicy` 和 output kind。
 
-它不属于 sibling repo 的提交源码面。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
+它不属于 sibling repo 的提交源码面。inspection surfaces 是 design inputs、schema、source、tests 和 `.http` examples。Analysis outputs 是运行后本地产生的证据。
 
 阅读 plan 时，重点不是把它当作业务说明，而是确认这些问题：
 
@@ -72,17 +72,6 @@
 - `http/query.http`
 - `http/media-processing.http`
 
-分析证据面用于观察 controller、subscriber、job、Capability 和 application flow 的结构。已提交的分析 inspection surfaces 包括：
-
-- `analysis/flows/index.json`
-- `analysis/flows/*.json`
-- `analysis/flows/*.mmd`
-- `analysis/drawing-board/drawing_board_capability.json`
-- `analysis/drawing-board/drawing_board_command.json`
-- `analysis/drawing-board/drawing_board_domain_event.json`
-- `analysis/drawing-board/drawing_board_integration_event.json`
-- `analysis/drawing-board/drawing_board_query.json`
-
-运行 README analysis 命令后，本地 `build/keel/analysis-plan.json` 可作为 analysis generation plan 证据面。
+分析证据面用于观察 controller、subscriber、job、Capability 和 application flow 的结构。运行 README analysis 命令后，本地 `build/keel/analysis-plan.json` 提供 plan evidence，`build/keel/views/flows/` 提供 flow JSON、archify candidates、detail 子图和 index。这些产物不进入提交源码面。
 
 下一步可以按目标进入 [Run The Reference Project](run-the-reference-project.md)、[Default Publication Flow](default-publication-flow.md)、[Value Object And Type Inputs](value-object-and-type-inputs.md) 或 [Generation And Analysis Evidence](generation-and-analysis-evidence.md)。

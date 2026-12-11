@@ -22,7 +22,6 @@ import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventArt
 import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventSubscriberArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignQueryArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignQueryHandlerArtifactPlanner
-import com.only4.keel.plugin.pipeline.generator.drawingboard.DrawingBoardArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.flow.FlowArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.types.ValueObjectArtifactPlanner
 import com.only4.keel.plugin.pipeline.renderer.pebble.PebbleArtifactRenderer
@@ -70,7 +69,6 @@ object KeelPipeline {
     )
 
     fun analysisGeneratorProviders(): List<GeneratorProvider> = listOf(
-        DrawingBoardArtifactPlanner(),
         FlowArtifactPlanner(),
     )
 

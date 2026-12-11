@@ -1,31 +1,30 @@
 package com.only4.keel.plugin.pipeline.generator.flow
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.only4.keel.plugin.pipeline.api.AnalysisEdgeModel
 import com.only4.keel.plugin.pipeline.api.AnalysisGraphModel
 import com.only4.keel.plugin.pipeline.api.AnalysisNodeModel
-import com.only4.keel.plugin.pipeline.api.ArtifactLayoutConfig
-import com.only4.keel.plugin.pipeline.api.ArtifactOutputKind
+import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.CanonicalModel
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
-import com.only4.keel.plugin.pipeline.api.OutputRootLayout
 import com.only4.keel.plugin.pipeline.api.PipelineCapabilityActivation
 import com.only4.keel.plugin.pipeline.api.PipelinePublicTasks
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
+import com.only4.keel.plugin.pipeline.json.PipelineJson
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Path
 
 class FlowArtifactPlannerTest {
+    private val jsonMapper = PipelineJson.newMapper()
 
     @Test
-    fun `plans json mermaid and index artifacts from allowed entry graph`() {
-        val planner = FlowArtifactPlanner()
+    fun `plans deterministic flow detail candidate and index artifacts under the fixed root`() {
         val model = CanonicalModel(
             analysisGraph = AnalysisGraphModel(
                 inputDirs = listOf("app/build/cap4k-code-analysis"),
@@ -34,227 +33,160 @@ class FlowArtifactPlannerTest {
                     node("SubmitOrderCmd", "command"),
                     node("SubmitOrderHandler", "commandhandler"),
                     node("Order::submit", "entitymethod"),
+                    node("OrderSubmitted", "domainevent"),
                     node("IgnoredAggregate", "aggregate"),
                 ),
                 edges = listOf(
                     edge("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
                     edge("SubmitOrderCmd", "SubmitOrderHandler", "CommandToCommandHandler"),
                     edge("SubmitOrderHandler", "Order::submit", "CommandHandlerToEntityMethod"),
+                    edge("Order::submit", "OrderSubmitted", "EntityMethodToDomainEvent"),
                     edge("SubmitOrderHandler", "IgnoredAggregate", "CommandHandlerToAggregate"),
                 ),
             ),
         )
 
+        val planner = FlowArtifactPlanner()
         val plan = planner.plan(config(), model)
-        val jsonContent = plan[0].context["jsonContent"] as String
 
-        assertEquals(3, plan.size)
         assertEquals(PipelineCapabilityActivation.EXPLICIT_CONFIGURATION, planner.descriptor.activation)
-        assertEquals(
-            listOf(
-                "Input: Raw Analysis Graph Evidence",
-                "Entry-centered Causal Flow Evidence",
-                "Trigger Families: Actor, Event, Time",
-                "Current Actor Detectors: Spring HTTP Controller Method, Typed Endpoint MVC Binding, Typed Endpoint RPC Provider Binding",
-                "Endpoint HTTP Binding: Command Root, Query Graph-only",
-                "Endpoint RPC Provider Binding: Command Root, Query Graph-only; Consumer Proxy Excluded",
-                "Current Event Detector: Inbound Integration Event",
-                "Current Time Detector: Spring @Scheduled Method",
-                "Visible: Concrete Trigger, Command, Domain Event, Integration Event",
-                "Hidden: Command Handler, Domain Event Handler, Integration Event Handler, Entity Method",
-                "Projection: Hidden Path Contraction, Root After Projection, Cycle Preservation",
-            ),
-            planner.descriptor.tacticalCarriers,
-        )
-        assertEquals("flow/entry.json.peb", plan[0].templateId)
-        assertEquals("flows/OrderController_submit.json", plan[0].outputPath)
-        assertEquals("flow/entry.mmd.peb", plan[1].templateId)
-        assertEquals("flows/OrderController_submit.mmd", plan[1].outputPath)
-        assertEquals("flow/index.json.peb", plan[2].templateId)
-        assertEquals("flows/index.json", plan[2].outputPath)
-        assertTrue(plan.all { it.outputKind == ArtifactOutputKind.OUTPUT_ARTIFACT })
-        assertTrue(plan.all { it.resolvedOutputRoot == "flows" })
         assertEquals(
             listOf(PipelinePublicTasks.ANALYSIS_PLAN, PipelinePublicTasks.ANALYSIS_GENERATE),
             planner.descriptor.tasks,
         )
-        assertTrue(jsonContent.contains("SubmitOrderCmd"))
-        assertTrue(jsonContent.contains("\"edgeCount\": 1"))
-        assertFalse(jsonContent.contains("Order::submit"))
-        assertFalse(jsonContent.contains("SubmitOrderHandler"))
-        assertFalse(jsonContent.contains("IgnoredAggregate"))
-        assertFalse(jsonContent.contains("CommandToEntityMethod"))
-        assertTrue((plan[1].context["mermaidText"] as String).contains("flowchart TD"))
-        assertTrue((plan[2].context["jsonContent"] as String).contains("\"flowCount\": 1"))
-    }
-
-    @Test
-    fun `renders endpoint paths and special characters as deterministic quoted mermaid labels`() {
-        val planner = FlowArtifactPlanner()
-        val specialName = "quote \" slash \\ line\nnext &<>"
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "A-entry",
-                        name = "operation [POST /path/{id}]",
-                        fullName = "A-entry",
-                        type = "endpointhttpbinding",
-                    ),
-                    AnalysisNodeModel(
-                        id = "B-command",
-                        name = specialName,
-                        fullName = "B-command",
-                        type = "command",
-                    ),
-                ),
-                edges = listOf(
-                    edge("A-entry", "B-command", "EndpointHttpBindingToCommand"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val jsonContent = plan.single { it.templateId == "flow/entry.json.peb" }.context["jsonContent"] as String
-        val mermaidText = plan.single { it.templateId == "flow/entry.mmd.peb" }.context["mermaidText"] as String
-
         assertEquals(
-            """flowchart TD
-  N1["operation [POST /path/{id}]"]
-  N2["quote &quot; slash &#92; line next &amp;&lt;&gt;"]
-  N1 -->|EndpointHttpBindingToCommand| N2
-""",
-            mermaidText,
+            listOf(
+                "build/keel/views/flows/ordercontroller-submit.json",
+                "build/keel/views/flows/ordercontroller-submit.architecture.json",
+                plan.contentPath("detail"),
+                plan.contentPath("detail", ".architecture.json"),
+                "build/keel/views/flows/index.json",
+            ),
+            plan.map(ArtifactPlanItem::outputPath),
         )
-        assertTrue(jsonContent.contains("operation [POST /path/{id}]"))
-        assertTrue(jsonContent.contains("quote \\\" slash \\\\ line\\nnext &<>"))
+        assertTrue(plan.all { it.outputPath.startsWith("build/keel/views/flows/") })
+        assertTrue(plan.all { it.resolvedOutputRoot == "build/keel/views/flows" })
+        assertTrue(plan.all { it.outputKind == com.only4.keel.plugin.pipeline.api.ArtifactOutputKind.OUTPUT_ARTIFACT })
+        assertTrue(plan.all { it.conflictPolicy == ConflictPolicy.OVERWRITE })
+
+        val flow = plan.json("build/keel/views/flows/ordercontroller-submit.json")
+        assertEquals(
+            setOf("entry", "trigger", "nodes", "edges", "details", "digest"),
+            flow.fieldNames().asSequence().toSet(),
+        )
+        assertEquals("OrderController::submit", flow.get("entry").get("id").asText())
+        assertEquals("http", flow.get("trigger").asText())
+        assertEquals(1, flow.get("details").size())
+        val detailNode = flow.get("nodes").single { it.get("role").asText() == "detail" }
+        assertEquals(detailNode.get("detail").asText(), flow.get("details").single().get("id").asText())
+        assertFalse(flow.toString().contains("SubmitOrderHandler"))
+        assertFalse(flow.toString().contains("Order::submit"))
+        assertFalse(flow.toString().contains("IgnoredAggregate"))
+
+        val detail = plan.json(plan.contentPath("detail"))
+        assertEquals("OrderController::submit", detail.get("entryId").asText())
+        assertEquals("SubmitOrderCmd", detail.get("from").asText())
+        assertEquals("OrderSubmitted", detail.get("to").asText())
+        assertTrue(detail.get("nodes").any { it.get("id").asText() == "SubmitOrderHandler" })
+        assertTrue(detail.get("nodes").any { it.get("id").asText() == "Order::submit" })
+
+        val index = plan.json("build/keel/views/flows/index.json")
+        val indexEntry = index.get("flows").single()
+        assertEquals("OrderController::submit", indexEntry.get("entryId").asText())
+        assertEquals("controllermethod", indexEntry.get("entryType").asText())
+        assertEquals("ordercontroller-submit.json", indexEntry.get("json").asText())
+        assertEquals("ordercontroller-submit.architecture.json", indexEntry.get("architecture").asText())
+        assertEquals(1, indexEntry.get("detailCount").asInt())
+        assertEquals(0, index.get("skipped").size())
     }
 
     @Test
-    fun `flow planner reads graph facts without validating aggregate structure metadata`() {
+    fun `same graph planned twice is byte identical including candidate and index`() {
         val planner = FlowArtifactPlanner()
-        val plan = planner.plan(
-            config(),
-            CanonicalModel(
-                analysisGraph = AnalysisGraphModel(
-                    inputDirs = listOf("domain/build/cap4k-code-analysis"),
-                    nodes = listOf(
-                        AnalysisNodeModel(
-                            id = "demo.domain.Order",
-                            name = "Order",
-                            fullName = "demo.domain.Order",
-                            type = "aggregate",
-                            missingMetadata = listOf("com.only4.keel.analysis.metadata.AggregateElementMetadata"),
-                            metadataOwner = "demo.domain.Order",
-                        )
-                    ),
-                    edges = emptyList(),
-                ),
-            ),
-        )
+        val model = hiddenChainModel() + secondEntryModel()
 
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
+        val first = planner.plan(config(), model)
+        val second = planner.plan(config(), model)
+
+        assertEquals(first.map(ArtifactPlanItem::outputPath), second.map(ArtifactPlanItem::outputPath))
+        assertEquals(first.map(ArtifactPlanItem::templateId), second.map(ArtifactPlanItem::templateId))
+        assertEquals(
+            first.map { it.context["jsonContent"] as String },
+            second.map { it.context["jsonContent"] as String },
+        )
     }
 
     @Test
-    fun `excludes query capability and validator paths from default causal chain`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("SearchOrdersQuerySender", "querysendermethod"),
-                    node("SearchOrdersQuery", "query"),
-                    node("SearchOrdersQueryHandler", "queryhandler"),
-                    node("ExportOrdersCapabilitySender", "capabilitysendermethod"),
-                    node("ExportOrdersCapability", "capability"),
-                    node("ExportOrdersCapabilityHandler", "capabilityhandler"),
-                    node("SearchOrdersValidator", "validator"),
-                ),
-                edges = listOf(
-                    edge("SearchOrdersQuerySender", "SearchOrdersQuery", "QuerySenderMethodToQuery"),
-                    edge("SearchOrdersQuery", "SearchOrdersQueryHandler", "QueryToQueryHandler"),
-                    edge("ExportOrdersCapabilitySender", "ExportOrdersCapability", "CapabilitySenderMethodToCapability"),
-                    edge("ExportOrdersCapability", "ExportOrdersCapabilityHandler", "CapabilityToCapabilityHandler"),
-                    edge("SearchOrdersValidator", "SearchOrdersQuery", "ValidatorToQuery"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        assertEquals(1, plan.size)
-        val indexJson = plan.last().context["jsonContent"] as String
-
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertEquals("flows/index.json", plan.last().outputPath)
-        assertTrue(indexJson.contains("\"flowCount\": 0"))
-        assertFalse(indexJson.contains("\"querysendermethod\": 1"))
-        assertFalse(indexJson.contains("\"capabilitysendermethod\": 1"))
-        assertFalse(indexJson.contains("\"validator\": 1"))
-    }
-
-    @Test
-    fun `does not emit controller query roots without causal outgoing edges`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("QueryController::getContent", "controllermethod"),
-                    node("GetContentQuery", "query"),
-                    node("GetContentQueryHandler", "queryhandler"),
-                ),
-                edges = listOf(
-                    edge("QueryController::getContent", "GetContentQuery", "ControllerMethodToQuery"),
-                    edge("GetContentQuery", "GetContentQueryHandler", "QueryToQueryHandler"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val indexJson = plan.last().context["jsonContent"] as String
+    fun `missing analysis graph still writes an index that records the skip reason`() {
+        val plan = FlowArtifactPlanner().plan(config(), CanonicalModel())
 
         assertEquals(1, plan.size)
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertEquals("flows/index.json", plan.last().outputPath)
-        assertTrue(indexJson.contains("\"flowCount\": 0"))
-        assertFalse(indexJson.contains("QueryController::getContent"))
-        assertFalse(indexJson.contains("\"controllermethod\": 1"))
+        assertEquals("flow/index.json.peb", plan.single().templateId)
+        assertEquals("build/keel/views/flows/index.json", plan.single().outputPath)
+        val index = jsonMapper.readTree(plan.single().context.getValue("jsonContent") as String)
+        assertEquals(0, index.get("flows").size())
+        assertEquals("no-analysis-graph", index.get("skipped").single().get("reason").asText())
     }
 
     @Test
-    fun `does not emit controller capability roots without causal outgoing edges`() {
-        val planner = FlowArtifactPlanner()
+    fun `query and capability entries are skipped without producing a flow`() {
         val model = CanonicalModel(
             analysisGraph = AnalysisGraphModel(
                 inputDirs = listOf("app/build/cap4k-code-analysis"),
                 nodes = listOf(
-                    node("OpsController::rebuildIndex", "controllermethod"),
+                    node("QueryController::get", "controllermethod"),
+                    node("GetOrderQuery", "query"),
+                    node("GetOrderQueryHandler", "queryhandler"),
+                    node("OpsController::rebuild", "controllermethod"),
                     node("RebuildIndexCapability", "capability"),
                     node("RebuildIndexCapabilityHandler", "capabilityhandler"),
                 ),
                 edges = listOf(
-                    edge("OpsController::rebuildIndex", "RebuildIndexCapability", "ControllerMethodToCapability"),
+                    edge("QueryController::get", "GetOrderQuery", "ControllerMethodToQuery"),
+                    edge("GetOrderQuery", "GetOrderQueryHandler", "QueryToQueryHandler"),
+                    edge("OpsController::rebuild", "RebuildIndexCapability", "ControllerMethodToCapability"),
                     edge("RebuildIndexCapability", "RebuildIndexCapabilityHandler", "CapabilityToCapabilityHandler"),
                 ),
             ),
         )
 
-        val plan = planner.plan(config(), model)
-        val indexJson = plan.last().context["jsonContent"] as String
+        val plan = FlowArtifactPlanner().plan(config(), model)
 
-        assertEquals(1, plan.size)
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertEquals("flows/index.json", plan.last().outputPath)
-        assertTrue(indexJson.contains("\"flowCount\": 0"))
-        assertFalse(indexJson.contains("OpsController::rebuildIndex"))
-        assertFalse(indexJson.contains("\"controllermethod\": 1"))
+        assertEquals(listOf("build/keel/views/flows/index.json"), plan.map(ArtifactPlanItem::outputPath))
+        val index = plan.json("build/keel/views/flows/index.json")
+        assertEquals(0, index.get("flows").size())
+        assertEquals(
+            listOf("OpsController::rebuild", "QueryController::get"),
+            index.get("skipped").map { it.get("entryId").asText() },
+        )
+        assertTrue(index.get("skipped").all { it.get("reason").asText() == "not-a-command-entry" })
     }
 
     @Test
-    fun `does not emit integration event as separate flow when it has upstream causal edge`() {
-        val planner = FlowArtifactPlanner()
+    fun `unknown adapter relationship neither becomes an entry nor a flow`() {
+        val model = CanonicalModel(
+            analysisGraph = AnalysisGraphModel(
+                inputDirs = listOf("adapter/build/cap4k-code-analysis"),
+                nodes = listOf(
+                    node("OrderRpcAdapter::submit", "rpcadaptermethod"),
+                    node("SubmitOrderCmd", "command"),
+                ),
+                edges = listOf(
+                    edge("OrderRpcAdapter::submit", "SubmitOrderCmd", "RpcAdapterMethodToCommand"),
+                ),
+            ),
+        )
+
+        val plan = FlowArtifactPlanner().plan(config(), model)
+
+        val index = plan.json("build/keel/views/flows/index.json")
+        assertEquals(0, index.get("flows").size())
+        assertEquals("not-a-command-entry", index.get("skipped").single().get("reason").asText())
+        assertEquals("OrderRpcAdapter::submit", index.get("skipped").single().get("entryId").asText())
+    }
+
+    @Test
+    fun `integration event with upstream stays in the triggering flow`() {
         val model = CanonicalModel(
             analysisGraph = AnalysisGraphModel(
                 inputDirs = listOf("app/build/cap4k-code-analysis"),
@@ -280,353 +212,155 @@ class FlowArtifactPlannerTest {
             ),
         )
 
-        val plan = planner.plan(config(), model)
+        val plan = FlowArtifactPlanner().plan(config(), model)
 
-        assertEquals(3, plan.size)
         assertEquals(1, plan.count { it.templateId == "flow/entry.json.peb" })
-        assertEquals("flows/OrderController_submit.json", plan.first { it.templateId == "flow/entry.json.peb" }.outputPath)
-        assertFalse(plan.any { it.outputPath == "flows/MediaProcessedIntegrationEvent.json" })
-        assertTrue((plan.last().context["jsonContent"] as String).contains("\"flowCount\": 1"))
+        assertFalse(plan.any { it.outputPath.endsWith("mediaprocessedintegrationevent.json") })
+        val flow = plan.json("build/keel/views/flows/ordercontroller-submit.json")
+        assertTrue(flow.get("nodes").any { it.get("id").asText() == "MediaProcessedCmd" })
     }
 
     @Test
-    fun `hides an empty domain event handler and stops naturally at the event`() {
-        val planner = FlowArtifactPlanner()
+    fun `two hidden raw paths for one equivalence class merge into one detail subgraph`() {
         val model = CanonicalModel(
             analysisGraph = AnalysisGraphModel(
                 inputDirs = listOf("app/build/cap4k-code-analysis"),
                 nodes = listOf(
-                    node("OrderController::submit", "controllermethod"),
-                    node("SubmitOrderCmd", "command"),
-                    node("Order::submit", "entitymethod"),
-                    node("OrderUpdated", "domainevent"),
-                    node("OrderUpdatedHandler", "domaineventhandler"),
-                ),
-                edges = listOf(
-                    edge("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
-                    edge("SubmitOrderCmd", "Order::submit", "CommandToEntityMethod"),
-                    edge("Order::submit", "OrderUpdated", "EntityMethodToDomainEvent"),
-                    edge("OrderUpdated", "OrderUpdatedHandler", "DomainEventToHandler"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val jsonContent = plan[0].context["jsonContent"] as String
-
-        assertEquals(3, plan.size)
-        assertTrue(jsonContent.contains("OrderUpdated"))
-        assertTrue(jsonContent.contains("\"edgeCount\": 2"))
-        assertTrue(jsonContent.contains("\"CommandToDomainEvent\""))
-        assertFalse(jsonContent.contains("Order::submit"))
-        assertFalse(jsonContent.contains("OrderUpdatedHandler"))
-    }
-
-    @Test
-    fun `projects inbound integration event through hidden handler to command`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("MediaProcessedIntegrationEvent", "integrationevent"),
-                    node("MediaProcessedIntegrationEventHandler", "integrationeventhandler"),
-                    node("MediaProcessedCmd", "command"),
-                    node("Media::process", "entitymethod"),
-                ),
-                edges = listOf(
-                    edge("MediaProcessedIntegrationEvent", "MediaProcessedIntegrationEventHandler", "IntegrationEventToHandler"),
-                    edge("MediaProcessedIntegrationEventHandler", "MediaProcessedCmd", "IntegrationEventHandlerToCommand"),
-                    edge("MediaProcessedCmd", "Media::process", "CommandToEntityMethod"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val jsonContent = plan[0].context["jsonContent"] as String
-        val indexJson = plan.last().context["jsonContent"] as String
-
-        assertEquals("flows/MediaProcessedIntegrationEvent.json", plan[0].outputPath)
-        assertTrue(indexJson.contains("\"integrationevent\": 1"))
-        assertTrue(jsonContent.contains("MediaProcessedCmd"))
-        assertTrue(jsonContent.contains("\"IntegrationEventToCommand\""))
-        assertFalse(jsonContent.contains("MediaProcessedIntegrationEventHandler"))
-        assertFalse(jsonContent.contains("Media::process"))
-    }
-
-    @Test
-    fun `hides both event and command handlers in one causal projection`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("MediaProcessedIntegrationEvent", "integrationevent"),
-                    node("MediaProcessedIntegrationEventHandler", "integrationeventhandler"),
-                    node("MediaProcessedCmd", "command"),
-                    node("MediaProcessedCmdHandler", "commandhandler"),
-                    node("Media::process", "entitymethod"),
-                    node("MediaProcessed", "domainevent"),
-                ),
-                edges = listOf(
-                    edge("MediaProcessedIntegrationEvent", "MediaProcessedIntegrationEventHandler", "IntegrationEventToHandler"),
-                    edge("MediaProcessedIntegrationEventHandler", "MediaProcessedCmd", "IntegrationEventHandlerToCommand"),
-                    edge("MediaProcessedCmd", "MediaProcessedCmdHandler", "CommandToCommandHandler"),
-                    edge("MediaProcessedCmdHandler", "Media::process", "CommandHandlerToEntityMethod"),
-                    edge("Media::process", "MediaProcessed", "EntityMethodToDomainEvent"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val jsonContent = plan[0].context["jsonContent"] as String
-
-        assertEquals("flows/MediaProcessedIntegrationEvent.json", plan[0].outputPath)
-        assertTrue(jsonContent.contains("MediaProcessedCmd"))
-        assertTrue(jsonContent.contains("MediaProcessed"))
-        assertTrue(jsonContent.contains("\"IntegrationEventToCommand\""))
-        assertTrue(jsonContent.contains("\"CommandToDomainEvent\""))
-        assertFalse(jsonContent.contains("MediaProcessedIntegrationEventHandler"))
-        assertFalse(jsonContent.contains("MediaProcessedCmdHandler"))
-        assertFalse(jsonContent.contains("Media::process"))
-    }
-
-    @Test
-    fun `keeps a complete inbound integration event causal chain in one flow`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("MediaProcessingCompletedIntegrationEvent", "integrationevent"),
-                    node("MediaProcessingCompletedHandler", "integrationeventhandler"),
-                    node("RecordMediaProcessingCmd", "command"),
-                    node("RecordMediaProcessingHandler", "commandhandler"),
-                    node("MediaProcessing::record", "entitymethod"),
-                    node("MediaProcessing::publish", "entitymethod"),
-                    node("MediaProcessingRecorded", "domainevent"),
-                    node("MediaProcessingRecordedHandler", "domaineventhandler"),
-                    node("PublishContentCmd", "command"),
-                ),
-                edges = listOf(
-                    edge(
-                        "MediaProcessingCompletedIntegrationEvent",
-                        "MediaProcessingCompletedHandler",
-                        "IntegrationEventToHandler",
-                    ),
-                    edge(
-                        "MediaProcessingCompletedHandler",
-                        "RecordMediaProcessingCmd",
-                        "IntegrationEventHandlerToCommand",
-                    ),
-                    edge("RecordMediaProcessingCmd", "RecordMediaProcessingHandler", "CommandToCommandHandler"),
-                    edge(
-                        "RecordMediaProcessingHandler",
-                        "MediaProcessing::record",
-                        "CommandHandlerToEntityMethod",
-                    ),
-                    edge("MediaProcessing::record", "MediaProcessing::publish", "EntityMethodToEntityMethod"),
-                    edge("MediaProcessing::publish", "MediaProcessingRecorded", "EntityMethodToDomainEvent"),
-                    edge("MediaProcessingRecorded", "MediaProcessingRecordedHandler", "DomainEventToHandler"),
-                    edge(
-                        "MediaProcessingRecordedHandler",
-                        "PublishContentCmd",
-                        "DomainEventHandlerToCommand",
-                    ),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val entryPlans = plan.filter { it.templateId == "flow/entry.json.peb" }
-        val jsonContent = entryPlans.single().context["jsonContent"] as String
-        val mermaidText = plan.single { it.templateId == "flow/entry.mmd.peb" }.context["mermaidText"] as String
-        val indexJson = plan.single { it.templateId == "flow/index.json.peb" }.context["jsonContent"] as String
-
-        assertEquals(1, entryPlans.size)
-        assertEquals("flows/MediaProcessingCompletedIntegrationEvent.json", entryPlans.single().outputPath)
-        assertTrue(jsonContent.contains("\"nodeCount\": 4"))
-        assertTrue(jsonContent.contains("\"edgeCount\": 3"))
-        assertTrue(jsonContent.contains("MediaProcessingCompletedIntegrationEvent"))
-        assertTrue(jsonContent.contains("RecordMediaProcessingCmd"))
-        assertTrue(jsonContent.contains("MediaProcessingRecorded"))
-        assertTrue(jsonContent.contains("PublishContentCmd"))
-        assertTrue(jsonContent.contains("IntegrationEventToCommand"))
-        assertTrue(jsonContent.contains("CommandToDomainEvent"))
-        assertTrue(jsonContent.contains("DomainEventToCommand"))
-        assertFalse(jsonContent.contains("MediaProcessingCompletedHandler"))
-        assertFalse(jsonContent.contains("RecordMediaProcessingHandler"))
-        assertFalse(jsonContent.contains("MediaProcessing::record"))
-        assertFalse(jsonContent.contains("MediaProcessing::publish"))
-        assertFalse(jsonContent.contains("MediaProcessingRecordedHandler"))
-        assertTrue(mermaidText.contains("MediaProcessingCompletedIntegrationEvent"))
-        assertTrue(mermaidText.contains("PublishContentCmd"))
-        assertFalse(mermaidText.contains("Handler"))
-        assertTrue(indexJson.contains("\"flowCount\": 1"))
-    }
-
-    @Test
-    fun `keeps two real entries as separate flows when they share a downstream suffix`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("InboundCompleted", "integrationevent"),
-                    node("InboundCompletedHandler", "integrationeventhandler"),
-                    node("CommandA", "command"),
-                    node("CommandAHandler", "commandhandler"),
-                    node("Aggregate::fromInbound", "entitymethod"),
                     node("Job::run", "temporaltriggermethod"),
-                    node("CommandB", "command"),
-                    node("CommandBHandler", "commandhandler"),
-                    node("Aggregate::fromJob", "entitymethod"),
-                    node("SharedEvent", "domainevent"),
-                    node("SharedEventHandler", "domaineventhandler"),
-                    node("SharedCommand", "command"),
+                    node("StartCmd", "command"),
+                    node("HandlerA", "commandhandler"),
+                    node("Aggregate::a", "entitymethod"),
+                    node("HandlerB", "commandhandler"),
+                    node("Aggregate::b", "entitymethod"),
+                    node("Finished", "domainevent"),
                 ),
                 edges = listOf(
-                    edge("InboundCompleted", "InboundCompletedHandler", "IntegrationEventToHandler"),
-                    edge("InboundCompletedHandler", "CommandA", "IntegrationEventHandlerToCommand"),
-                    edge("CommandA", "CommandAHandler", "CommandToCommandHandler"),
-                    edge("CommandAHandler", "Aggregate::fromInbound", "CommandHandlerToEntityMethod"),
-                    edge("Aggregate::fromInbound", "SharedEvent", "EntityMethodToDomainEvent"),
-                    edge("Job::run", "CommandB", "TemporalTriggerMethodToCommand"),
-                    edge("CommandB", "CommandBHandler", "CommandToCommandHandler"),
-                    edge("CommandBHandler", "Aggregate::fromJob", "CommandHandlerToEntityMethod"),
-                    edge("Aggregate::fromJob", "SharedEvent", "EntityMethodToDomainEvent"),
-                    edge("SharedEvent", "SharedEventHandler", "DomainEventToHandler"),
-                    edge("SharedEventHandler", "SharedCommand", "DomainEventHandlerToCommand"),
+                    edge("Job::run", "StartCmd", "TemporalTriggerMethodToCommand"),
+                    edge("StartCmd", "HandlerA", "CommandToCommandHandler"),
+                    edge("HandlerA", "Aggregate::a", "CommandHandlerToEntityMethod"),
+                    edge("Aggregate::a", "Finished", "EntityMethodToDomainEvent"),
+                    edge("StartCmd", "HandlerB", "CommandToCommandHandler"),
+                    edge("HandlerB", "Aggregate::b", "CommandHandlerToEntityMethod"),
+                    edge("Aggregate::b", "Finished", "EntityMethodToDomainEvent"),
                 ),
             ),
         )
 
-        val plan = planner.plan(config(), model)
-        val entryJsonByPath = plan
-            .filter { it.templateId == "flow/entry.json.peb" }
-            .associate { it.outputPath to (it.context["jsonContent"] as String) }
-        val indexJson = plan.single { it.templateId == "flow/index.json.peb" }.context["jsonContent"] as String
+        val plan = FlowArtifactPlanner().plan(config(), model)
+        val flow = plan.json("build/keel/views/flows/job-run.json")
+        assertEquals(1, flow.get("details").size())
+        val detailId = flow.get("details").single().get("id").asText()
+        val detail = plan.json("build/keel/views/flows/detail/$detailId.json")
 
         assertEquals(
-            setOf("flows/InboundCompleted.json", "flows/Job_run.json"),
-            entryJsonByPath.keys,
+            setOf("StartCmd", "HandlerA", "Aggregate::a", "HandlerB", "Aggregate::b", "Finished"),
+            detail.get("nodes").map { it.get("id").asText() }.toSet(),
         )
-        assertTrue(indexJson.contains("\"flowCount\": 2"))
-        assertTrue(entryJsonByPath.getValue("flows/InboundCompleted.json").contains("SharedEvent"))
-        assertTrue(entryJsonByPath.getValue("flows/InboundCompleted.json").contains("SharedCommand"))
-        assertFalse(entryJsonByPath.getValue("flows/InboundCompleted.json").contains("CommandB"))
-        assertTrue(entryJsonByPath.getValue("flows/Job_run.json").contains("SharedEvent"))
-        assertTrue(entryJsonByPath.getValue("flows/Job_run.json").contains("SharedCommand"))
-        assertFalse(entryJsonByPath.getValue("flows/Job_run.json").contains("CommandA"))
+        assertEquals(6, detail.get("edges").size())
+        assertTrue(
+            flow.get("edges").filter { it.get("from").asText() == "detail-$detailId" }
+                .all { it.get("kind").asText() == "detail" },
+        )
     }
 
     @Test
-    fun `does not accept unimplemented rpc adapter evidence by relationship suffix`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("adapter/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("OrderRpcAdapter::submit", "rpcadaptermethod"),
-                    node("SubmitOrderCmd", "command"),
-                ),
-                edges = listOf(
-                    edge("OrderRpcAdapter::submit", "SubmitOrderCmd", "RpcAdapterMethodToCommand"),
-                ),
-            ),
-        )
+    fun `candidate follows archify architecture shape and links produced detail candidates`() {
+        val plan = FlowArtifactPlanner().plan(config(), hiddenChainModel())
+        val candidate = plan.json("build/keel/views/flows/ordercontroller-submit.architecture.json")
 
-        val plan = planner.plan(config(), model)
-        assertEquals(listOf("flows/index.json"), plan.map { it.outputPath })
-        val jsonContent = plan.single().context["jsonContent"] as String
-        assertTrue(jsonContent.contains("\"flowCount\": 0"))
-    }
-    @Test
-    fun `contracts arbitrary hidden paths with fan out merge cycle and source evidence`() {
-        val nodes = listOf(
-            node("Job::run", "temporaltriggermethod"),
-            node("StartCmd", "command"),
-            node("StartHandler", "commandhandler"),
-            node("Aggregate::stepA", "entitymethod"),
-            node("Aggregate::stepB", "entitymethod"),
-            node("EventA", "domainevent"),
-            node("EventB", "domainevent"),
-            node("EventAHandler", "domaineventhandler"),
-            node("FollowCmd", "command"),
-            node("FollowHandler", "commandhandler"),
-            node("Aggregate::loop", "entitymethod"),
-        )
-        val nodesById = nodes.associateBy(AnalysisNodeModel::id)
-        val projection = projectCausalGraph(
-            nodesById = nodesById,
-            edges = listOf(
-                edge("Job::run", "StartCmd", "TemporalTriggerMethodToCommand"),
-                edge("StartCmd", "StartHandler", "CommandToCommandHandler"),
-                edge("StartHandler", "Aggregate::stepA", "CommandHandlerToEntityMethod"),
-                edge("Aggregate::stepA", "Aggregate::stepB", "EntityMethodToEntityMethod"),
-                edge("Aggregate::stepB", "EventA", "EntityMethodToDomainEvent"),
-                edge("Aggregate::stepA", "EventB", "EntityMethodToDomainEvent"),
-                edge("EventA", "EventAHandler", "DomainEventToHandler"),
-                edge("EventAHandler", "FollowCmd", "DomainEventHandlerToCommand"),
-                edge("FollowCmd", "FollowHandler", "CommandToCommandHandler"),
-                edge("FollowHandler", "Aggregate::loop", "CommandHandlerToEntityMethod"),
-                edge("Aggregate::loop", "Aggregate::loop", "EntityMethodToEntityMethod"),
-                edge("Aggregate::loop", "EventA", "EntityMethodToDomainEvent"),
-                edge("StartCmd", "StartHandler", "CommandToCommandHandler"),
-            ),
-        )
-
-        assertEquals(setOf("Job::run"), projection.entryNodeIds)
         assertEquals(
-            setOf(
-                "Job::run->StartCmd:TemporalTriggerMethodToCommand",
-                "StartCmd->EventA:CommandToDomainEvent",
-                "StartCmd->EventB:CommandToDomainEvent",
-                "EventA->FollowCmd:DomainEventToCommand",
-                "FollowCmd->EventA:CommandToDomainEvent",
-            ),
-            projection.edges.map { "${it.fromId}->${it.toId}:${it.type}" }.toSet(),
+            setOf("schema_version", "diagram_type", "meta", "layout", "components", "connections"),
+            candidate.fieldNames().asSequence().toSet(),
         )
-        val startToEvent = projection.evidence.single {
-            it.projectedEdge.fromId == "StartCmd" && it.projectedEdge.toId == "EventA"
+        assertEquals(1, candidate.get("schema_version").asInt())
+        assertEquals("architecture", candidate.get("diagram_type").asText())
+        assertEquals("standard", candidate.get("meta").get("quality_profile").asText())
+        assertEquals("ordercontroller-submit.html", candidate.get("meta").get("output").asText())
+        assertEquals("auto", candidate.get("layout").get("mode").asText())
+        val allowedTypes = setOf("frontend", "backend", "database", "cloud", "security", "messagebus", "external")
+        assertTrue(candidate.get("components").all { it.get("type").asText() in allowedTypes })
+        assertEquals(
+            setOf("cloud", "backend", "messagebus"),
+            candidate.get("components").map { it.get("type").asText() }.toSet(),
+        )
+        assertTrue(candidate.get("connections").all { it.get("variant").asText() == "emphasis" })
+        assertTrue(candidate.get("connections").all { !it.has("label") })
+
+        val drilldown = candidate.get("components").single { it.has("drilldowns") }
+            .get("drilldowns").single()
+        val detailId = drilldown.get("href").asText().removeSuffix(".html")
+        assertTrue(plan.any { it.outputPath == "build/keel/views/flows/detail/$detailId.architecture.json" })
+        assertTrue(candidate.get("components").none { it.has("pos") || it.has("size") })
+    }
+
+    @Test
+    fun `index entries correspond to planned files and detail counts`() {
+        val plan = FlowArtifactPlanner().plan(config(), hiddenChainModel())
+        val index = plan.json("build/keel/views/flows/index.json")
+        val outputPaths = plan.map(ArtifactPlanItem::outputPath).toSet()
+
+        index.get("flows").forEach { flow ->
+            assertTrue(outputPaths.contains("build/keel/views/flows/" + flow.get("json").asText()))
+            assertTrue(outputPaths.contains("build/keel/views/flows/" + flow.get("architecture").asText()))
+            val detailsOnDisk = plan.count {
+                it.outputPath.startsWith("build/keel/views/flows/detail/") && it.outputPath.endsWith(".json") &&
+                    !it.outputPath.endsWith(".architecture.json")
+            }
+            assertEquals(detailsOnDisk, flow.get("detailCount").asInt())
         }
+    }
+
+    @Test
+    fun `labels keep raw analysis text without template escaping`() {
+        val specialName = "quote \" slash \\ line\nnext &<>"
+        val plan = FlowArtifactPlanner().plan(
+            config(),
+            CanonicalModel(
+                analysisGraph = AnalysisGraphModel(
+                    inputDirs = listOf("app/build/cap4k-code-analysis"),
+                    nodes = listOf(
+                        node("A-entry", "controllermethod").copy(name = "operation [POST /path/{id}]"),
+                        node("B-command", "command").copy(name = specialName),
+                    ),
+                    edges = listOf(edge("A-entry", "B-command", "ControllerMethodToCommand")),
+                ),
+            ),
+        )
+
+        val flow = plan.json("build/keel/views/flows/a-entry.json")
+        assertEquals("operation [POST /path/{id}]", flow.get("entry").get("label").asText())
+        assertEquals(specialName, flow.get("nodes").single { it.get("id").asText() == "B-command" }.get("label").asText())
+    }
+
+    @Test
+    fun `slug collisions append numeric suffixes in entry id order`() {
+        val plan = FlowArtifactPlanner().plan(
+            config(),
+            CanonicalModel(
+                analysisGraph = AnalysisGraphModel(
+                    inputDirs = listOf("app/build/cap4k-code-analysis"),
+                    nodes = listOf(
+                        node("OrderController::submit", "controllermethod"),
+                        node("OrderController submit", "controllermethod"),
+                        node("SubmitOrderCmdA", "command"),
+                        node("SubmitOrderCmdB", "command"),
+                    ),
+                    edges = listOf(
+                        edge("OrderController::submit", "SubmitOrderCmdA", "ControllerMethodToCommand"),
+                        edge("OrderController submit", "SubmitOrderCmdB", "ControllerMethodToCommand"),
+                    ),
+                ),
+            ),
+        )
+
+        val jsonOutputs = plan.filter { it.templateId == "flow/entry.json.peb" }.map(ArtifactPlanItem::outputPath)
         assertEquals(
             listOf(
-                "CommandToCommandHandler",
-                "CommandHandlerToEntityMethod",
-                "EntityMethodToEntityMethod",
-                "EntityMethodToDomainEvent",
+                "build/keel/views/flows/ordercontroller-submit.json",
+                "build/keel/views/flows/ordercontroller-submit-2.json",
             ),
-            startToEvent.rawPath.map(AnalysisEdgeModel::type),
+            jsonOutputs,
         )
-    }
-
-    @Test
-    fun `does not invent a root for a pure visible cycle`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    node("EventA", "domainevent"),
-                    node("EventAHandler", "domaineventhandler"),
-                    node("FollowCmd", "command"),
-                    node("FollowHandler", "commandhandler"),
-                    node("Aggregate::loop", "entitymethod"),
-                ),
-                edges = listOf(
-                    edge("EventA", "EventAHandler", "DomainEventToHandler"),
-                    edge("EventAHandler", "FollowCmd", "DomainEventHandlerToCommand"),
-                    edge("FollowCmd", "FollowHandler", "CommandToCommandHandler"),
-                    edge("FollowHandler", "Aggregate::loop", "CommandHandlerToEntityMethod"),
-                    edge("Aggregate::loop", "EventA", "EntityMethodToDomainEvent"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(), model)
-        assertEquals(listOf("flow/index.json.peb"), plan.map { it.templateId })
-        assertTrue((plan.single().context["jsonContent"] as String).contains("\"flowCount\": 0"))
     }
 
     @Test
@@ -643,222 +377,95 @@ class FlowArtifactPlannerTest {
             error.message,
         )
     }
+
     @Test
-    fun `adds digest suffix when slugified entry ids collide`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                    AnalysisNodeModel(
-                        id = "OrderController submit",
-                        name = "OrderController submit",
-                        fullName = "OrderController submit",
-                        type = "controllermethod",
-                    ),
-                    node("SubmitOrderCmdA", "command"),
-                    node("SubmitOrderCmdB", "command"),
-                ),
-                edges = listOf(
-                    edge("OrderController::submit", "SubmitOrderCmdA", "ControllerMethodToCommand"),
-                    edge("OrderController submit", "SubmitOrderCmdB", "ControllerMethodToCommand"),
-                ),
+    fun `projection keeps one equivalence class with all merged raw paths`() {
+        val nodes = listOf(
+            node("Job::run", "temporaltriggermethod"),
+            node("StartCmd", "command"),
+            node("HandlerA", "commandhandler"),
+            node("Aggregate::a", "entitymethod"),
+            node("HandlerB", "commandhandler"),
+            node("Aggregate::b", "entitymethod"),
+            node("Finished", "domainevent"),
+        )
+        val projection = projectCausalGraph(
+            nodesById = nodes.associateBy(AnalysisNodeModel::id),
+            edges = listOf(
+                edge("Job::run", "StartCmd", "TemporalTriggerMethodToCommand"),
+                edge("StartCmd", "HandlerA", "CommandToCommandHandler"),
+                edge("HandlerA", "Aggregate::a", "CommandHandlerToEntityMethod"),
+                edge("Aggregate::a", "Finished", "EntityMethodToDomainEvent"),
+                edge("StartCmd", "HandlerB", "CommandToCommandHandler"),
+                edge("HandlerB", "Aggregate::b", "CommandHandlerToEntityMethod"),
+                edge("Aggregate::b", "Finished", "EntityMethodToDomainEvent"),
             ),
         )
 
-        val plan = planner.plan(config(), model)
-        val jsonOutputs = plan
-            .filter { it.templateId == "flow/entry.json.peb" }
-            .map { it.outputPath }
-
-        assertEquals(2, jsonOutputs.size)
-        assertEquals("flows/OrderController_submit.json", jsonOutputs.first())
-        assertTrue(Regex("""flows/OrderController_submit_[0-9a-f]{8}\.json""").matches(jsonOutputs.last()))
-    }
-
-    @Test
-    fun `returns empty plan when analysis graph is absent`() {
-        val planner = FlowArtifactPlanner()
-
-        val plan = planner.plan(config(), CanonicalModel())
-
-        assertEquals(emptyList<Any>(), plan)
-    }
-
-    @Test
-    fun `supports custom flow output root`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                    node("SubmitOrderCmd", "command"),
-                ),
-                edges = listOf(
-                    edge("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
-                ),
-            ),
-        )
-
-        val plan = planner.plan(config(outputRoot = "build/cap4k/flows"), model)
-
-        assertEquals("build/cap4k/flows/OrderController_submit.json", plan.first().outputPath)
-    }
-
-    @Test
-    fun `rejects absolute and parent traversing flow output root`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                ),
-                edges = emptyList(),
-            ),
-        )
-
-        val absolutePath = Path.of("flows").toAbsolutePath().toString()
-        val absoluteEx = assertThrows(IllegalArgumentException::class.java) {
-            planner.plan(config(outputRoot = absolutePath), model)
-        }
+        val folded = projection.edges.single { it.fromId == "StartCmd" && it.toId == "Finished" }
+        assertEquals("CommandToDomainEvent", folded.type)
+        assertEquals(2, folded.rawPaths.size)
         assertEquals(
-            "flow outputRoot must be a valid relative filesystem path: $absolutePath",
-            absoluteEx.message,
+            listOf(
+                "StartCmd->HandlerA->Aggregate::a->Finished",
+                "StartCmd->HandlerB->Aggregate::b->Finished",
+            ),
+            folded.rawPaths
+                .map { path -> (listOf("StartCmd") + path.map(AnalysisEdgeModel::toId)).joinToString("->") }
+                .sorted(),
         )
-
-        val traversalEx = assertThrows(IllegalArgumentException::class.java) {
-            planner.plan(config(outputRoot = "../flows"), model)
-        }
-        assertEquals(
-            "flow outputRoot must be a valid relative filesystem path: ../flows",
-            traversalEx.message,
-        )
+        assertTrue(folded.rawPaths.all { path ->
+            path.map(AnalysisEdgeModel::type) ==
+                listOf("CommandToCommandHandler", "CommandHandlerToEntityMethod", "EntityMethodToDomainEvent")
+        })
     }
 
-    @Test
-    fun `keeps index json deterministic`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                ),
-                edges = emptyList(),
+    private fun hiddenChainModel(): CanonicalModel = CanonicalModel(
+        analysisGraph = AnalysisGraphModel(
+            inputDirs = listOf("app/build/cap4k-code-analysis"),
+            nodes = listOf(
+                node("OrderController::submit", "controllermethod"),
+                node("SubmitOrderCmd", "command"),
+                node("SubmitOrderHandler", "commandhandler"),
+                node("Order::submit", "entitymethod"),
+                node("OrderSubmitted", "domainevent"),
             ),
-        )
-
-        val indexJson = planner.plan(config(), model).last().context["jsonContent"] as String
-
-        assertTrue(!indexJson.contains("generatedAt"))
-    }
-
-    @Test
-    fun `plans overwrite conflict policy for observation outputs`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                    node("SubmitOrderCmd", "command"),
-                ),
-                edges = listOf(
-                    edge("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
-                ),
+            edges = listOf(
+                edge("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
+                edge("SubmitOrderCmd", "SubmitOrderHandler", "CommandToCommandHandler"),
+                edge("SubmitOrderHandler", "Order::submit", "CommandHandlerToEntityMethod"),
+                edge("Order::submit", "OrderSubmitted", "EntityMethodToDomainEvent"),
             ),
-        )
+        ),
+    )
 
-        val plan = planner.plan(config(), model)
-
-        assertTrue(plan.isNotEmpty())
-        assertTrue(plan.all { it.conflictPolicy == ConflictPolicy.OVERWRITE })
-    }
-
-    @Test
-    fun `deduplicates duplicate entry node ids before planning artifacts`() {
-        val planner = FlowArtifactPlanner()
-        val model = CanonicalModel(
-            analysisGraph = AnalysisGraphModel(
-                inputDirs = listOf("app/build/cap4k-code-analysis"),
-                nodes = listOf(
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit",
-                        fullName = "OrderController::submit",
-                        type = "controllermethod",
-                    ),
-                    AnalysisNodeModel(
-                        id = "OrderController::submit",
-                        name = "OrderController::submit duplicate",
-                        fullName = "OrderController::submit duplicate",
-                        type = "controllermethod",
-                    ),
-                    AnalysisNodeModel(
-                        id = "SubmitOrderCmd",
-                        name = "SubmitOrderCmd",
-                        fullName = "SubmitOrderCmd",
-                        type = "command",
-                    ),
-                ),
-                edges = listOf(
-                    AnalysisEdgeModel("OrderController::submit", "SubmitOrderCmd", "ControllerMethodToCommand"),
-                ),
+    private fun secondEntryModel(): CanonicalModel = CanonicalModel(
+        analysisGraph = AnalysisGraphModel(
+            inputDirs = listOf("app/build/cap4k-code-analysis"),
+            nodes = listOf(
+                node("OtherSchedule::run", "temporaltriggermethod"),
+                node("OtherCmd", "command"),
+                node("OtherHandler", "commandhandler"),
+                node("Other::run", "entitymethod"),
+                node("OtherDone", "domainevent"),
             ),
-        )
-
-        val plan = planner.plan(config(), model)
-        val jsonEntries = plan.filter { it.templateId == "flow/entry.json.peb" }
-        val mermaidEntries = plan.filter { it.templateId == "flow/entry.mmd.peb" }
-        val indexJson = plan.last().context["jsonContent"] as String
-
-        assertEquals(1, jsonEntries.size)
-        assertEquals(1, mermaidEntries.size)
-        assertEquals("flows/OrderController_submit.json", jsonEntries.single().outputPath)
-        assertTrue(indexJson.contains("\"flowCount\": 1"))
-        assertTrue(indexJson.contains("\"controllermethod\": 1"))
-    }
-
-    private fun config(outputRoot: String = "flows"): ProjectConfig =
-        ProjectConfig(
-            basePackage = "com.acme.demo",
-            layout = ProjectLayout.MULTI_MODULE,
-            modules = emptyMap(),
-            sources = emptyMap(),
-            generators = mapOf(
-                "flow" to GeneratorConfig(),
+            edges = listOf(
+                edge("OtherSchedule::run", "OtherCmd", "TemporalTriggerMethodToCommand"),
+                edge("OtherCmd", "OtherHandler", "CommandToCommandHandler"),
+                edge("OtherHandler", "Other::run", "CommandHandlerToEntityMethod"),
+                edge("Other::run", "OtherDone", "EntityMethodToDomainEvent"),
             ),
-            templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
-            artifactLayout = ArtifactLayoutConfig(flow = OutputRootLayout(outputRoot)),
-        )
+        ),
+    )
+
+    private fun config(): ProjectConfig = ProjectConfig(
+        basePackage = "com.acme.demo",
+        layout = ProjectLayout.MULTI_MODULE,
+        modules = emptyMap(),
+        sources = emptyMap(),
+        generators = mapOf("flow" to GeneratorConfig()),
+        templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
+    )
 
     private fun node(id: String, type: String): AnalysisNodeModel =
         AnalysisNodeModel(
@@ -875,4 +482,26 @@ class FlowArtifactPlannerTest {
             type = type,
             label = label,
         )
+
+    private fun List<ArtifactPlanItem>.contentPath(kind: String, suffix: String = ".json"): String {
+        val candidate = first { it.outputPath.startsWith("build/keel/views/flows/detail/") && it.outputPath.endsWith(suffix) }
+        return candidate.outputPath
+    }
+
+    private fun List<ArtifactPlanItem>.json(outputPath: String): JsonNode {
+        val item = single { it.outputPath == outputPath }
+        return jsonMapper.readTree(item.context.getValue("jsonContent") as String)
+    }
+}
+
+private operator fun CanonicalModel.plus(other: CanonicalModel): CanonicalModel {
+    val left = requireNotNull(analysisGraph)
+    val right = requireNotNull(other.analysisGraph)
+    return CanonicalModel(
+        analysisGraph = AnalysisGraphModel(
+            inputDirs = (left.inputDirs + right.inputDirs).distinct(),
+            nodes = left.nodes + right.nodes,
+            edges = left.edges + right.edges,
+        ),
+    )
 }

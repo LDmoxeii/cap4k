@@ -87,8 +87,6 @@ data class ArtifactLayoutConfig(
         defaultPackage = "shared",
         packageSuffix = "enums",
     ),
-    val flow: OutputRootLayout = OutputRootLayout("flows"),
-    val drawingBoard: OutputRootLayout = OutputRootLayout("design"),
     val designEndpoint: PackageLayout = PackageLayout("contract.endpoints"),
     val designCommand: PackageLayout = PackageLayout("application.commands"),
     val designQuery: PackageLayout = PackageLayout("application.queries"),
@@ -125,10 +123,6 @@ data class PackageLayout(
     val packageRoot: String,
     val packageSuffix: String = "",
     val defaultPackage: String = "",
-)
-
-data class OutputRootLayout(
-    val outputRoot: String,
 )
 
 data class SourceConfig(

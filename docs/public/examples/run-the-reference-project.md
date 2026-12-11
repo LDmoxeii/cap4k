@@ -11,7 +11,7 @@
 3. `design/value-objects.json` 和 `design/enums.json`：查看 type input manifest。
 4. `cap4k-reference-content-studio-start/src/main/resources/db/schema/content-studio-schema.sql`：查看 schema 和字段类型标记。
 5. 运行 README 中的 generation 命令后，本地 `build/keel/plan.json` 可用于查看 generator 输出计划和 ownership。
-6. `analysis/flows` 与 `analysis/drawing-board`：查看已提交的 flow 和 drawing-board 证据。
+6. 运行 README analysis 入口后，查看本地 `build/keel/views/flows/` 中的 flow data、archify candidates、detail 子图和 index。
 7. domain / application / adapter / start 模块下的真实 Kotlin 文件和测试。
 
 对应 public docs 的阅读入口是 [Reference Content Studio](reference-content-studio.md)。
@@ -41,7 +41,7 @@ README 还列出两个与 generation / analysis 相关的入口：
 
 这些命令用于在本地更新生成计划、生成输出或分析产物。`build/keel/plan.json` 和 `build/keel/analysis-plan.json` 是运行 README generation / analysis 命令后的本地 generated evidence。
 
-已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`。
+已提交的 inspection surfaces 是 design inputs、schema、source、tests 和 `.http`。Flow outputs 是运行 README analysis 入口后生成的本地 evidence。
 
 ## HTTP Operation Order
 

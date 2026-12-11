@@ -13,7 +13,7 @@ architecture control 指的是：generator 把项目已经写明的结构事实�
 - checked-in skeleton 通常落在 `<module>/src/main/kotlin`，只由 generator 首次 materialize，之后作为仓库中的稳定入口维护。
 - generated source 通常落在 `<module>/build/generated/keel/main/kotlin`，由 build 维护。
 - generated resource 通常落在 `<module>/build/generated/keel/main/resources`，由 build 维护并注册进 `main` resources。
-- analysis evidence 来自 `keelAnalysisPlan` / `keelAnalysisGenerate`，服务于 flow 和 drawing-board 观察。
+- analysis evidence 来自 `keelAnalysisPlan` / `keelAnalysisGenerate`，服务于 Flow JSON、archify candidate 和 detail 子图观察。
 
 这些输出帮助团队控制命名、包结构、层级位置、模板选择和 ownership。它们不说明业务含义已经正确；业务含义仍要靠手写 implementation、tests、HTTP examples 和 analysis evidence 共同验证。
 
@@ -38,7 +38,7 @@ generator-backed authoring 要求每次生成前后都有证据可读：
 - `keelAgentSnapshot` 生成本地 `build/keel/agent/` 分区快照，用于发现当前 project、capability、input、ownership、runtime、analysis 和 diagnostics。
 - `keelGenerate` 根据已审查计划和输入 materialize checked-in skeleton 与正常 source-generation artifacts。
 - `keelGenerateSources` 输出 `GENERATED_SOURCE` 与 `GENERATED_RESOURCE`，并把 build-owned Kotlin/resource roots 注册进对应的 `main` source sets。
-- `keelAnalysisPlan` 与 `keelAnalysisGenerate` 使用 analysis input，产出 flow 与 drawing-board observation evidence。
+- `keelAnalysisPlan` 与 `keelAnalysisGenerate` 使用 analysis input，在 `build/keel/views/flows/` 产出 Flow JSON、archify candidates 和 detail 子图。
 
 这些 evidence 可以回答“generator 打算写什么、写在哪里、谁拥有、如何处理冲突、现有代码结构如何连接”。它们不回答“业务规则是否合理”。如果 evidence 暴露错位，反馈应回到 [Business Intent And Modeling](../authoring/business-intent-and-modeling.md)、[Technical Design](../authoring/technical-design.md) 或 [Generator Input Projection](../authoring/generator-input-projection.md)。
 

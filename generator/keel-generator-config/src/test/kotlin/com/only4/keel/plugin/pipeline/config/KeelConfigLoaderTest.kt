@@ -72,8 +72,6 @@ class KeelConfigLoaderTest {
                 design/command.kt.peb: fail
 
             artifactLayout:
-              flow:
-                outputRoot: flows
               designCommand:
                 packageRoot: app.commands
                 packageSuffix: gen
@@ -150,7 +148,6 @@ class KeelConfigLoaderTest {
         )
 
         assertEquals("domain.aggregates", config.artifactLayout.aggregate.packageRoot)
-        assertEquals("flows", config.artifactLayout.flow.outputRoot)
         assertEquals("app.commands", config.artifactLayout.designCommand.packageRoot)
         assertEquals("gen", config.artifactLayout.designCommand.packageSuffix)
         assertEquals("default", config.artifactLayout.designCommand.defaultPackage)
@@ -198,6 +195,28 @@ class KeelConfigLoaderTest {
 
         assertTrue(failure.message.orEmpty().startsWith("[keel.yaml] project.unexpected:"))
         assertTrue(failure.message.orEmpty().contains("未知键 unexpected"))
+    }
+
+    @Test
+    fun retiredFlowAndDrawingBoardOutputRootsFailAsUnknownKeys(@TempDir projectDir: Path) {
+        listOf("flow", "drawingBoard").forEach { retiredKey ->
+            writeConfig(
+                projectDir,
+                """
+                project:
+                  basePackage: com.acme.demo
+                  layout: single-module
+                artifactLayout:
+                  $retiredKey:
+                    outputRoot: flows
+                """.trimIndent(),
+            )
+
+            val failure = assertThrows<KeelConfigException> { KeelConfigLoader.load(projectDir) }
+
+            assertTrue(failure.message.orEmpty().startsWith("[keel.yaml] artifactLayout.$retiredKey:"))
+            assertTrue(failure.message.orEmpty().contains("未知键 $retiredKey"))
+        }
     }
 
     @Test

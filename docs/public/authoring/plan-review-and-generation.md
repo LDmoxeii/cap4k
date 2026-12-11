@@ -2,7 +2,7 @@
 
 plan review 是进入 generation 前的 ownership 审查。作者已经有了业务意图、模型、技术设计和 generator inputs，但还不能直接假设输出会安全落位。`keelAgentSnapshot`、`keelPlan`、`keelGenerate` 和 `keelGenerateSources` 这些任务名背后，真正需要阅读的是当前项目状态、plan evidence、ownership、module placement、template choice 和 conflict behavior。
 
-[Generation And Analysis Evidence](../examples/generation-and-analysis-evidence.md) 说明了参考项目中的 evidence surfaces。已提交的 inspection surfaces 是 design inputs、schema、source、tests、`.http`、`analysis/flows` 和 `analysis/drawing-board`；`build/keel/plan.json` 与 `build/keel/analysis-plan.json` 是运行 README 中 generation / analysis 入口后的本地 generated evidence。
+[Generation And Analysis Evidence](../examples/generation-and-analysis-evidence.md) 说明了参考项目中的 evidence surfaces。已提交的 inspection surfaces 是 design inputs、schema、source、tests 和 `.http`；运行 analysis 入口后，本地生成 `build/keel/views/flows/` 下的 Flow JSON、archify candidates 与 detail 子图，以及 `build/keel/analysis-plan.json`。
 
 ## keelPlan
 
@@ -53,7 +53,7 @@ plan review 要把 output 分成几类：
 - checked-in skeletons：例如 Command、Query、Capability、Subscriber 或 adapter surface；首次生成后作为普通仓库源码维护，不自动追随 template 更新。
 - build-owned generated source：构建期维护的输出，不应成为手写业务规则位置。
 - handwritten logic locations：作者在 skeleton 暴露的 surface 中维护业务判断、状态推进、补偿、幂等和协议转换。
-- evidence files：`plan.json`、analysis plan、flow output、drawing-board output，用来审查结构和 ownership。
+- evidence files：`plan.json`、analysis plan、flow JSON、archify candidates 与 detail 子图，用来审查结构和 ownership。
 
 这类区分直接连接 [Generated Skeleton And Handwritten Logic](../concepts/execution-and-ownership/generated-skeleton-and-handwritten-logic.md)。如果 ownership 不清楚，generation 后就容易出现两类坏结果：手写代码被覆盖，或者作者开始和生成骨架对抗。
 

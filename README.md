@@ -24,7 +24,7 @@ Keel 的生成器不替代业务判断。它把已建模的业务意图、设计
 - Clean Architecture 分层：把 domain、application、adapter、start 的责任和依赖方向拆清楚。
 - 生成器支撑作者流程：用 `design.json`、`types.valueObjectManifests`、`types.enumManifests`、`keel.yaml` 和源代码分析输入生成可审阅骨架。
 - 明确所有权边界：通过 `keelAgentSnapshot`、`keelPlan` 和生成计划先审阅输出类型、目标 root、冲突策略、模板与 author-owned surface，再执行生成。
-- 分析证据：通过 `keelAnalysisPlan` 与 `keelAnalysisGenerate` 输出流程、依赖和 drawing-board 证据，辅助实现后的复盘。
+- 分析证据：通过 `keelAnalysisPlan` 与 `keelAnalysisGenerate` 输出确定性的 Flow JSON 与 archify 候选，辅助实现后的复盘。
 - 参考项目锚点：`cap4k-reference-content-studio` 提供四层多模块项目、发布流程、Value Object 类型输入和外部能力边界示例。
 
 ## 两条最短路径
@@ -93,7 +93,7 @@ plugins {
 - `keelGenerate`：按计划生成 checked-in source 或 output artifact。
 - `keelGenerateSources`：生成参与源码集的 generated source。
 - `keelAnalysisPlan`：生成 `build/keel/analysis-plan.json`。
-- `keelAnalysisGenerate`：生成代码分析、流程和 drawing-board 等证据。
+- `keelAnalysisGenerate`：生成固定在 `build/keel/views/flows/` 的 Flow JSON、archify candidates 与 detail 子图。
 <!-- /CAPABILITY_CONTRACT:PUBLIC_TASKS -->
 
 精确字段、输出路径和任务关系见 [Gradle plugin reference](docs/public/reference/gradle-plugin.md) 与 [keel.yaml reference](docs/public/reference/keel-yaml.md)。

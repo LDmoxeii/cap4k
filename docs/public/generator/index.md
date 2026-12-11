@@ -13,7 +13,7 @@ generator 不是独立于 authoring 的学习入口。第一次学习 Keel 时�
 - [Inputs And Sources](inputs-and-sources.md)：说明 Gradle extension、DB/schema、`design/design.json`、`types.valueObjectManifests`、`types.enumManifests`、source-analysis input 和 reference project examples。
 - [Planning And Ownership Review](planning-and-ownership-review.md)：说明 `keelAgentSnapshot`、`keelPlan`、`plan.json`、`conflictPolicy`、generated-vs-handwritten ownership 和 checked-in first-materialization boundary。
 - [Generation Tasks](generation-tasks.md)：说明 `keelGenerate`、`keelGenerateSources`、checked-in source、generated source/resource、analysis task boundary 和公开 Gradle task sequence。
-- [Analysis Evidence](analysis-evidence.md)：说明 `keelAnalysisPlan`、`keelAnalysisGenerate`、flows、drawing-board 和 verification 中如何使用 analysis evidence。
+- [Analysis Evidence](analysis-evidence.md)：说明 `keelAnalysisPlan`、`keelAnalysisGenerate`、Flow JSON、archify candidates 和 verification 中如何使用 analysis evidence。
 
 ## Reference Lookup
 
@@ -25,7 +25,7 @@ generator 不是独立于 authoring 的学习入口。第一次学习 Keel 时�
 - [Value Object Manifest](../reference/value-object-manifest.md) 与 [Enum Manifest](../reference/enum-manifest.md)：类型输入格式。
 - [Plan JSON](../reference/plan-json.md)：`plan.json` item、ownership 字段和 conflict behavior。
 - [Outputs](../reference/outputs.md)：`CHECKED_IN_SOURCE`、`GENERATED_SOURCE`、`GENERATED_RESOURCE`、`OUTPUT_ARTIFACT` 和输出根。
-- [Analysis Outputs](../reference/analysis-outputs.md)：analysis plan、`analysis/flows`、`analysis/drawing-board` 和 IR analysis input。
+- [Analysis Outputs](../reference/analysis-outputs.md)：analysis plan、固定目录 `build/keel/views/flows/` 和 IR analysis input。
 - [Common Mistakes](../reference/common-mistakes.md)：常见误用和修正路径。
 
 ## Reading Path
@@ -37,6 +37,6 @@ generator 不是独立于 authoring 的学习入口。第一次学习 Keel 时�
 3. 回到本章的 [Inputs And Sources](inputs-and-sources.md) 确认 generator 会读取哪些事实。
 4. 用 [Planning And Ownership Review](planning-and-ownership-review.md) 阅读 plan evidence，先审查 ownership，再生成。
 5. 用 [Generation Tasks](generation-tasks.md) 区分 checked-in source generation 和 build-owned generated source/resource。
-6. 用 [Analysis Evidence](analysis-evidence.md) 把 flow 与 drawing-board evidence 带回 [Verification And Feedback](../authoring/verification-and-feedback.md)。
+6. 用 [Analysis Evidence](analysis-evidence.md) 把 flow evidence 带回 [Verification And Feedback](../authoring/verification-and-feedback.md)。
 
 这个顺序服务于作者判断，不是命令清单。generator mechanics 的价值在于让设计输入、输出 ownership 和验证证据可追踪，而不是替作者选择业务规则。

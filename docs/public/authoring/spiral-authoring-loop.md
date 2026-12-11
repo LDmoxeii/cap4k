@@ -51,6 +51,6 @@ generator 只消费已经表达出来的事实，并输出结构、命名、入�
 - `build/keel/plan.json`：本地生成计划是否保护 ownership。
 - Kotlin source：生成骨架与手写逻辑是否清楚分工。
 - tests 和 `.http` examples：行为与运行路径是否可观察。
-- `analysis/flows`、`analysis/drawing-board` 和本地 `build/keel/analysis-plan.json`：结构证据是否和设计叙述一致。
+- `build/keel/views/flows/` 中的 Flow JSON、archify candidates、detail 子图，以及本地 `build/keel/analysis-plan.json`：结构证据是否和设计叙述一致。
 
 每次读到不一致，都把它当成下一轮 authoring 的入口，而不是在这一层硬补。

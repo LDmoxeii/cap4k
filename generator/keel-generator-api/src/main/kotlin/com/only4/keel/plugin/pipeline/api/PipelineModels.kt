@@ -115,12 +115,6 @@ data class DesignBlockModel(
     val resultFields: List<SemanticValueField>
         get() = response?.fields.orEmpty()
 
-    val designJsonArtifacts: List<ArtifactSelectionModel>
-        get() = normalizedArtifactSelections(artifacts)
-
-    val includeDesignJsonArtifacts: Boolean
-        get() = artifactsDeclared &&
-            designJsonArtifacts != normalizedArtifactSelections(defaultDrawingBoardArtifactsFor(tag))
 }
 
 data class DesignElementSnapshot(
@@ -260,15 +254,15 @@ object AnalyzerContractCatalog {
         id = AgentAnalysisPartitionIds.DESIGN_PROJECTION,
         nodeId = "analyzer.partition.design-projection",
         sourceCapabilityId = "pipeline.source.ir-analysis",
-        consumerCapabilityIds = listOf("pipeline.generator.drawing-board"),
-        outputIds = listOf("drawing-board"),
+        consumerCapabilityIds = emptyList(),
+        outputIds = emptyList(),
     )
     val AGGREGATE_STRUCTURE = AnalyzerPartitionContract(
         id = AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
         nodeId = "analyzer.partition.aggregate-structure",
         sourceCapabilityId = "pipeline.source.ir-analysis",
-        consumerCapabilityIds = listOf("pipeline.generator.drawing-board"),
-        outputIds = listOf("drawing_board_aggregate_elements.json"),
+        consumerCapabilityIds = emptyList(),
+        outputIds = emptyList(),
     )
 
     val partitions: List<AnalyzerPartitionContract> = listOf(GRAPH, DESIGN_PROJECTION, AGGREGATE_STRUCTURE)
@@ -553,66 +547,6 @@ data class AggregateElementModel(
     val root: Boolean,
 )
 
-data class DrawingBoardElementModel(
-    val tag: String,
-    val packageName: String,
-    val name: String,
-    val description: String,
-    val aggregates: List<String> = emptyList(),
-    val artifacts: List<ArtifactSelectionModel> = emptyList(),
-    val artifactsDeclared: Boolean = artifacts.isNotEmpty(),
-    val persist: Boolean? = null,
-    val request: SemanticValueDefinition? = null,
-    val response: SemanticValueDefinition? = null,
-    val eventName: String? = null,
-    val operationName: String? = null,
-) {
-    val fields: List<SemanticValueField>
-        get() = request?.fields.orEmpty()
-
-    val resultFields: List<SemanticValueField>
-        get() = response?.fields.orEmpty()
-
-    val designJsonArtifacts: List<ArtifactSelectionModel>
-        get() = normalizedArtifactSelections(artifacts)
-
-    val includeDesignJsonArtifacts: Boolean
-        get() = artifactsDeclared &&
-            designJsonArtifacts != normalizedArtifactSelections(defaultDrawingBoardArtifactsFor(tag))
-
-}
-
-private val ArtifactSelectionComparator =
-    compareBy<ArtifactSelectionModel> { it.family }.thenBy { it.variant }
-
-private fun normalizedArtifactSelections(
-    artifacts: List<ArtifactSelectionModel>,
-): List<ArtifactSelectionModel> =
-    artifacts.sortedWith(ArtifactSelectionComparator)
-
-private fun defaultDrawingBoardArtifactsFor(tag: String): List<ArtifactSelectionModel> =
-    when (tag) {
-        "command" -> listOf(ArtifactSelectionModel("command"))
-        "query" -> listOf(ArtifactSelectionModel("query"), ArtifactSelectionModel("query-handler"))
-        "capability" -> listOf(ArtifactSelectionModel("capability"), ArtifactSelectionModel("capability-handler"))
-        "endpoint" -> listOf(ArtifactSelectionModel("endpoint"))
-        "domain_event" -> listOf(ArtifactSelectionModel("domain-event"), ArtifactSelectionModel("domain-subscriber"))
-        "integration_event" -> listOf(ArtifactSelectionModel("integration-event", "outbound"))
-        "domain_service" -> listOf(ArtifactSelectionModel("domain-service"))
-        else -> emptyList()
-    }
-
-data class DrawingBoardModel(
-    val elements: List<DrawingBoardElementModel>,
-    val elementsByTag: Map<String, List<DrawingBoardElementModel>> = elements.groupBy { it.tag },
-) {
-    init {
-        require(elementsByTag == elements.groupBy { it.tag }) {
-            "elementsByTag must match elements grouped by tag"
-        }
-    }
-}
-
 data class AnalysisGraphModel(
     val inputDirs: List<String>,
     val nodes: List<AnalysisNodeModel>,
@@ -681,7 +615,6 @@ data class CanonicalModel(
     val entities: List<EntityModel> = emptyList(),
     val repositories: List<RepositoryModel> = emptyList(),
     val analysisGraph: AnalysisGraphModel? = null,
-    val drawingBoard: DrawingBoardModel? = null,
     val aggregateStructure: List<AggregateElementModel> = emptyList(),
     val sharedEnums: List<SharedEnumDefinition> = emptyList(),
     val aggregateRelations: List<AggregateRelationModel> = emptyList(),
