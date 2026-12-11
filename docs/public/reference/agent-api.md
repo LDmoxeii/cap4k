@@ -9,7 +9,7 @@
 <!-- CAPABILITY_CONTRACT:AGENT_SECTIONS -->
 | File | Purpose |
 | --- | --- |
-| `manifest.json` | 小型入口，包含 contract/cap4k version、snapshot identity、project summary、section status/hash/count 和推荐读取分区。 |
+| `manifest.json` | 小型入口，包含 contract/keel version、snapshot identity、project summary、section status/hash/count 和推荐读取分区。 |
 | `project.json` | repository、module、base package 与 public task shape。 |
 | `capabilities.json` | provider descriptor 派生的 supported catalog 与当前 project effective view。 |
 | `inputs.json` | configured input、local path/readability、external-I/O safety、脱敏 identity 与显式 plan task。 |
@@ -62,7 +62,7 @@ Agent validation 的状态闭集是 `verified`、`unknown`、`failed`。它只�
 
 配置了 DB source 时，Agent task 只报告 source 已配置、所需 task 与脱敏 identity；它不连接数据库，也不声称 live schema 已验证为最新。
 
-`analysis.json` 使用 `cap4k.agent.analysis.v2`，固定公开 `graph`、`designProjection`、`aggregateStructure` 三个分区。每个分区独立报告 `requested`、`status`、`counts`、`sources`、`freshness`、`plannedOutputPaths`、`availableOutputPaths`、`diagnosticIds`、`nextAction` 与 `reason`。`sources` 的稳定 identity 和本地路径用于解释跨模块合并与冲突证据；读取方不得用另一个分区的成功掩盖当前分区的不完整。
+`analysis.json` 使用 `keel.agent.analysis.v2`，固定公开 `graph`、`designProjection`、`aggregateStructure` 三个分区。每个分区独立报告 `requested`、`status`、`counts`、`sources`、`freshness`、`plannedOutputPaths`、`availableOutputPaths`、`diagnosticIds`、`nextAction` 与 `reason`。`sources` 的稳定 identity 和本地路径用于解释跨模块合并与冲突证据；读取方不得用另一个分区的成功掩盖当前分区的不完整。
 
 section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`。当前没有公开 generator 请求 `designProjection` 或 `aggregateStructure`；这两个分区仍保留当前观察事实和诊断，但不会把 section 顶层状态降级。没有任何分区被请求时，section 为 `unavailable`。
 
@@ -70,27 +70,27 @@ section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：
 
 Pipeline Extension discovery 只读取本地 resolved classpath metadata。Extension SPI 要求 provider 构造、descriptor 和 contribution discovery 保持确定、无副作用，不得连接网络、数据库或其他 live source，也不得修改文件或启动进程；真正的 contribution work 只能在显式 pipeline operation 中执行。若 extension inspection 失败，`runtime.externalIoSafe` 为 `false`，snapshot 同时以 structured diagnostic 报告失败，不能对该次检查作安全性声明。
 
-`runtime.json` 的 `eventHandler` 是当前 cap4k 版本的静态 Runtime 作者契约，不是对业务代码做 classpath scan 的观察结果。它说明方法级 `@EventListener` 是唯一作者入口，Domain Event 与 Integration Event 共用同步、串行、fail-fast 执行模型，方法级 `@Order` 只为不同数值建立顺序、相同值不承诺次序，以及 Handler 返回时如何等待当前 scope 的 `askAsync()` / `callAsync()`。`forbidden` 列表用于在写代码前避开启动时会被 Runtime 拒绝的 Handler shape。
+`runtime.json` 的 `eventHandler` 是当前 Keel 版本的静态 Runtime 作者契约，不是对业务代码做 classpath scan 的观察结果。它说明方法级 `@EventListener` 是唯一作者入口，Domain Event 与 Integration Event 共用同步、串行、fail-fast 执行模型，方法级 `@Order` 只为不同数值建立顺序、相同值不承诺次序，以及 Handler 返回时如何等待当前 scope 的 `askAsync()` / `callAsync()`。`forbidden` 列表用于在写代码前避开启动时会被 Runtime 拒绝的 Handler shape。
 
 ## Runtime Facts
 
-Agent contract version 4 保留 `runtime.json` 的 `cap4k.agent.runtime.v3`。该文件仍是静态、只读的框架事实，不启动 Spring application，不检查 classpath 是否装配 provider，也不读取 broker 或 live registry。
+Agent contract version 4 保留 `runtime.json` 的 `keel.agent.runtime.v3`。该文件仍是静态、只读的框架事实，不启动 Spring application，不检查 classpath 是否装配 provider，也不读取 broker 或 live registry。
 
 <!-- CAPABILITY_CONTRACT:RUNTIME_CAPABILITIES -->
 当前 Runtime capability catalog 固定为：
 
 | Capability ID | Contract / implementation owner | Starter owner |
 | --- | --- | --- |
-| `runtime.core-dispatch` | `ddd-core` | `cap4k-ddd-core-starter` |
-| `runtime.endpoint-http-provider` | `ddd-endpoint-http` | `cap4k-ddd-endpoint-http-starter` |
-| `runtime.endpoint-rpc-provider` | neutral contract: `ddd-endpoint-rpc`; HTTP/JSON implementation: `ddd-endpoint-rpc-http` | `cap4k-ddd-endpoint-rpc-http-starter` |
-| `runtime.endpoint-rpc-consumer` | neutral contract: `ddd-endpoint-rpc`; HTTP/JSON implementation: `ddd-endpoint-rpc-http` | `cap4k-ddd-endpoint-rpc-http-starter` |
-| `runtime.identifier-allocation` | `ddd-core` | `cap4k-ddd-core-starter` |
-| `runtime.local-domain-event` | `ddd-core` | `cap4k-ddd-core-starter` |
-| `runtime.jpa-persistence` | `ddd-domain-repo-jpa` | `cap4k-ddd-jpa-starter` |
-| `runtime.reliable-command` | `ddd-application-command-jpa` | `cap4k-ddd-command-jpa-starter` |
-| `runtime.reliable-event` | `ddd-domain-event-jpa` | `cap4k-ddd-domain-event-jpa-starter` |
-| `runtime.integration-event-transport` | shared contract: `ddd-core` | concrete provider owns implementation/starter |
+| `runtime.core-dispatch` | `keel-runtime-core` | `keel-runtime-core-starter` |
+| `runtime.endpoint-http-provider` | `keel-runtime-endpoint-http` | `keel-runtime-endpoint-http-starter` |
+| `runtime.endpoint-rpc-provider` | neutral contract: `keel-runtime-endpoint-rpc`; HTTP/JSON implementation: `keel-runtime-endpoint-rpc-http` | `keel-runtime-endpoint-rpc-http-starter` |
+| `runtime.endpoint-rpc-consumer` | neutral contract: `keel-runtime-endpoint-rpc`; HTTP/JSON implementation: `keel-runtime-endpoint-rpc-http` | `keel-runtime-endpoint-rpc-http-starter` |
+| `runtime.identifier-allocation` | `keel-runtime-core` | `keel-runtime-core-starter` |
+| `runtime.local-domain-event` | `keel-runtime-core` | `keel-runtime-core-starter` |
+| `runtime.jpa-persistence` | `keel-runtime-domain-repo-jpa` | `keel-runtime-jpa-starter` |
+| `runtime.reliable-command` | `keel-runtime-application-command-jpa` | `keel-runtime-command-jpa-starter` |
+| `runtime.reliable-event` | `keel-runtime-domain-event-jpa` | `keel-runtime-domain-event-jpa-starter` |
+| `runtime.integration-event-transport` | shared contract: `keel-runtime-core` | concrete provider owns implementation/starter |
 <!-- /CAPABILITY_CONTRACT:RUNTIME_CAPABILITIES -->
 
 Endpoint RPC 的两个 capability facts 分别表达 Provider ingress 与 Consumer egress，但共享 neutral ABI、HTTP/JSON backend 和 starter ownership。它们只证明当前 framework 支持该能力：静态 snapshot 仍将 `applicationAssembly` 标为 `unknown`，将 `runtimeObservation` 与 `verification` 标为 `not_performed`，不会声称 client artifact、route map、credential、timeout、远端服务或 fixed Provider route 已在当前应用装配或观测。它们没有 Integration Event provider identity，也不会加入下面的 transport provider catalog。

@@ -10,7 +10,7 @@ Endpoint 是一个 transport-neutral published operation：边界双方共享稳
 2. adapter-owned checked-in `EndpointHandler<Request, Response>` 把 published Request 显式转换为本地 Command/Query，并把结果显式转换回 published Response；
 3. 每一种 Provider transport binding 只负责协议入口，并通过 `Mediator.endpoints` 调度同一个本地 Handler。
 
-因此，一个 operation 可以先只有 contract 与 Handler，之后再增加 HTTP 或未来的 RPC binding；也可以同时拥有多种 binding，而不修改 contract 或复制业务映射。cap4k 不把一个 annotated Controller/class/file 当作 Endpoint 的统一身份。
+因此，一个 operation 可以先只有 contract 与 Handler，之后再增加 HTTP 或未来的 RPC binding；也可以同时拥有多种 binding，而不修改 contract 或复制业务映射。Keel 不把一个 annotated Controller/class/file 当作 Endpoint 的统一身份。
 
 ## Published contract
 
@@ -54,7 +54,7 @@ Handler 可以调用 `Mediator.commands` 或 `Mediator.queries`，但不能用�
 当前已提供 typed code-first Spring MVC Provider binding：
 
 - runtime module：`ddd-endpoint-http`；
-- starter module：`cap4k-ddd-endpoint-http-starter`；
+- starter module：`keel-runtime-endpoint-http-starter`；
 - registration type：`EndpointMvcBinding<Request, Response>`；
 - ordinary JSON body preset：`EndpointMvcBinding.json(...)`；
 - path/query/header 或特殊 response：`EndpointMvcBinding.special(...)`。
@@ -109,7 +109,7 @@ Sibling-service RPC 使用三层模块，而不是三个并列 binding：
 
 - `ddd-endpoint-rpc`：transport-neutral RPC ABI，拥有 typed Provider binding、Consumer invocation SPI、versioned envelope/codec 与安全 failure taxonomy；
 - `ddd-endpoint-rpc-http`：首个同步 unary HTTP/JSON backend，拥有 route resolution 与网络 invocation；
-- `cap4k-ddd-endpoint-rpc-http-starter`：Spring Boot Provider/Consumer assembly，拥有固定 Servlet endpoint、codec/configuration 与 bean materialization。
+- `keel-runtime-endpoint-rpc-http-starter`：Spring Boot Provider/Consumer assembly，拥有固定 Servlet endpoint、codec/configuration 与 bean materialization。
 
 Direct HTTP 通常承载 North-South 流量，RPC 通常承载 East-West 流量，但这只是典型部署说明，不是 contract、artifact、package、capability 或 Analyzer identity。RPC Provider 使用固定 `POST /cap4k/endpoints/rpc`，解码后只通过 `Mediator.endpoints.send(request)` 到达独立的 checked-in Provider Handler；transport 不直接查找 Handler，也不直接发送 Command/Query。
 

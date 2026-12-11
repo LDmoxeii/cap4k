@@ -130,7 +130,7 @@ class AgentSnapshotCodecTest {
             runtime.eventHandler.managedAsyncCompletion.trackedOperations,
         )
         assertTrue("transactional_event_listener" in runtime.eventHandler.forbidden)
-        assertEquals("cap4k.agent.runtime.v3", runtime.schema)
+        assertEquals("keel.agent.runtime.v3", runtime.schema)
         assertEquals(
             RuntimeAgentFactsCatalog.capabilities().map { fact -> fact.capabilityId }.sorted(),
             runtime.capabilities.map { fact -> fact.capabilityId },
@@ -205,7 +205,7 @@ class AgentSnapshotCodecTest {
             AgentAnalysisSection::class.java,
         )
 
-        assertEquals("cap4k.agent.analysis.v2", decoded.schema)
+        assertEquals("keel.agent.analysis.v2", decoded.schema)
         assertEquals(
             listOf(
                 AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,

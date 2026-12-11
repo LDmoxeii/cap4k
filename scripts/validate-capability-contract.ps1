@@ -12,7 +12,7 @@ $repoRoot = if ($RepoRoot) {
 }
 $ownsFactsFile = $false
 if (-not $FactsFile) {
-    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("cap4k-capability-contract-" + [System.Guid]::NewGuid() + '.json')
+    $FactsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("keel-capability-contract-" + [System.Guid]::NewGuid() + '.json')
     $exportScript = Join-Path $PSScriptRoot 'export-capability-contract-facts.ps1'
     & $exportScript -OutputFile $FactsFile | Out-Null
     $ownsFactsFile = $true
@@ -141,8 +141,8 @@ try {
 
     $resolvedFacts = (Resolve-Path -LiteralPath $FactsFile -ErrorAction Stop).Path
     $facts = Get-Content -LiteralPath $resolvedFacts -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($facts.schema -ne 'cap4k.capability-contract-facts.v3') {
-        throw (New-ContractDriftMessage -Problem 'Unsupported capability contract facts schema' -AuthoritativeCodeSource 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/CapabilityContractFacts.kt#CAP4K_CAPABILITY_CONTRACT_FACTS_SCHEMA' -ProjectionLocation $resolvedFacts -RecommendedRemediation 'Regenerate the facts with scripts/export-capability-contract-facts.ps1 using the current checkout.' -Details "expected=[cap4k.capability-contract-facts.v3] actual=[$($facts.schema)]")
+    if ($facts.schema -ne 'keel.capability-contract-facts.v3') {
+        throw (New-ContractDriftMessage -Problem 'Unsupported capability contract facts schema' -AuthoritativeCodeSource 'generator/keel-generator-agent/src/main/kotlin/com/only4/keel/plugin/pipeline/agent/CapabilityContractFacts.kt#KEEL_CAPABILITY_CONTRACT_FACTS_SCHEMA' -ProjectionLocation $resolvedFacts -RecommendedRemediation 'Regenerate the facts with scripts/export-capability-contract-facts.ps1 using the current checkout.' -Details "expected=[keel.capability-contract-facts.v3] actual=[$($facts.schema)]")
     }
 
     $publicTaskContracts = @($facts.publicTasks)

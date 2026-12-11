@@ -66,7 +66,7 @@ try {
     $agentApiPath = Join-Path $tempRoot 'docs/public/reference/agent-api.md'
 
     $agentSectionFacts = $originalFacts | ConvertTo-Json -Depth 100 | ConvertFrom-Json
-    $agentSectionFacts.agentSections += [pscustomobject]@{ id = 'advice'; path = 'advice.json'; schema = 'cap4k.agent.advice.v1' }
+    $agentSectionFacts.agentSections += [pscustomobject]@{ id = 'advice'; path = 'advice.json'; schema = 'keel.agent.advice.v1' }
     $agentSectionFacts | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $variantFactsPath -Encoding utf8NoBOM
     $agentApi = Get-Content -LiteralPath $agentApiPath -Raw -Encoding UTF8
     $agentApi = $agentApi.Replace('| `diagnostics.json` | 稳定 diagnostic identity、level、stage、path、message 与 actionable hint。 |', "| ``diagnostics.json`` | 稳定 diagnostic identity、level、stage、path、message 与 actionable hint。 |`n| ``advice.json`` | Synthetic section used to prove Skill route drift detection. |")

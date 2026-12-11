@@ -230,8 +230,8 @@ class AgentSnapshotServiceTest {
         )
 
         val codec = AgentSnapshotCodec()
-        val firstEncoded = codec.encode(cap4kVersion = "test", sections = first)
-        val reorderedEncoded = codec.encode(cap4kVersion = "test", sections = reordered)
+        val firstEncoded = codec.encode(keelVersion = "test", sections = first)
+        val reorderedEncoded = codec.encode(keelVersion = "test", sections = reordered)
         listOf("runtime.json", "diagnostics.json").forEach { path ->
             assertArrayEquals(
                 firstEncoded.sectionJsonByPath.getValue(path).toByteArray(UTF_8),

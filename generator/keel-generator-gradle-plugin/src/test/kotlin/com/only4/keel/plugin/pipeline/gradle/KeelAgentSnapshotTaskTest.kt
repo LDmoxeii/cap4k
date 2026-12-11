@@ -115,7 +115,7 @@ class KeelAgentSnapshotTaskTest {
             ),
             runtime.eventHandler.managedAsyncCompletion.trackedOperations.toSet(),
         )
-        assertEquals("cap4k.agent.runtime.v3", runtime.schema)
+        assertEquals("keel.agent.runtime.v3", runtime.schema)
         assertEquals(
             listOf(
                 "runtime.core-dispatch",
@@ -461,7 +461,7 @@ class KeelAgentSnapshotTaskTest {
               "items": [],
               "outcome": "SUCCEEDED",
               "evidence": {
-                "schema": "cap4k.plan-evidence.v0",
+                "schema": "keel.plan-evidence.v0",
                 "configurationIdentity": "identity",
                 "containsLiveExternalInput": false
               }

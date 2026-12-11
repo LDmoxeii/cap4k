@@ -34,7 +34,7 @@ internal fun standardDesignBoundaries(): List<PipelineCapabilityBoundary> = list
 internal fun runtimeDesignBoundaries(providerOwned: Boolean = false): List<PipelineCapabilityBoundary> =
     buildList {
         addAll(standardDesignBoundaries())
-        add(PipelineCapabilityBoundary(PipelineBoundaryKind.RUNTIME, PipelineBoundaryAuthorities.CAP4K_RUNTIME))
+        add(PipelineCapabilityBoundary(PipelineBoundaryKind.RUNTIME, PipelineBoundaryAuthorities.KEEL_RUNTIME))
         if (providerOwned) {
             add(PipelineCapabilityBoundary(PipelineBoundaryKind.PROVIDER, PipelineBoundaryAuthorities.RUNTIME_PROVIDER))
         }
