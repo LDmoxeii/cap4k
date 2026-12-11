@@ -31,7 +31,7 @@ model/
 
 `project` / `contexts` / `aggregates` / `operations` / `events` / `endpoints` / `types`
 
-模型不包含契约与基础设施：契约是 endpoint 与集成事件的投影产物，基础设施需求属于 `keel.yaml` 的运行时配置。两者写进模型都会造出第二份真相。
+模型不包含契约与依赖选型：契约是 endpoint 与集成事件的投影产物；依赖与技术选型只服务"能不能编译"，由 `keel new` 的 archetype 固定基线，模型与 `keel.yaml` 都不记录（见 PRD D-050）。两者写进模型都会造出第二份真相。
 
 形状约定（细节见 brief §3.3–§3.4）：
 
