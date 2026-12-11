@@ -1,0 +1,16 @@
+package {{ packageName }}
+
+import com.only4.keel.ddd.core.application.endpoint.EndpointHandler
+import {{ endpointType }}
+import org.springframework.stereotype.Service
+
+/**
+ * {{ descriptionCommentText | raw }}
+ */
+@Service
+class {{ typeName }} :
+    EndpointHandler<{{ endpointType }}.Request, {{ endpointType }}.Response> {
+
+    override fun handle(request: {{ endpointType }}.Request): {{ endpointType }}.Response =
+        TODO("实现 {{ endpointType }} 入口：解析请求、调用应用层、组装响应")
+}

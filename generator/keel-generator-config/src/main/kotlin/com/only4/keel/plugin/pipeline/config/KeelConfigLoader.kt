@@ -77,6 +77,7 @@ object KeelConfigLoader {
         "aggregateRepository",
         "aggregateSharedEnum",
         "designEndpoint",
+        "designEndpointHandler",
         "designCommand",
         "designQuery",
         "designCapability",
@@ -643,6 +644,7 @@ object KeelConfigLoader {
             aggregateRepository = packageLayouts.getValue("aggregateRepository"),
             aggregateSharedEnum = packageLayouts.getValue("aggregateSharedEnum"),
             designEndpoint = packageLayouts.getValue("designEndpoint"),
+            designEndpointHandler = packageLayouts.getValue("designEndpointHandler"),
             designCommand = packageLayouts.getValue("designCommand"),
             designQuery = packageLayouts.getValue("designQuery"),
             designCapability = packageLayouts.getValue("designCapability"),
@@ -749,6 +751,7 @@ object KeelConfigLoader {
         "aggregateRepository" -> layout.aggregateRepository
         "aggregateSharedEnum" -> layout.aggregateSharedEnum
         "designEndpoint" -> layout.designEndpoint
+        "designEndpointHandler" -> layout.designEndpointHandler
         "designCommand" -> layout.designCommand
         "designQuery" -> layout.designQuery
         "designCapability" -> layout.designCapability

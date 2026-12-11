@@ -88,6 +88,7 @@ data class ArtifactLayoutConfig(
         packageSuffix = "enums",
     ),
     val designEndpoint: PackageLayout = PackageLayout("contract.endpoints"),
+    val designEndpointHandler: PackageLayout = PackageLayout("adapter.endpoints"),
     val designCommand: PackageLayout = PackageLayout("application.commands"),
     val designQuery: PackageLayout = PackageLayout("application.queries"),
     val designCapability: PackageLayout = PackageLayout("application.capabilities"),

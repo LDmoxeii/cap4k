@@ -17,6 +17,7 @@ import com.only4.keel.plugin.pipeline.generator.design.DesignDomainEventArtifact
 import com.only4.keel.plugin.pipeline.generator.design.DesignDomainEventHandlerArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignDomainServiceArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointArtifactPlanner
+import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointHandlerArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignEndpointRpcArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.design.DesignIntegrationEventSubscriberArtifactPlanner
@@ -56,6 +57,7 @@ object KeelPipeline {
         DesignCapabilityArtifactPlanner(),
         DesignCapabilityHandlerArtifactPlanner(),
         DesignEndpointArtifactPlanner(),
+        DesignEndpointHandlerArtifactPlanner(),
         DesignEndpointRpcArtifactPlanner(),
         DesignDomainEventArtifactPlanner(),
         DesignDomainEventHandlerArtifactPlanner(),
