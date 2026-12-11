@@ -63,7 +63,6 @@ internal object AggregateSoftDeleteRendering {
                 SoftDeleteActiveSentinel.NIL_UUID -> {
                     require(
                         dialect == AggregateSqlDialect.H2 ||
-                            dialect == AggregateSqlDialect.H2_MYSQL ||
                             dialect == AggregateSqlDialect.POSTGRESQL
                     ) {
                         "unsupported aggregate soft-delete rendering for storageKind=" +
@@ -133,7 +132,6 @@ internal object AggregateSoftDeleteRendering {
         when (dialect) {
             AggregateSqlDialect.MYSQL,
             AggregateSqlDialect.MARIADB,
-            AggregateSqlDialect.H2_MYSQL,
             -> '\u0060' + value.replace("\u0060", "\u0060\u0060") + '\u0060'
             AggregateSqlDialect.H2,
             AggregateSqlDialect.POSTGRESQL,

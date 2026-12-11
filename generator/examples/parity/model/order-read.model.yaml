@@ -1,0 +1,11 @@
+operations:
+  FindOrder:
+    kind: query
+    context: order.read
+    description: find order query
+    input:
+      orderId:
+        type: long
+    output:
+      orderId:
+        type: long

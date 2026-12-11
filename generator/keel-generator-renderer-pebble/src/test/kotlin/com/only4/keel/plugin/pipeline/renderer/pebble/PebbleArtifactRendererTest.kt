@@ -258,7 +258,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             ),
@@ -1864,7 +1863,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -2916,7 +2914,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -2995,7 +2992,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3071,7 +3067,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             )
@@ -3145,7 +3140,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             )
@@ -3197,7 +3191,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
             )
@@ -3432,7 +3425,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3490,7 +3482,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3550,7 +3541,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3602,7 +3592,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3643,7 +3632,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -3690,7 +3678,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -3737,7 +3724,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -3802,7 +3788,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3843,7 +3828,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -3914,7 +3898,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4000,7 +3983,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4069,7 +4051,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4128,7 +4109,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4200,7 +4180,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4265,7 +4244,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4411,7 +4389,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4585,7 +4562,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4720,7 +4696,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4830,7 +4805,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -4921,7 +4895,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5018,7 +4991,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5115,7 +5087,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5184,7 +5155,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5260,7 +5230,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5404,7 +5373,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5513,7 +5481,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5602,7 +5569,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5680,7 +5646,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5852,7 +5817,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5923,7 +5887,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = mapOf("flow" to GeneratorConfig()),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -5982,7 +5945,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6033,7 +5995,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6084,7 +6045,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6144,7 +6104,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6199,7 +6158,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6261,7 +6219,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6321,7 +6278,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6377,7 +6333,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6433,7 +6388,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6485,7 +6439,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6534,7 +6487,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6598,7 +6550,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -6649,7 +6600,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6696,7 +6646,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6743,7 +6692,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6790,7 +6738,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6837,7 +6784,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6891,7 +6837,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -6946,7 +6891,6 @@ class PebbleArtifactRendererTest {
                     basePackage = "com.acme.demo",
                     layout = ProjectLayout.MULTI_MODULE,
                     modules = emptyMap(),
-                    sources = emptyMap(),
                     generators = emptyMap(),
                     templates = TemplateConfig(
                         preset = "ddd-default",
@@ -7000,7 +6944,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7084,7 +7027,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7189,7 +7131,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7273,7 +7214,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7342,7 +7282,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7424,7 +7363,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7507,7 +7445,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7606,7 +7543,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7683,7 +7619,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -7939,7 +7874,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -8009,7 +7943,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",
@@ -8095,7 +8028,6 @@ class PebbleArtifactRendererTest {
                 basePackage = "com.acme.demo",
                 layout = ProjectLayout.MULTI_MODULE,
                 modules = emptyMap(),
-                sources = emptyMap(),
                 generators = emptyMap(),
                 templates = TemplateConfig(
                     preset = "ddd-default",

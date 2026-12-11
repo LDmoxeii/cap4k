@@ -82,7 +82,6 @@ class DesignIntegrationEventSubscriberArtifactPlannerTest {
         basePackage = "com.acme.demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = modules,
-        sources = emptyMap(),
         generators = mapOf("integration-subscriber" to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
     )

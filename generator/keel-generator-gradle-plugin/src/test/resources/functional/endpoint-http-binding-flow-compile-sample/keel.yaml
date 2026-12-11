@@ -1,13 +1,11 @@
 project:
   basePackage: com.acme.endpoint
   layout: single-module
-sources:
-  ir-analysis:
-    options:
-      inputDirs:
-      - endpoint-contract/build/cap4k-code-analysis
-      - provider-application/build/cap4k-code-analysis
-      - provider-adapter/build/cap4k-code-analysis
+analysis:
+  inputDirs:
+  - endpoint-contract/build/cap4k-code-analysis
+  - provider-application/build/cap4k-code-analysis
+  - provider-adapter/build/cap4k-code-analysis
 generators:
   flow: {}
 templates:

@@ -11,7 +11,7 @@ import com.only4.keel.plugin.pipeline.api.SourceSnapshot
 class ModelDesignSourceProvider(
     private val model: KeelModel,
 ) : SourceProvider {
-    override val id: String = "model"
+    override val id: String = "model-design"
 
     override val descriptor: PipelineCapabilityDescriptor =
         PipelineCapabilityDescriptor.identityOnly(id, PipelineCapabilityKind.SOURCE)

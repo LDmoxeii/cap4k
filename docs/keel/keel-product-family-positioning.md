@@ -1,6 +1,6 @@
 # Keel 产品族定位（PRD）
 
-> 状态：已决策版，2026-12-11。
+> 状态：已决策版，2026-12-11。C4（模型驱动生成 + `keel.lock` + 三方合并 + `keel accept` + EndpointHandler 模板 + POC 棕地迁移）已实现。
 > 本文只收录**已决策**内容，不含讨论过程与外部调研。
 > 生成器再生成与合并的实现机制见 [keel-regeneration-design.md](./keel-regeneration-design.md)。
 > 仓库落位见 [keel-repo-reorg-plan.md](./keel-repo-reorg-plan.md)。
@@ -345,7 +345,6 @@ project/
 
 | 缺口 | 症结 | 方向 |
 |---|---|---|
-| EndpointHandler 不生成 | 模型不缺维度，是投影只做了一半 | 补骨架模板 + 同文件合并 |
 | 托管字段退化为可空 | 加载兑现点缺失 | 创建与加载都物化，和应用侧 ID 同阶段 |
 | 上下文双源 | 运行时有两套上下文 | `ExecutionContext` 唯一，only-engine 做适配 |
 | 契约未建模 | 契约是 endpoint 投影，模型里没有独立表达 | 由生成器投影产出，不新增模型键 |
@@ -372,7 +371,7 @@ project/
 
 | 顺序 | Change | 内容 | 依赖 | 判据 | 风险 |
 |---|---|---|---|---|---|
-| 1 | C4 | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
+| 1 | C4（已完成 2026-12-11） | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
 | 2 | C4.5 `keel new` | archetype 进 CLI（含依赖基线）；删 `cap4k-template` 仓 | C4 | 新工程一条命令生成并编译通过（绿地干跑） | archetype 会受 C7 配置调整波及，属一行改动 |
 | 3 | C5 | 分析器：`verify` + `observe`；删注解、退役注解型设计元素导出；调用图观测按 Q5 选型保留或替换 | C4 | 生成后不动则零差异；图边可追溯；带冲突标记不崩 | tree-sitter 语法覆盖；"代码有模型无"的误报取决于路径规则精度 |
 | 4 | C5.5 | 证据包：L0/L1 快照 + L2 元素查询；`keel evidence` 可由 CLI 产出 | C5、C4 | 清单 8KB / 索引 64KB / 详情 8KB；AI 只读清单与索引即可列出全部操作及其落点 | L1 条目粒度：太少要翻文件，太多会退化成第二份模型 |
@@ -459,7 +458,7 @@ project/
 | D-035 | 生成器必须提供独立 CLI，任意历史版本可渲染；构建插件只是壳 | 已确认（C3 已实现入口形态） |
 | D-036 | 一等公民是装配后的完整模型；lock 只记 commit + 完整模型摘要，不枚举切片清单 | 已确认 |
 | D-037 | `render` 必须是纯函数，Base 与 Theirs 走同一个函数 | 已确认 |
-| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认（C3 已实现 `keel.yaml`；坐标发布推 C4） |
+| D-038 | 配置从 Gradle DSL 迁到 `keel.yaml`；pipeline extension 发布为带版本坐标的 artifact | 已确认（C3 已实现 `keel.yaml`；坐标发布推 C7） |
 | D-039 | 仓库文件分四类；生成器只读源，派生物不提交 | 已确认 |
 | D-040 | 模型与核验输入必须规范化输出（省略默认值、排序去重），否则两侧比不了 | 已确认 |
 | D-041 | 仓库落法为两仓：`keel` + `only-engine`；template 消解为 `keel new`；依赖单向 `only-engine → keel` | 已确认（方案 A） |
@@ -480,6 +479,11 @@ project/
 | D-056 | 证据包 AI 优先：事实证据 schema 以机器可读为准，图是它的表现层，从同一份数据派生 | 已确认 |
 | D-057 | 证据包分四层：L0 清单与 L1 域索引做快照，L2 元素详情做查询，L3 状态证据；上限 8KB / 64KB / 8KB 每元素 / 100 条漂移；不内联源码、确定性、带 `modelDigest` 与 `lockCommit` 锚点 | 已确认 |
 | D-058 | 已发布的生成器版本不删除，保留全部版本；Base 始终可按 `keel.lock` 的模型 commit + 生成器版本重渲染，D-030 的"取不回降级为整文件冲突"只作兜底 | 已确认 |
+| D-059 | `keel.yaml` 删除 `sources`，模型是唯一生成输入；分析通道用 `analysis.inputDirs`，物理库方言用 `database.dialect`，再生成状态用 `regeneration.lockFile` / `generatorHome`。写 `sources` 即 `CONFIG` 错误 | 已实现（C4） |
+| D-060 | 六类分类增加 `UNMANAGED_PATH_OCCUPIED`（未受管文件占位）；`OWNED` 文件被改动报 `OWNED_FILE_DRIFT`，不覆盖、不合并 | 已实现（C4） |
+| D-061 | `transport: event` 入口只产 `endpoint` 契约，不产 `EndpointHandler`；入站事件类型由运行时决定，生成器不凭空命名 | 已实现（C4） |
+| D-062 | CLI 退出码固定五档：`0` 成功、`2` 配置/模型错误、`3` 冲突或路径/所有权冲突、`4` 前置条件不满足、`1` 内部错误；失败时 stdout 不写半截摘要 | 已实现（C4） |
+| D-063 | 首次 `keel update` 是显式收养：所有已存在文件原样保留并按磁盘现状记入 lock，只写出缺失文件；`UNMANAGED_PATH_OCCUPIED` 只在已有 lock 后判定 | 已实现（C4） |
 
 ## 14. 待决问题
 

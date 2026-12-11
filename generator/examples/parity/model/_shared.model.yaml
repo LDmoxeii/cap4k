@@ -1,3 +1,7 @@
 project:
   name: parity-sample
-  description: C3 parity fixture model
+contexts:
+  order.submit:
+    description: submit side
+  order.read:
+    description: read side

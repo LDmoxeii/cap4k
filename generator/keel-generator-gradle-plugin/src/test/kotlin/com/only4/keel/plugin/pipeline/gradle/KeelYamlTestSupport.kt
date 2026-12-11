@@ -14,7 +14,7 @@ internal class KeelYamlBuilder {
     private val enumManifests = mutableListOf<String>()
     private val valueObjectManifests = mutableListOf<String>()
     private var registryFile: String? = null
-    private val sources = linkedMapOf<String, Map<String, Any?>>()
+    private val analysisInputDirs = mutableListOf<String>()
     private val generators = linkedMapOf<String, Map<String, Any?>>()
     private var preset: String? = null
     private val overrideDirs = mutableListOf<String>()
@@ -44,8 +44,8 @@ internal class KeelYamlBuilder {
             "  include: ${inlineList(includes)}\n"
     }
 
-    fun source(id: String, options: Map<String, Any?> = emptyMap()) = apply {
-        sources[id] = options
+    fun analysis(vararg inputDirs: String) = apply {
+        analysisInputDirs += inputDirs
     }
 
     fun generator(id: String, options: Map<String, Any?> = emptyMap()) = apply {
@@ -119,12 +119,9 @@ internal class KeelYamlBuilder {
                 appendLine("  valueObjectManifests: ${inlineList(valueObjectManifests)}")
             }
         }
-        if (sources.isNotEmpty()) {
-            appendLine("sources:")
-            sources.forEach { (id, options) ->
-                appendLine("  $id:")
-                appendOptions(options)
-            }
+        if (analysisInputDirs.isNotEmpty()) {
+            appendLine("analysis:")
+            appendLine("  inputDirs: ${inlineList(analysisInputDirs)}")
         }
         if (generators.isNotEmpty()) {
             appendLine("generators:")

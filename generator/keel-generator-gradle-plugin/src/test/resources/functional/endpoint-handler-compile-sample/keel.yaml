@@ -1,0 +1,15 @@
+project:
+  basePackage: com.acme.handler
+  layout: multi-module
+
+modules:
+  contract: contract
+  adapter: adapter
+
+model:
+  dir: model
+  include: ["*.model.yaml"]
+
+templates:
+  preset: ddd-default
+  conflictPolicy: skip

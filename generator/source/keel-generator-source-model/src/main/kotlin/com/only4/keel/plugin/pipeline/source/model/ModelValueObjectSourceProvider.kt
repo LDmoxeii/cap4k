@@ -12,7 +12,7 @@ import com.only4.keel.plugin.pipeline.api.ValueObjectManifestSnapshot
 class ModelValueObjectSourceProvider(
     private val model: KeelModel,
 ) : SourceProvider {
-    override val id: String = "model"
+    override val id: String = "model-value-object"
 
     override val descriptor: PipelineCapabilityDescriptor =
         PipelineCapabilityDescriptor.identityOnly(id, PipelineCapabilityKind.SOURCE)

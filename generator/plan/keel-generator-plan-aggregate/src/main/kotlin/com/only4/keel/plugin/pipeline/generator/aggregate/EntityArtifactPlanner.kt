@@ -68,12 +68,7 @@ internal class EntityArtifactPlanner : AggregateArtifactFamilyPlanner {
             }
             val softDeletePolicy = providerControl?.softDelete
             val softDeleteDialect = softDeletePolicy?.let {
-                val jdbcUrl = config.sources["db"]
-                    ?.options
-                    ?.get("url")
-                    ?.toString()
-                    .orEmpty()
-                AggregateSqlDialectResolver.resolve(jdbcUrl)
+                AggregateSqlDialectResolver.resolveDialect(config.database.dialect)
             }
             fun jpaIdentifierKotlinStringLiteral(value: String): String {
                 val renderedIdentifier = softDeleteDialect

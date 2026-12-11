@@ -25,13 +25,16 @@ import com.only4.keel.plugin.pipeline.generator.design.DesignQueryArtifactPlanne
 import com.only4.keel.plugin.pipeline.generator.design.DesignQueryHandlerArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.flow.FlowArtifactPlanner
 import com.only4.keel.plugin.pipeline.generator.types.ValueObjectArtifactPlanner
+import com.only4.keel.model.loader.KeelModel
+import com.only4.keel.model.loader.KeelModelLoader
+import com.only4.keel.plugin.pipeline.api.PipelineCapabilityKind
 import com.only4.keel.plugin.pipeline.renderer.pebble.PebbleArtifactRenderer
 import com.only4.keel.plugin.pipeline.renderer.pebble.PresetTemplateResolver
-import com.only4.keel.plugin.pipeline.source.db.DbSchemaSourceProvider
-import com.only4.keel.plugin.pipeline.source.designjson.DesignJsonSourceProvider
-import com.only4.keel.plugin.pipeline.source.enummanifest.EnumManifestSourceProvider
 import com.only4.keel.plugin.pipeline.source.ir.IrAnalysisSourceProvider
-import com.only4.keel.plugin.pipeline.source.valueobject.ValueObjectManifestSourceProvider
+import com.only4.keel.plugin.pipeline.source.model.ModelDesignSourceProvider
+import com.only4.keel.plugin.pipeline.source.model.ModelEnumSourceProvider
+import com.only4.keel.plugin.pipeline.source.model.ModelSchemaSourceProvider
+import com.only4.keel.plugin.pipeline.source.model.ModelValueObjectSourceProvider
 import java.io.File
 import java.nio.file.Path
 
@@ -39,11 +42,11 @@ import java.nio.file.Path
  * 内置能力目录。CLI 与 Gradle 插件共用这一份清单，不各自维护 Provider 列表。
  */
 object KeelPipeline {
-    fun authoringSourceProviders(): List<SourceProvider> = listOf(
-        DbSchemaSourceProvider(),
-        EnumManifestSourceProvider(),
-        ValueObjectManifestSourceProvider(),
-        DesignJsonSourceProvider(),
+    fun authoringSourceProviders(model: KeelModel): List<SourceProvider> = listOf(
+        ModelSchemaSourceProvider(model),
+        ModelDesignSourceProvider(model),
+        ModelEnumSourceProvider(model),
+        ModelValueObjectSourceProvider(model),
     )
 
     fun analysisSourceProviders(): List<SourceProvider> = listOf(
@@ -75,8 +78,17 @@ object KeelPipeline {
     )
 
     fun capabilityDescriptors(): List<PipelineCapabilityDescriptor> =
-        (authoringSourceProviders() + analysisSourceProviders()).map(SourceProvider::descriptor) +
+        authoringSourceDescriptors() +
+            analysisSourceProviders().map(SourceProvider::descriptor) +
             (authoringGeneratorProviders() + analysisGeneratorProviders()).map(GeneratorProvider::descriptor)
+
+    /** 声明输入源的描述符不需要模型实例；id 与 [authoringSourceProviders] 一一对应。 */
+    fun authoringSourceDescriptors(): List<PipelineCapabilityDescriptor> = listOf(
+        "model-schema",
+        "model-design",
+        "model-enum",
+        "model-value-object",
+    ).map { id -> PipelineCapabilityDescriptor.identityOnly(id, PipelineCapabilityKind.SOURCE) }
 }
 
 /**
@@ -94,7 +106,7 @@ object KeelRunnerAssembly {
         outDir: Path = projectDir,
         transformPlanItem: ((ArtifactPlanItem) -> ArtifactPlanItem)? = null,
     ): PipelineRunner {
-        val resolvedConfig = GeneratedSourcePaths.resolveSourceOptions(config, projectDir)
+        val resolvedConfig = config
         val runtime = loadPipelineExtensionRuntime(
             files = extensionFiles,
             parent = KeelRunnerAssembly::class.java.classLoader,
@@ -123,7 +135,11 @@ object KeelRunnerAssembly {
             GeneratedSourcePaths.rebaseGeneratedSourcePlanItem(projectDir, resolvedConfig, item)
         }
         val runner: PipelineRunner = DefaultPipelineRunner(
-            sources = if (analysis) KeelPipeline.analysisSourceProviders() else KeelPipeline.authoringSourceProviders(),
+            sources = if (analysis) {
+                KeelPipeline.analysisSourceProviders()
+            } else {
+                KeelPipeline.authoringSourceProviders(KeelModelLoader.load(projectDir))
+            },
             generators = if (analysis) {
                 KeelPipeline.analysisGeneratorProviders()
             } else {
@@ -141,12 +157,7 @@ object KeelRunnerAssembly {
             artifactAddons = runtime.artifactAddons,
             managedFieldPolicies = runtime.managedFieldPolicies,
         ).closeAfterRun(runtime)
-        return ConfigOverrideRunner(
-            projectDir = projectDir,
-            resolvedConfig = resolvedConfig,
-            delegate = runner,
-            injectTypeManifestSources = !analysis,
-        )
+        return runner
     }
 }
 
@@ -238,21 +249,3 @@ class KeelRenderer(private val projectDir: Path) {
     ).run(config)
 }
 
-/**
- * 运行前把共享层解析过的 source options 交给 runner：Provider 只看得到与入口无关的绝对路径。
- */
-private class ConfigOverrideRunner(
-    private val projectDir: Path,
-    private val resolvedConfig: ProjectConfig,
-    private val delegate: PipelineRunner,
-    private val injectTypeManifestSources: Boolean,
-) : PipelineRunner {
-    override fun run(@Suppress("UNUSED_PARAMETER") config: ProjectConfig): PipelineResult =
-        delegate.run(
-            if (injectTypeManifestSources) {
-                GeneratedSourcePaths.withTypeManifestSourceConfigs(resolvedConfig, projectDir)
-            } else {
-                resolvedConfig
-            }
-        )
-}

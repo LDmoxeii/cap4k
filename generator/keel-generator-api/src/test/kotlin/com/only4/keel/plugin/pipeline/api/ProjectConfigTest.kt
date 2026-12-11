@@ -6,18 +6,13 @@ import org.junit.jupiter.api.Test
 class ProjectConfigTest {
 
     @Test
-    fun `source and generator options are stored without enabled gates`() {
+    fun `generator options are stored without enabled gates`() {
         val config = ProjectConfig(
             basePackage = "com.only4.example",
             layout = ProjectLayout.MULTI_MODULE,
             modules = mapOf(
                 "api" to "sample-api",
                 "core" to "sample-core",
-            ),
-            sources = mapOf(
-                "design-json" to SourceConfig(
-                    options = mapOf("files" to listOf("design/design.json")),
-                ),
             ),
             generators = mapOf(
                 "aggregate" to GeneratorConfig(
@@ -34,8 +29,6 @@ class ProjectConfigTest {
             ),
         )
 
-        assertEquals(setOf("design-json"), config.sources.keys)
-        assertEquals(listOf("design/design.json"), config.sources.getValue("design-json").options["files"])
         assertEquals(setOf("aggregate"), config.generators.keys)
         assertEquals("FAIL", config.generators.getValue("aggregate").options["unsupportedTablePolicy"])
         assertEquals("sample-api", config.modules["api"])

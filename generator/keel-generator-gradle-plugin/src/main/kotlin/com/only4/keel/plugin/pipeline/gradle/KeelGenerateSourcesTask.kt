@@ -6,7 +6,6 @@ import org.gradle.api.file.FileCollection
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.LocalState
 import org.gradle.api.tasks.OutputDirectories
 import org.gradle.api.tasks.PathSensitive
@@ -18,12 +17,6 @@ import java.io.File
 @DisableCachingByDefault(because = "Uses local managed-root history to clean stale generated outputs safely")
 abstract class KeelGenerateSourcesTask : DefaultTask() {
     private var cachedConfig: ProjectConfig? = null
-
-    init {
-        outputs.upToDateWhen {
-            !hasUntrackedLiveDbInput
-        }
-    }
 
     private fun currentConfig(): ProjectConfig =
         cachedConfig ?: generatedSourceTaskConfig(keelProjectConfig(project)).also { cachedConfig = it }
@@ -59,13 +52,6 @@ abstract class KeelGenerateSourcesTask : DefaultTask() {
     @get:LocalState
     val managedRootsState: File
         get() = generatedSourceManagedRootsStateFile(project.rootProject)
-
-    @get:Internal
-    val hasUntrackedLiveDbInput: Boolean
-        get() = generatedSourceTaskHasUntrackedLiveDbInput(
-            project = project,
-            config = currentConfig(),
-        )
 
     @TaskAction
     fun generateSources() {

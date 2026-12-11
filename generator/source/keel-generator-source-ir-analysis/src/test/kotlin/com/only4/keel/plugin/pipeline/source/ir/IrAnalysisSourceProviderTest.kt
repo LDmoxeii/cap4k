@@ -3,11 +3,11 @@ package com.only4.keel.plugin.pipeline.source.ir
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.ArtifactSelectionModel
 import com.only4.keel.plugin.pipeline.api.AgentSnapshotStatus
+import com.only4.keel.plugin.pipeline.api.AnalysisConfig
 import com.only4.keel.plugin.pipeline.api.AnalyzerSnapshot
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
-import com.only4.keel.plugin.pipeline.api.SourceConfig
 import com.only4.keel.plugin.pipeline.api.TemplateConfig
 import java.nio.file.Files
 import java.nio.file.Path
@@ -745,14 +745,7 @@ class IrAnalysisSourceProviderTest {
             basePackage = "com.acme.demo",
             layout = ProjectLayout.MULTI_MODULE,
             modules = emptyMap(),
-            sources = mapOf(
-                "ir-analysis" to SourceConfig(
-                    options = buildMap {
-                        put("inputDirs", inputDirs.toList())
-                        projectDir?.let { put("projectDir", it) }
-                    },
-                )
-            ),
+            analysis = AnalysisConfig(inputDirs = inputDirs.toList(), projectDir = projectDir),
             generators = generators.associateWith { GeneratorConfig() },
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
         )

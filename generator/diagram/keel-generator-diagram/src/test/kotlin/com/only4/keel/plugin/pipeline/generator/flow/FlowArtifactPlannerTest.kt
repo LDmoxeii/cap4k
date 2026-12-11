@@ -462,7 +462,6 @@ class FlowArtifactPlannerTest {
         basePackage = "com.acme.demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = emptyMap(),
-        sources = emptyMap(),
         generators = mapOf("flow" to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
     )

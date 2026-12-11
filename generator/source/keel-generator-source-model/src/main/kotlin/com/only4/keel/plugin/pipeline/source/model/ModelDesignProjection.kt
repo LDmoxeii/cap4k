@@ -45,6 +45,7 @@ object ModelDesignProjection {
                     packageName = entryContext,
                     name = endpointEntryName(endpoint.name),
                     description = endpoint.description.orEmpty(),
+                    operationName = endpoint.resolvedOperationId,
                     aggregates = emptyList(),
                     artifacts = if (endpoint.transport == Transport.EVENT) {
                         listOf(ArtifactSelectionModel("endpoint"))
@@ -100,7 +101,6 @@ object ModelDesignProjection {
     private fun artifacts(kind: OperationKind): List<ArtifactSelectionModel> = when (kind) {
         OperationKind.COMMAND -> listOf(
             ArtifactSelectionModel("command"),
-            ArtifactSelectionModel("command-handler"),
         )
         OperationKind.QUERY -> emptyList()
         OperationKind.CAPABILITY -> listOf(

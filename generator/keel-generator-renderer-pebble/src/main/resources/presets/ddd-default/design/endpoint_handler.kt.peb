@@ -1,8 +1,11 @@
+{{ use("com.only4.keel.ddd.core.application.endpoint.EndpointHandler") -}}
+{{ use(endpointType) -}}
+{{ use("org.springframework.stereotype.Service") -}}
 package {{ packageName }}
 
-import com.only4.keel.ddd.core.application.endpoint.EndpointHandler
-import {{ endpointType }}
-import org.springframework.stereotype.Service
+{% for import in imports(imports) -%}
+import {{ import }}
+{% endfor %}
 
 /**
  * {{ descriptionCommentText | raw }}

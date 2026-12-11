@@ -7,13 +7,11 @@ import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.SourceProvider
 import com.only4.keel.plugin.pipeline.api.SourceSnapshot
 
-/**
- * 模型里的聚合作为表快照输入。id 与 `keel.yaml` 的 `sources:` 键一致：`model`。
- */
+/** 模型里的聚合作为表快照输入。 */
 class ModelSchemaSourceProvider(
     private val model: KeelModel,
 ) : SourceProvider {
-    override val id: String = "model"
+    override val id: String = "model-schema"
 
     override val descriptor: PipelineCapabilityDescriptor =
         PipelineCapabilityDescriptor.identityOnly(id, PipelineCapabilityKind.SOURCE)

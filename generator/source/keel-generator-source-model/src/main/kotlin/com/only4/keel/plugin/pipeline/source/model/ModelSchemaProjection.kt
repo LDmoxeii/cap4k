@@ -67,6 +67,7 @@ object ModelSchemaProjection {
             typeBinding = type.typeBinding,
             refAggregate = field.references,
             managedPolicyKey = field.managed,
+            jdbcType = type.jdbcType,
             columnSize = type.columnSize,
         )
     }
@@ -80,6 +81,7 @@ object ModelSchemaProjection {
         val kotlinType: String,
         val typeBinding: String? = null,
         val columnSize: Int? = null,
+        val jdbcType: Int? = null,
     )
 
     private fun scalar(model: KeelModel, field: FieldSpec, aggregate: AggregateSpec): ScalarShape {
@@ -91,19 +93,22 @@ object ModelSchemaProjection {
         }
         val named = (type as FieldType.Named).name
         return when (named) {
-            "uuid" -> ScalarShape("VARCHAR", "String", "uuid", 36)
-            "string" -> ScalarShape("VARCHAR", "String", null, field.max ?: 255)
-            "text" -> ScalarShape("VARCHAR", "String", null, field.max ?: 4000)
-            "int" -> ScalarShape("INTEGER", "Int")
-            "long" -> ScalarShape("BIGINT", "Long")
-            "boolean" -> ScalarShape("BOOLEAN", "Boolean")
+            "uuid" -> ScalarShape("VARCHAR", "String", null, 36, 12)
+            "string" -> ScalarShape("VARCHAR", "String", null, field.max ?: 255, 12)
+            "text" -> ScalarShape("VARCHAR", "String", null, field.max ?: 4000, 12)
+            "int" -> ScalarShape("INTEGER", "Int", null, null, 4)
+            "long" -> ScalarShape("BIGINT", "Long", null, null, -5)
+            "boolean" -> ScalarShape("BOOLEAN", "Boolean", null, null, 16)
             "decimal" -> ScalarShape(
                 "DECIMAL(${field.precision ?: 18},${field.scale ?: 2})",
                 "java.math.BigDecimal",
+                null,
+                null,
+                3,
             )
-            "date" -> ScalarShape("DATE", "java.time.LocalDate")
-            "datetime" -> ScalarShape("TIMESTAMP", "java.time.LocalDateTime")
-            "json" -> ScalarShape("VARCHAR", "String", "json", field.max ?: 1_000_000)
+            "date" -> ScalarShape("DATE", "java.time.LocalDate", null, null, 91)
+            "datetime" -> ScalarShape("TIMESTAMP", "java.time.LocalDateTime", null, null, 93)
+            "json" -> ScalarShape("VARCHAR", "String", "json", field.max ?: 1_000_000, 12)
             else -> declaredType(model, named, field, aggregate)
         }
     }
@@ -119,8 +124,13 @@ object ModelSchemaProjection {
                 "aggregate ${aggregate.name} field ${field.name}: unknown type $name",
             )
         return when (declared.kind) {
-            TypeKind.ENUM -> ScalarShape("VARCHAR", name, name, 30)
-            TypeKind.VALUE_OBJECT -> ScalarShape("VARCHAR", name, name, 4000)
+            TypeKind.ENUM -> when (declared.storage) {
+                com.only4.keel.model.loader.EnumStorage.INT ->
+                    ScalarShape("INTEGER", name, name, null, 4)
+                com.only4.keel.model.loader.EnumStorage.STRING ->
+                    ScalarShape("VARCHAR", name, name, 30, 12)
+            }
+            TypeKind.VALUE_OBJECT -> ScalarShape("VARCHAR", name, name, 4000, 12)
             TypeKind.READ_MODEL -> throw IllegalArgumentException(
                 "aggregate ${aggregate.name} field ${field.name}: read-model $name is not a physical column",
             )

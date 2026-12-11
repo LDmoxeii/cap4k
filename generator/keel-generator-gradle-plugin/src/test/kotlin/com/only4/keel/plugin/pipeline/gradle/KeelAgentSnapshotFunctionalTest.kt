@@ -82,9 +82,9 @@ class KeelAgentSnapshotFunctionalTest {
     }
 
     @Test
-    fun `generated managed policy plan publishes ownership without plan evidence diagnostics`() {
+    fun `model plan publishes managed policy ownership without plan evidence diagnostics`() {
         val projectDir = Files.createTempDirectory("agent-functional-plan-evidence")
-        FunctionalFixtureSupport.copyFixture(projectDir, "aggregate-minimal-sample")
+        FunctionalFixtureSupport.copyFixture(projectDir, "model-sample")
 
         val result = FunctionalFixtureSupport.runner(
             projectDir,
@@ -102,19 +102,16 @@ class KeelAgentSnapshotFunctionalTest {
 
         val output = projectDir.resolve("build/keel/agent")
         val ownership = jsonMapper.readTree(output.resolve("ownership.json").toFile().readText()).requireObjectNode()
-        assertEquals("partial", ownership.get("status").asText())
+        // 模型驱动后不再有 live external 输入，证据完整。
+        assertEquals("ok", ownership.get("status").asText())
         assertTrue(ownership.get("items").requireArrayNode().size() > 0)
-        val planEvidence = ownership.get("evidence").requireArrayNode().single()
-        assertEquals("unknown", planEvidence.get("freshness").asText())
-        assertTrue(planEvidence.get("reason").asText().contains("live external source"))
-        assertTrue(ownership.get("reason").asText().contains("live external source"))
         assertTrue(!output.resolve("diagnostics.json").toFile().readText().contains("plan-evidence-invalid"))
     }
 
     @Test
     fun `enum ownership snapshot reports checked in authoring source`() {
         val projectDir = Files.createTempDirectory("agent-functional-enum-ownership")
-        FunctionalFixtureSupport.copyFixture(projectDir, "aggregate-enum-sample")
+        FunctionalFixtureSupport.copyFixture(projectDir, "model-sample")
 
         val result = FunctionalFixtureSupport.runner(projectDir, "keelPlan", "keelAgentSnapshot").build()
 

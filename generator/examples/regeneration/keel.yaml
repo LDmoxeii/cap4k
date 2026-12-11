@@ -1,0 +1,19 @@
+project:
+  basePackage: com.example.regen
+  layout: multi-module
+modules:
+  domain: domain
+  application: application
+  adapter: adapter
+  contract: contract
+
+generators:
+  aggregate: {}
+
+model:
+  dir: model
+  include: ["*.model.yaml"]
+
+templates:
+  preset: ddd-default
+  conflictPolicy: skip

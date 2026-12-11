@@ -33,7 +33,8 @@ class ModelDesignProjectionTest {
         val submit = entries.single { it.name == "SubmitWebsiteDemand" }
         assertEquals("command", submit.tag)
         assertEquals("website.demand", submit.packageName)
-        assertEquals(listOf("command", "command-handler"), submit.artifacts.orEmpty().map { it.family })
+        // command.kt.peb 在同一文件里同时产出 Request/Response 与 Handler，不再有独立 command-handler 产物。
+        assertEquals(listOf("command"), submit.artifacts.orEmpty().map { it.family })
         assertEquals(listOf("domain", "companyName"), submit.fields.map { it.name })
     }
 

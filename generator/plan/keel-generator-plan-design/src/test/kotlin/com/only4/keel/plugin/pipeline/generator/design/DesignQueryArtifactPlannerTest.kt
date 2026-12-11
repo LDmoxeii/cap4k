@@ -122,7 +122,6 @@ class DesignQueryArtifactPlannerTest {
         basePackage = "com.acme.demo",
         layout = ProjectLayout.MULTI_MODULE,
         modules = modules,
-        sources = emptyMap(),
         generators = mapOf("query" to GeneratorConfig()),
         templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
     )

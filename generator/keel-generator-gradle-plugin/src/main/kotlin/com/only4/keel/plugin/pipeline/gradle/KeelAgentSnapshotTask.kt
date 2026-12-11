@@ -57,6 +57,7 @@ import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.SourceProvider
 import com.only4.keel.plugin.pipeline.json.PipelineJson
+import com.only4.keel.model.loader.KeelModelLoader
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -105,8 +106,13 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         }
 
         val extensionInspection = inspectExtensions(config, redactor, diagnostics)
-        val sourceProviders = (builtInAuthoringSourceProviders() + builtInAnalysisSourceProviders())
-            .associateBy { provider -> provider.id }
+        // 模型缺失/损坏只应让声明输入源缺席；分析通道不读模型，不能跟着一起消失。
+        val modelSourceProviders = runCatching {
+            builtInAuthoringSourceProviders(KeelModelLoader.load(project.projectDir.toPath()))
+                .associateBy { provider -> provider.id }
+        }.getOrElse { emptyMap() }
+        val sourceProviders =
+            modelSourceProviders + builtInAnalysisSourceProviders().associateBy { provider -> provider.id }
         val generatorProviders = builtInAuthoringGeneratorProviders() + builtInAnalysisGeneratorProviders()
         val descriptors = normalizeCapabilityDescriptors(
             sourceProviders.values.map { provider -> provider.descriptor } +
@@ -114,9 +120,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
                 extensionInspection.capabilityDescriptors,
             diagnostics,
         )
-        val resolvedConfig = config?.let { validConfig ->
-            GeneratedSourcePaths.resolveSourceOptions(validConfig, project.projectDir.toPath())
-        }
+        val resolvedConfig = config
         val localInputs = resolvedConfig?.let { validConfig ->
             try {
                 collectLocalInputs(project, validConfig, sourceProviders)
@@ -335,9 +339,8 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         var invalid = false
         val sourceDescriptors = descriptors.filter { it.kind == PipelineCapabilityKind.SOURCE }
         val inputs = sourceDescriptors.map { descriptor ->
-            val source = config.sources[descriptor.providerId]
             val provider = sourceProviders[descriptor.providerId]
-            val configured = source != null
+            val configured = isSourceInputsConfigured(config, descriptor.providerId)
             val safety = descriptor.inputRequirements
                 .map { requirement -> requirement.safety }
                 .firstOrNull { it == PipelineInputSafety.LIVE_EXTERNAL }
@@ -418,16 +421,13 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
                 locations = locations.map { location -> displayPath(location) },
                 exists = exists,
                 readable = readable,
-                identity = source?.let {
-                    identity.configurationIdentity(
-                        mapOf(
-                            "options" to it.options,
-                            "localInputIdentity" to sourceLocalIdentity,
-                        )
+                identity = identity.configurationIdentity(
+                    mapOf(
+                        "providerId" to descriptor.providerId,
+                        "localInputIdentity" to sourceLocalIdentity,
                     )
-                },
-                options = source?.let { redactor.optionSummary(it.options) }
-                    ?: com.only4.keel.plugin.pipeline.api.AgentOptionSummary(),
+                ),
+                options = com.only4.keel.plugin.pipeline.api.AgentOptionSummary(),
                 requiredBy = descriptors.filter { candidate ->
                     candidate.inputRequirements.any { descriptor.capabilityId in it.capabilityIds }
                 }.map { candidate -> candidate.capabilityId },
@@ -461,7 +461,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         val configuredCapabilityIds = linkedSetOf<String>()
         for (descriptor in descriptors) {
             val configured = when (descriptor.kind) {
-                PipelineCapabilityKind.SOURCE -> descriptor.providerId in config.sources
+                PipelineCapabilityKind.SOURCE -> isSourceInputsConfigured(config, descriptor.providerId)
                 PipelineCapabilityKind.GENERATOR -> when (descriptor.activation) {
                     PipelineCapabilityActivation.EXPLICIT_CONFIGURATION -> descriptor.providerId in config.generators
                     PipelineCapabilityActivation.INPUT_DRIVEN -> false
@@ -561,7 +561,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
             evidence = report?.evidence,
             currentConfigurationIdentity = currentConfigurationIdentity,
             currentLocalInputIdentity = currentLocalInputIdentity,
-            containsLiveExternalInput = "db" in taskConfig.sources,
+            containsLiveExternalInput = false,
         )
         val evidence = evidence(
             kind = "source-plan",
@@ -635,12 +635,12 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         }
         val taskConfig = analysisTaskConfig(config)
         val resolvedTaskConfig = analysisTaskConfig(resolvedConfig)
-        val configured = "ir-analysis" in taskConfig.sources
+        val configured = taskConfig.analysis.inputDirs.isNotEmpty()
         if (!configured) {
             return AgentAnalysisSection(
                 status = AgentSnapshotStatus.UNAVAILABLE,
                 configured = false,
-                reason = "sources.irAnalysis.inputDirs is not configured.",
+                reason = "analysis.inputDirs is not configured.",
             )
         }
         val sourceProvider = sourceProviders.getValue("ir-analysis")
@@ -1120,9 +1120,8 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
     }
 
     private fun configurationPathPresent(path: String, config: ProjectConfig): Boolean {
-        val segments = path.split('.')
         return when {
-            segments.size >= 2 && segments[0] == "sources" -> segments[1] in config.sources
+            path.startsWith("analysis.") -> config.analysis.inputDirs.isNotEmpty()
             path == "types.enumManifest.files" -> config.typeRegistry.enumManifestFiles.isNotEmpty()
             path == "types.valueObjectManifest.files" -> config.typeRegistry.valueObjectManifestFiles.isNotEmpty()
             path == "types.registryFile" -> config.typeRegistry.registryFile.isNotBlank()
@@ -1136,7 +1135,9 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         config: ProjectConfig,
         sourceProviders: Map<String, SourceProvider>,
     ): CollectedLocalInputs {
-        val bySource = config.sources.mapValues { (sourceId, _) ->
+        val bySource = sourceProviders.keys
+            .filter { sourceId -> isSourceInputsConfigured(config, sourceId) }
+            .associateWith { sourceId ->
             val locations = try {
                 sourceProviders[sourceId]?.localInputPaths(config).orEmpty()
             } catch (_: Exception) {
@@ -1148,24 +1149,18 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         val registryInputs = config.typeRegistry.registryFile.takeIf { it.isNotBlank() }
             ?.let { collectInputBytes(project, listOf(it)) }
             .orEmpty()
-        val ordinarySourceIds = setOf("db", "design-json", "enum-manifest", "value-object-manifest")
         val ordinary = buildMap<String, ByteArray> {
             for ((sourceId, inputs) in bySource) {
-                if (sourceId in ordinarySourceIds) {
-                    putAll(inputs)
-                }
+                if (sourceId in MODEL_SOURCE_IDS) putAll(inputs)
             }
+            putAll(collectInputBytes(project, COMMON_INPUT_PATHS))
             putAll(templateInputs)
             putAll(registryInputs)
-            config.sources["db"]?.options?.get("url")?.toString()?.let { url ->
-                dbRunScriptInputFiles(project, url).forEach { file ->
-                    for ((path, bytes) in collectInputBytes(project, listOf(file.absolutePath))) {
-                        put(path, bytes)
-                    }
-                }
-            }
+            putAll(bySource["ir-analysis"].orEmpty())
         }
-        val analysis = bySource["ir-analysis"].orEmpty() + templateInputs
+        // `PlanEvidence` 只记录一个 localInputIdentity，声明通道与分析通道必须用同一份口径，
+        // 否则刚生成的计划会在下一次快照里被判成 stale。
+        val analysis = ordinary
         return CollectedLocalInputs(bySource = bySource, ordinary = ordinary, analysis = analysis)
     }
 
@@ -1370,25 +1365,28 @@ internal fun sameLocalInputState(
     }
 }
 
+/** 生成输入的最小公共集合：项目配置与模型切片目录。 */
+private val COMMON_INPUT_PATHS = listOf("keel.yaml", "model")
+
 internal fun planEvidence(
     project: Project,
     config: ProjectConfig,
 ): PlanEvidence {
     val identity = AgentIdentity()
-    val resolvedConfig = GeneratedSourcePaths.resolveSourceOptions(config, project.projectDir.toPath())
+    val resolvedConfig = config
     val localInputs = run {
-        val providers = (builtInAuthoringSourceProviders() + builtInAnalysisSourceProviders())
-            .associateBy { provider -> provider.id }
-        val options = resolvedConfig.sources.keys.flatMap { sourceId ->
-            providers[sourceId]?.localInputPaths(resolvedConfig).orEmpty()
-        } + resolvedConfig.templates.overrideDirs +
+        // 与快照阶段同口径：模型缺失只影响声明输入源，分析输入仍然参与身份计算。
+        val modelProviders = runCatching {
+            builtInAuthoringSourceProviders(KeelModelLoader.load(project.projectDir.toPath()))
+                .associateBy { provider -> provider.id }
+        }.getOrElse { emptyMap() }
+        val providers = modelProviders + builtInAnalysisSourceProviders().associateBy { provider -> provider.id }
+        val options = providers.keys
+            .filter { sourceId -> isSourceInputsConfigured(resolvedConfig, sourceId) }
+            .flatMap { sourceId -> providers[sourceId]?.localInputPaths(resolvedConfig).orEmpty() } +
+            resolvedConfig.templates.overrideDirs +
             listOfNotNull(resolvedConfig.typeRegistry.registryFile.takeIf { it.isNotBlank() }) +
-            resolvedConfig.sources["db"]
-                ?.options
-                ?.get("url")
-                ?.toString()
-                ?.let { url -> dbRunScriptInputFiles(project, url).map(File::getAbsolutePath) }
-                .orEmpty()
+            COMMON_INPUT_PATHS.map(project::file).map(File::getAbsolutePath)
         val root = project.rootProject.projectDir.canonicalFile.toPath()
         buildMap<String, ByteArray> {
             options.map { location -> project.file(location) }.forEach { location ->
@@ -1412,6 +1410,6 @@ internal fun planEvidence(
     return PlanEvidence(
         configurationIdentity = identity.configurationIdentity(config),
         localInputIdentity = localInputs.takeIf { it.isNotEmpty() }?.let { bytes -> identity.localInputIdentity(bytes) },
-        containsLiveExternalInput = "db" in config.sources,
+        containsLiveExternalInput = false,
     )
 }

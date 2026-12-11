@@ -1,6 +1,6 @@
 # Keel 配置设计（keel.yaml）
 
-> 状态：C3 已实现，2026-12-10。
+> 状态：C4 已实现，2026-12-11。`sources` 已删除；`analysis` / `database` / `regeneration` 已加入。
 > 定位见 [keel-product-family-positioning.md](./keel-product-family-positioning.md)，生成器与 CLI 形态见 [keel-regeneration-design.md](./keel-regeneration-design.md)。
 > 本文只回答一个问题：`keel.yaml` 写什么、谁解释、默认值是什么、错了报什么。
 
@@ -22,7 +22,9 @@
 | `project` | `keel-generator-config` | 技术坐标：`basePackage`、`layout` |
 | `modules` | `keel-generator-config` | 模块角色 → 仓库相对路径 |
 | `types` | `keel-generator-config` | 类型注册表与清单文件 |
-| `sources` | `keel-generator-config` | 数据源 id → options |
+| `analysis` | `keel-generator-config` | 分析通道的 IR 目录（不属于生成输入） |
+| `database` | `keel-generator-config` | 物理库方言，只影响软删除 SQL 等运行时片段 |
+| `regeneration` | `keel-generator-config` | `lockFile` 与历史生成器目录 |
 | `generators` | `keel-generator-config` | 生成器 id → options |
 | `templates` | `keel-generator-config` | 预设、覆盖目录、冲突策略 |
 | `artifactLayout` | `keel-generator-config` | 产物路径规则（只写需要覆盖的键） |
@@ -60,7 +62,16 @@ types:
   enumManifests: []                      # 相对项目根的清单路径
   valueObjectManifests: []
 
-sources: {}                              # id -> { options: {...} }，options 原样交给 Provider
+analysis:                                # 分析通道输入；模型是唯一生成输入
+  inputDirs: []                          # 相对项目根，构造配置时解析成绝对路径
+
+database:
+  dialect: h2                            # h2 | mysql | mariadb | postgresql，默认 h2
+
+regeneration:
+  lockFile: keel.lock                    # 项目根相对路径
+  generatorHome: null                    # 历史生成器目录；缺省 ~/.keel/generators
+
 generators: {}                           # id -> { options: {...} }
 
 templates:
@@ -91,12 +102,16 @@ managedFields:
 - `registryFile` 是项目相对路径，读取 JSON 对象；与内联 `registry` 同名即报错。注册表文件保留既有 `converter: false | "nested" | "<Fqn>"` 形状，同时接受本文的对象形状。
 - `enumManifests` 与 `valueObjectManifests` 是项目相对路径列表；运行时分别接到 `enum-manifest` / `value-object-manifest` Provider。
 
-### 4.3 sources 与 generators
+### 4.3 analysis / database / regeneration / generators
 
-- 键是 Provider id；值只允许 `options` 一个键。
+- `analysis.inputDirs` 是分析通道的 IR 目录列表，按项目根解析成绝对路径；解析出的 `analysis.projectDir` 恒为项目根。它只供分析通道使用，**不是生成输入**。
+- `database.dialect` 只允许 `h2 | mysql | mariadb | postgresql`，缺省 `h2`。它决定软删除等运行时 SQL 片段的标识符引用与类型转换，不进入模型。
+- `regeneration.lockFile` 是项目根相对路径，缺省 `keel.lock`；`regeneration.generatorHome` 是历史生成器目录，缺省 `~/.keel/generators`，相对值按项目根解析。
+- `generators` 的键是 Provider id；值只允许 `options` 一个键。
 - `options` 是 `Map<String, Any?>`：YAML 标量保留类型（字符串、布尔、整数、浮点），数组保留列表，映射保留嵌套映射；不统一转成字符串。
 - 项目相对路径在进入 Provider 前由共享层按 `projectDir` 解析成绝对路径，因此 CLI 与 Gradle 得到同一组输入。
 - Provider 自己解释 options 的语义；`keel-generator-config` 不做第二次解释。
+- 写 `sources:` 一律报 `CONFIG`：模型是唯一声明输入，不存在第二个生成源。
 
 ### 4.4 templates
 
@@ -141,10 +156,10 @@ managedFields:
 
 等价性：`keel render --project <dir>`（不传 `--out`）与 `./gradlew keelGenerate` 产出同一批文件、同样内容；差异只允许出现在 Gradle 自己的任务日志与 `build/` 元数据。
 
-退出码固定：`0` 成功、`2` 配置/模型/插件装载错误、`1` 内部错误。成功时 stderr 为空，stdout 只写一行摘要（`--verbose` 时加 plan 明细）。
+退出码固定五档：`0` 成功、`2` 配置/模型/插件装载错误、`3` 冲突或未受管路径、`4` 前置条件不满足或生成器版本不可用、`1` 内部错误。成功时 stderr 为空，stdout 只写一行摘要（`--verbose` 时加 plan 明细）。
 
 ## 7. 边界
 
-- 本文件不定义 `keel.lock`、三方合并或 `keel accept`；这些属于 C4。
+- `keel.lock`、三方合并与 `keel accept` 见 [keel-regeneration-design.md](./keel-regeneration-design.md)。
 - 不定义 pipeline extension 的 Maven 坐标；当前扩展只认本地 jar（CLI `--plugin`，Gradle `keelPipeline`）。
 - 不定义 `keel new` 或 `samples/`；项目初始化属于后续 change。

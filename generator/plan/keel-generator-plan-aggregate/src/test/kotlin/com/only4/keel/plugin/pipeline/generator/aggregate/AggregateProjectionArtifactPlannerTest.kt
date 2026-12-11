@@ -258,7 +258,6 @@ class AggregateProjectionArtifactPlannerTest {
             basePackage = "com.acme.demo",
             layout = ProjectLayout.MULTI_MODULE,
             modules = mapOf("adapter" to "demo-adapter"),
-            sources = emptyMap(),
             generators = mapOf("aggregate-projection" to GeneratorConfig()),
             templates = TemplateConfig("ddd-default", emptyList(), ConflictPolicy.SKIP),
         )

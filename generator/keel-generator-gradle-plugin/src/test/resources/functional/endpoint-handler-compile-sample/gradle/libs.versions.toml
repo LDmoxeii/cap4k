@@ -1,0 +1,17 @@
+[versions]
+keel = "999.0.0-local"
+kotlin = "2.2.20"
+spring-boot = "3.5.6"
+
+[libraries]
+keel-runtime-core = { module = "io.github.ldmoxeii:keel-runtime-core", version.ref = "keel" }
+keel-contract-api = { module = "io.github.ldmoxeii:keel-contract-api", version.ref = "keel" }
+keel-analysis-metadata = { module = "io.github.ldmoxeii:keel-analyzer-metadata", version.ref = "keel" }
+
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-context = { module = "org.springframework:spring-context" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
+
+[plugins]
+keel-pipeline = { id = "io.github.ldmoxeii.keel.pipeline", version.ref = "keel" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

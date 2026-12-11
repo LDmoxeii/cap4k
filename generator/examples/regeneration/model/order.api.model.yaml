@@ -1,0 +1,15 @@
+endpoints:
+  SubmitOrder:
+    transport: http
+    context: order
+    method: POST
+    path: /orders
+    operationId: order.submit
+    description: 提交订单
+  PageOrders:
+    transport: rpc
+    context: order
+    method: POST
+    path: /orders/page
+    operationId: order.page
+    description: 分页查询订单
