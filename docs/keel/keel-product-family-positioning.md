@@ -370,16 +370,24 @@ project/
 
 ### 10.1 当前 change 序列
 
-| 顺序 | Change | 内容 | 判据 |
-|---|---|---|---|
-| 1 | C4 | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 |
-| 2 | C4.5 `keel new` | archetype 进 CLI（含依赖基线）；删 `cap4k-template` 仓 | 新工程一条命令生成并编译通过（绿地干跑） |
-| 3 | C5 | 分析器：`verify` + `observe`；删注解、退役 IR，双实现对照后再切换 | 生成后不动则零差异；图边可追溯；带冲突标记不崩 |
-| 4 | C5.5 | 证据包：L0/L1 快照 + L2 元素查询；`keel evidence` 可由 CLI 产出 | 清单 8KB / 索引 64KB / 详情 8KB；AI 只读清单与索引即可列出全部操作及其落点 |
-| 5 | C7 | addon 拆分：validator 上收 keel，enum-translation 留 only-engine | 两仓各自构建；POC 生成等价 |
-| 6 | C8 | 手写 POC 模型并全链路迁移；`design.json` 退役 | 模型 → 生成 → 合并 → 核验 → 图全通 |
+| 顺序 | Change | 内容 | 依赖 | 判据 | 风险 |
+|---|---|---|---|---|---|
+| 1 | C4 | 模型驱动生成 + `keel.lock` + 同文件三方合并 + `keel accept` + EndpointHandler 模板 | C1–C3（已完成） | 改模型一个字段重跑，手写逻辑不丢；POC 棕地干跑能编译 | 模型表达力不足会在干跑集中暴露；属预期，早暴露优于留到 C8 |
+| 2 | C4.5 `keel new` | archetype 进 CLI（含依赖基线）；删 `cap4k-template` 仓 | C4 | 新工程一条命令生成并编译通过（绿地干跑） | archetype 会受 C7 配置调整波及，属一行改动 |
+| 3 | C5 | 分析器：`verify` + `observe`；删注解、退役注解型设计元素导出；调用图观测按 Q5 选型保留或替换 | C4 | 生成后不动则零差异；图边可追溯；带冲突标记不崩 | tree-sitter 语法覆盖；"代码有模型无"的误报取决于路径规则精度 |
+| 4 | C5.5 | 证据包：L0/L1 快照 + L2 元素查询；`keel evidence` 可由 CLI 产出 | C5、C4 | 清单 8KB / 索引 64KB / 详情 8KB；AI 只读清单与索引即可列出全部操作及其落点 | L1 条目粒度：太少要翻文件，太多会退化成第二份模型 |
+| 5 | C7 | addon 拆分：validator 上收 keel，enum-translation 留 only-engine | C1（已完成），可并行 | 两仓各自构建；POC 生成等价 | 无外部使用方，风险低 |
+| 6 | C8 | 手写 POC 模型并全链路迁移；`design.json` 退役 | C4、C5、C5.5、C7 | 模型 → 生成 → 合并 → 核验 → 图全通 | 模型表达力的最终考试；出现缺口需预留回补 C4/C5 的窗口 |
 
 两次干跑不是重复：C4 是棕地（已有代码与手写逻辑，测合并与增量），C4.5 是绿地（从零开始，测冷启动）。
+
+开工门前置：
+
+| 门 | 时点 | 内容 |
+|---|---|---|
+| Q5 解析器选型 | C5 开工前 | `verify` 与 `observe` 是否共用同一解析器；建议分开（tree-sitter + IR） |
+| Q3 生成器版本保留 | C4 开工前 | 私服保留多少历史版本，决定 Base 可回退的深度 |
+| 依赖基线清单 | C4.5 开工前 | archetype 预置哪些 starter（全量基线 vs 最小集） |
 
 ## 11. 成功标准
 
