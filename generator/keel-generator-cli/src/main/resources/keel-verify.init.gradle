@@ -1,0 +1,52 @@
+import groovy.json.JsonOutput
+
+gradle.beforeSettings { settings ->
+    def scratch = new File(System.getProperty('keel.verify.scratch')).toPath().toRealPath()
+    if (!settings.settingsDir.toPath().toRealPath().startsWith(scratch)) {
+        throw new GradleException("Verify cannot configure a build outside the temporary checkout: ${settings.settingsDir}")
+    }
+}
+
+// Applied only to the temporary consumer build. Its included builds do not need IR snapshots.
+gradle.projectsEvaluated {
+    if (gradle.parent != null) return
+    def checkout = gradle.rootProject
+    def scratch = new File(System.getProperty('keel.verify.scratch'))
+    def plugin = System.getProperty('keel.verify.compilerPlugin')
+    def selected = new groovy.json.JsonSlurper().parse(new File(scratch, 'managed.json')) as Set
+    def root = checkout.rootDir.toPath().toAbsolutePath().normalize()
+    def aggregate = checkout.tasks.register('keelExtractVerificationIr')
+    def sequence = 0
+    checkout.allprojects.each { project ->
+        def task = project.tasks.findByName('compileKotlin')
+        if (task == null) return
+        def id = sequence++
+        def snapshot = new File(scratch, "actual-${id}.json")
+        def kotlinFiles = {
+            task.sources.files.findAll { it.isFile() }.collect {
+                def path = it.toPath().toAbsolutePath().normalize()
+                path.startsWith(root) ? root.relativize(path).toString().replace('\\', '/') : null
+            }.findAll { it in selected }.sort()
+        }
+        if (kotlinFiles().empty) return
+        task.compilerOptions.freeCompilerArgs.addAll(
+            "-Xplugin=${plugin}".toString(), '-P',
+            "plugin:${System.getProperty('keel.verify.pluginId')}:${System.getProperty('keel.verify.outputOption')}=${snapshot.absolutePath}".toString()
+        )
+        task.outputs.upToDateWhen { false }
+        task.outputs.doNotCacheIf('Verify exports temporary IR') { true }
+        task.doLast {
+            def found = kotlinFiles()
+            if (found.empty) return
+            new File(scratch, "module-${id}.json").setText(JsonOutput.toJson([
+                sources: found,
+                target: task.compilerOptions.jvmTarget.orNull?.target ?: '1.8',
+                mainClasses: task.destinationDirectory.get().asFile.absolutePath,
+                classpath: (task.libraries.files + task.destinationDirectory.get().asFile)
+                    .collect { it.absolutePath },
+                snapshot: snapshot.absolutePath
+            ]), 'UTF-8')
+        }
+        aggregate.configure { dependsOn(task) }
+    }
+}

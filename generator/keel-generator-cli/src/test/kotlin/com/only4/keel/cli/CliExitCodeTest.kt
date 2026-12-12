@@ -52,4 +52,14 @@ class CliExitCodeTest {
         assertEquals("", cli.stdout)
         assertTrue(cli.stderr.contains("--project"))
     }
+
+    @Test
+    fun classesDirectoryRequiresThePackagedDistributionForVersion() {
+        val cli = CliTestSupport.run("--version")
+
+        assertEquals(EXIT_PRECONDITION, cli.exit)
+        assertEquals("", cli.stdout)
+        assertTrue(cli.stderr.contains("发行版"))
+        assertTrue(cli.stderr.contains("期望版本"))
+    }
 }

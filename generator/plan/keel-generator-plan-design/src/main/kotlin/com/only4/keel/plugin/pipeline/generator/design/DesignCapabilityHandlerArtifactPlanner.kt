@@ -41,6 +41,7 @@ class DesignCapabilityHandlerArtifactPlanner : GeneratorProvider {
                             .map { fieldName -> mapOf("name" to fieldName) },
                         "buildingBlock" to block.buildingBlockContext(id),
                     ),
+                    origin = block.artifactOrigin(),
                     conflictPolicy = config.templates.conflictPolicy,
                 )
             }

@@ -164,7 +164,7 @@ class AgentSnapshotCodecTest {
     }
 
     @Test
-    fun `analysis v2 encodes normalized partition local evidence`() {
+    fun `analysis v3 encodes normalized graph and drift evidence`() {
         val analysis = AgentAnalysisSection(
             status = AgentSnapshotStatus.PARTIAL,
             configured = true,
@@ -184,17 +184,10 @@ class AgentSnapshotCodecTest {
                     diagnosticIds = listOf("graph.z", "graph.a", "graph.a"),
                 ),
                 AgentAnalysisPartition(
-                    id = AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
+                    id = AgentAnalysisPartitionIds.DRIFT,
                     requested = false,
-                    status = AgentSnapshotStatus.INVALID,
-                    counts = mapOf("aggregateElements" to 1),
-                    sources = listOf(AgentAnalysisSource("source-a", "module-a/build/analysis")),
-                ),
-                AgentAnalysisPartition(
-                    id = AgentAnalysisPartitionIds.DESIGN_PROJECTION,
-                    requested = false,
-                    status = AgentSnapshotStatus.OK,
-                    counts = mapOf("designBlocks" to 4),
+                    status = AgentSnapshotStatus.UNAVAILABLE,
+                    counts = mapOf("items" to 1),
                     sources = listOf(AgentAnalysisSource("source-a", "module-a/build/analysis")),
                 ),
             ),
@@ -205,11 +198,10 @@ class AgentSnapshotCodecTest {
             AgentAnalysisSection::class.java,
         )
 
-        assertEquals("keel.agent.analysis.v2", decoded.schema)
+        assertEquals("keel.agent.analysis.v3", decoded.schema)
         assertEquals(
             listOf(
-                AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
-                AgentAnalysisPartitionIds.DESIGN_PROJECTION,
+                AgentAnalysisPartitionIds.DRIFT,
                 AgentAnalysisPartitionIds.GRAPH,
             ),
             decoded.partitions.map { it.id },
@@ -224,11 +216,10 @@ class AgentSnapshotCodecTest {
         assertEquals(listOf("graph.a", "graph.z"), graph.diagnosticIds)
 
         val analysisReference = encoded.manifest.sections.single { section -> section.id == "analysis" }
-        assertEquals(3, analysisReference.counts["partitions"])
+        assertEquals(2, analysisReference.counts["partitions"])
         assertEquals(3, analysisReference.counts["graph.nodes"])
         assertEquals(2, analysisReference.counts["graph.relationships"])
-        assertEquals(4, analysisReference.counts["designProjection.designBlocks"])
-        assertEquals(1, analysisReference.counts["aggregateStructure.aggregateElements"])
+        assertEquals(1, analysisReference.counts["drift.items"])
     }
 
     private fun sections(reversed: Boolean): AgentSnapshotSections {

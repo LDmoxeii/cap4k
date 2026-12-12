@@ -30,9 +30,9 @@ class PresetTemplateResolver(
         if (addonId != null) {
             val classLoader = addonTemplateClassLoaders[addonId]
                 ?: throw IllegalArgumentException("Template references addon '$addonId' but no addon provider is loaded.")
-            val resourcePath = "keel/$templateId"
-            val resource = classLoader.getResource(resourcePath)
-                ?: throw IllegalArgumentException("Addon template not found: $resourcePath")
+            val resource = classLoader.getResource("keel/$templateId")
+                ?: classLoader.getResource("cap4k/$templateId")
+                ?: throw IllegalArgumentException("Addon template not found: keel/$templateId")
             return resource.readText()
         }
 

@@ -363,7 +363,7 @@ class KeelRegenerationTest {
         handlers.forEach { handler ->
             assertTrue(handler.content.contains("EndpointHandler<"))
             assertTrue(handler.content.contains("TODO("))
-            assertFalse(handler.content.contains("@DesignBlockMetadata"))
+            assertFalse(handler.content.contains("analysis.metadata"))
             assertFalse(handler.content.contains("Cmd"))
             assertFalse(handler.content.contains("Qry"))
         }

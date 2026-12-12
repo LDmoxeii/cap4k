@@ -114,7 +114,6 @@ private class EnumManifestRendering(
     private val visibleFqnsBySimpleName = buildList {
         add("${currentPackage}.${definition.typeName}")
         add("jakarta.persistence.AttributeConverter")
-        add("com.only4.keel.analysis.metadata.DesignBlockMetadata")
         add("java.math.BigInteger")
         add("java.math.BigDecimal")
         addAll(namedIdentities.map(CanonicalTypeIdentity::fqn))

@@ -1,8 +1,5 @@
 package {{ packageName }}
 
-{% if buildingBlock is defined -%}
-{{ use("com.only4.keel.analysis.metadata.DesignBlockMetadata") -}}
-{% endif -%}
 {{ use("com.only4.keel.contract.EndpointRequest") -}}
 {% for import in imports(imports) -%}
 import {{ import }}
@@ -11,18 +8,6 @@ import {{ import }}
 /**
  * {{ descriptionCommentText | raw }}
  */
-{% if buildingBlock is defined -%}
-@DesignBlockMetadata(
-    tag = {{ buildingBlock.tagKotlinStringLiteral | raw }},
-    name = {{ buildingBlock.nameKotlinStringLiteral | raw }},
-    packageName = {{ buildingBlock.packageNameKotlinStringLiteral | raw }},
-    description = {{ buildingBlock.descriptionKotlinStringLiteral | raw }},
-    aggregates = [{% for aggregate in buildingBlock.aggregateKotlinStringLiterals %}{{ aggregate | raw }}{% if not loop.last %}, {% endif %}{% endfor %}],
-    operationName = {{ operationNameKotlinStringLiteral | raw }},
-    family = {{ buildingBlock.familyKotlinStringLiteral | raw }}{% if buildingBlock.variant is not empty %},
-    variant = {{ buildingBlock.variantKotlinStringLiteral | raw }}{% endif %}
-)
-{% endif -%}
 object {{ typeName }} {
     const val OPERATION_NAME: String = {{ operationNameKotlinStringLiteral | raw }}
 

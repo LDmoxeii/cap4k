@@ -192,13 +192,8 @@ class TemporalTriggerAnalysisTest {
         extraHandlerMembers: String = "",
     ): List<SourceFile> = listOf(
         SourceFile.kotlin("Metadata.kt", """
-            package com.only4.keel.analysis.metadata
-            @Target(AnnotationTarget.CLASS)
-            @Retention(AnnotationRetention.BINARY)
-            annotation class DesignBlockMetadata(
-                val tag: String, val name: String, val packageName: String,
-                val operationName: String, val family: String,
-            )
+            package retired.analysis
+
         """.trimIndent()),
         SourceFile.kotlin("EndpointContract.kt", """
             package com.only4.keel.contract
@@ -236,9 +231,7 @@ class TemporalTriggerAnalysisTest {
         """.trimIndent()),
         SourceFile.kotlin("Contract.kt", """
             package demo
-            import com.only4.keel.analysis.metadata.DesignBlockMetadata
             import com.only4.keel.contract.EndpointRequest
-            @DesignBlockMetadata(tag = "endpoint", name = "CreateBooking", packageName = "booking", operationName = "booking.create", family = "endpoint")
             object CreateBookingEndpoint {
                 const val OPERATION_NAME = "booking.create"
                 data class Request(val id: Long) : EndpointRequest<Response>

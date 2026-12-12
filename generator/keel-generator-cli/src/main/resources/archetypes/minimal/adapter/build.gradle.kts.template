@@ -1,0 +1,17 @@
+plugins {
+    `java-library`
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.spring)
+    alias(libs.plugins.kotlin.jpa)
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    implementation(platform(libs.spring.boot.dependencies))
+    implementation(project(":application"))
+    implementation(project(":domain"))
+    implementation(libs.spring.boot.starter.data.jpa)
+}

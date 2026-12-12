@@ -2,7 +2,7 @@
 
 Analysis evidence observes existing code structure. It helps authors inspect real entry points and causal paths between Commands and Domain or Integration Events. It is not ordinary source generation and does not create source skeletons.
 
-`keelAnalysisPlan` writes local `build/keel/analysis-plan.json`. `keelAnalysisGenerate` materializes the planned flow evidence. Like `build/keel/plan.json`, the analysis plan is local generated output, not committed source truth.
+`keelAnalysisPlan` writes local `build/keel/analysis-plan.json`. `keelAnalysisGenerate` materializes the planned flow evidence. The CLI `keel observe` is the source-structure observation entry point for code that may not compile. Like `build/keel/plan.json`, the analysis plan is local generated output, not committed source truth.
 
 ## Public Analyzer Contract
 
@@ -16,12 +16,11 @@ Analysis evidence observes existing code structure. It helps authors inspect rea
 <!-- /CAPABILITY_CONTRACT:ANALYZER_OUTPUTS -->
 
 <!-- CAPABILITY_CONTRACT:ANALYZER_PARTITIONS -->
-- `aggregateStructure|analyzer.partition.aggregate-structure|pipeline.source.ir-analysis||`
-- `designProjection|analyzer.partition.design-projection|pipeline.source.ir-analysis||`
+- `drift|analyzer.partition.drift|pipeline.source.ir-analysis||`
 - `graph|analyzer.partition.graph|pipeline.source.ir-analysis|pipeline.generator.flow|flow`
 <!-- /CAPABILITY_CONTRACT:ANALYZER_PARTITIONS -->
 
-The graph partition is the input to the public Flow generator. Design projection and aggregate-structure partitions remain distinct analyzer observations, but have no public artifact consumer.
+The graph partition is the input to the public Flow generator. The drift partition reuses the `keel verify` result; it is not a second metadata collection pass.
 
 ## keelAnalysisPlan
 

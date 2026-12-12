@@ -104,21 +104,19 @@ afterEvaluate {
 
     // TestKit fixtures resolve keel runtime modules from this repository instead of
     // including the whole repository as a composite build.
-    val functionalPublication = publishing.publications.create<MavenPublication>("functional") {
-        from(components["java"])
-    }
-    functionalPublication.version = CentralReleaseVersion.baselineVersion
-
-    // TestKit runs the plugin from the classes directory, so the plugin manifest has no
-    // Implementation-Version and generated metadata dependencies fall back to "development".
-    if (project.name == "keel-analyzer-metadata") {
-        publishing {
-            publications {
-                create<MavenPublication>("functionalAlias") {
-                    from(components["java"])
-                    version = "development"
-                }
-            }
+    if (project.path in setOf(
+            ":analyzer:keel-analyzer-compiler",
+            ":analyzer:keel-analyzer-core",
+            ":contract:keel-contract-api",
+            ":runtime:keel-runtime-core",
+            ":runtime:keel-runtime-endpoint-http",
+            ":runtime:starters:keel-runtime-core-starter",
+            ":runtime:starters:keel-runtime-endpoint-http-starter",
+        )
+    ) {
+        publishing.publications.create<MavenPublication>("functional") {
+            from(components["java"])
+            version = CentralReleaseVersion.baselineVersion
         }
     }
 
@@ -138,7 +136,7 @@ afterEvaluate {
         }
         sign(
             *publishing.publications
-                .filter { it.name != "functional" && it.name != "functionalAlias" }
+                .filter { it.name != "functional" }
                 .toTypedArray()
         )
     }

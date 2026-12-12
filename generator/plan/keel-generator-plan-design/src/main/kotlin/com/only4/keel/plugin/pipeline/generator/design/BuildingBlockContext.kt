@@ -1,6 +1,10 @@
 package com.only4.keel.plugin.pipeline.generator.design
 
+import com.only4.keel.plugin.pipeline.api.ArtifactOrigin
 import com.only4.keel.plugin.pipeline.api.DesignBlockModel
+
+internal fun DesignBlockModel.artifactOrigin(): ArtifactOrigin? =
+    modelElementId?.let { ArtifactOrigin.ModelElement(it) }
 
 internal fun DesignBlockModel.buildingBlockContext(
     family: String,

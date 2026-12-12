@@ -5315,7 +5315,7 @@ class AggregateArtifactPlannerTest {
     @Test
     fun `enum manifest planner fully qualifies names that collide with visible enum symbols`() {
         val attributeConverter = CanonicalTypeIdentity("com.vendor.persistence", listOf("AttributeConverter"), CanonicalTypeKind.ENUM)
-        val designBlockMetadata = CanonicalTypeIdentity("com.vendor.metadata", listOf("DesignBlockMetadata"), CanonicalTypeKind.ENUM)
+        val designMetadata = CanonicalTypeIdentity("com.vendor.metadata", listOf("DesignMetadata"), CanonicalTypeKind.ENUM)
         val externalBigInteger = CanonicalTypeIdentity("com.vendor.numbers", listOf("BigInteger"), CanonicalTypeKind.ENUM)
         val sameAsDeclaration = CanonicalTypeIdentity("com.vendor.status", listOf("Disposition"), CanonicalTypeKind.ENUM)
         val definition = SharedEnumDefinition(
@@ -5323,7 +5323,7 @@ class AggregateArtifactPlannerTest {
             packageName = "shared",
             properties = listOf(
                 EnumPropertyModel("converter", SemanticNamedTypeRef(attributeConverter)),
-                EnumPropertyModel("metadata", SemanticNamedTypeRef(designBlockMetadata)),
+                EnumPropertyModel("metadata", SemanticNamedTypeRef(designMetadata)),
                 EnumPropertyModel("externalNumber", SemanticNamedTypeRef(externalBigInteger)),
                 EnumPropertyModel("units", SemanticBuiltinTypeRef(SemanticBuiltinType.BIG_INTEGER)),
                 EnumPropertyModel("sameName", SemanticNamedTypeRef(sameAsDeclaration)),
@@ -5335,7 +5335,7 @@ class AggregateArtifactPlannerTest {
                     description = "only",
                     propertyValues = listOf(
                         SemanticEnumValue.EnumConstantValue(attributeConverter, "VALUE"),
-                        SemanticEnumValue.EnumConstantValue(designBlockMetadata, "VALUE"),
+                        SemanticEnumValue.EnumConstantValue(designMetadata, "VALUE"),
                         SemanticEnumValue.EnumConstantValue(externalBigInteger, "VALUE"),
                         SemanticEnumValue.BigIntegerValue(BigInteger.ONE),
                         SemanticEnumValue.EnumConstantValue(sameAsDeclaration, "VALUE"),
@@ -5356,7 +5356,7 @@ class AggregateArtifactPlannerTest {
         assertEquals(
             listOf(
                 "com.vendor.persistence.AttributeConverter",
-                "com.vendor.metadata.DesignBlockMetadata",
+                "DesignMetadata",
                 "com.vendor.numbers.BigInteger",
                 "java.math.BigInteger",
                 "com.vendor.status.Disposition",
@@ -5366,14 +5366,14 @@ class AggregateArtifactPlannerTest {
         assertEquals(
             listOf(
                 "com.vendor.persistence.AttributeConverter.VALUE",
-                "com.vendor.metadata.DesignBlockMetadata.VALUE",
+                "DesignMetadata.VALUE",
                 "com.vendor.numbers.BigInteger.VALUE",
                 "java.math.BigInteger(\"1\")",
                 "com.vendor.status.Disposition.VALUE",
             ),
             renderedItems.single()["propertyExpressions"],
         )
-        assertEquals(emptyList<String>(), item.context["imports"])
+        assertEquals(listOf("com.vendor.metadata.DesignMetadata"), item.context["imports"])
 
         val currentBigInteger = EnumManifestArtifactPlanner().plan(
             aggregateConfig(),

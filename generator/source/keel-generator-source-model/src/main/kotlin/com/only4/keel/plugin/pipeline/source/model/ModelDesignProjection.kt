@@ -1,12 +1,15 @@
 package com.only4.keel.plugin.pipeline.source.model
 
 import com.only4.keel.model.loader.EventKind
+import com.only4.keel.model.loader.ErrorCode
 import com.only4.keel.model.loader.FieldType
 import com.only4.keel.model.loader.KeelModel
+import com.only4.keel.model.loader.ModelException
 import com.only4.keel.model.loader.OperationKind
 import com.only4.keel.model.loader.Transport
 import com.only4.keel.model.loader.TypeKind
 import com.only4.keel.model.loader.ValueFieldSpec
+import com.only4.keel.plugin.pipeline.api.AggregateIdReferenceSnapshot
 import com.only4.keel.plugin.pipeline.api.ArtifactSelectionModel
 import com.only4.keel.plugin.pipeline.api.DesignSpecEntry
 import com.only4.keel.plugin.pipeline.api.DesignSpecSnapshot
@@ -30,11 +33,12 @@ object ModelDesignProjection {
                     tag = operation.kind.wire,
                     packageName = operation.context,
                     name = operation.name,
+                    modelElementId = "operations.${operation.name}",
                     description = operation.description.orEmpty(),
                     aggregates = emptyList(),
                     artifacts = artifacts(operation.kind, operation.paging),
-                    fields = valueFields(model, operation.input),
-                    resultFields = valueFields(model, operation.output),
+                    fields = valueFields(model, operation.input, "operations.${operation.name}.input"),
+                    resultFields = valueFields(model, operation.output, "operations.${operation.name}.output"),
                 )
             } + model.endpoints.values
             .sortedBy { it.name }
@@ -44,6 +48,7 @@ object ModelDesignProjection {
                     tag = "endpoint",
                     packageName = entryContext,
                     name = endpointEntryName(endpoint.name),
+                    modelElementId = "endpoints.${endpoint.name}",
                     description = endpoint.description.orEmpty(),
                     operationName = endpoint.resolvedOperationId,
                     aggregates = emptyList(),
@@ -65,6 +70,7 @@ object ModelDesignProjection {
                     tag = if (event.kind == EventKind.DOMAIN) "domain_event" else "integration_event",
                     packageName = contextOf(model, event.aggregate),
                     name = event.name,
+                    modelElementId = "events.${event.name}",
                     description = event.description.orEmpty(),
                     aggregates = listOf(event.aggregate),
                     artifacts = eventArtifacts(event.kind),
@@ -121,13 +127,14 @@ object ModelDesignProjection {
     private fun valueFields(
         model: KeelModel,
         fields: Map<String, ValueFieldSpec>,
+        operationPath: String? = null,
     ): List<SemanticFieldSnapshot> = fields.values.flatMap { field ->
         val readModel = readModelElement(model, field.type)
         if (readModel != null) {
             listOf(
                 SemanticFieldSnapshot(
                     name = field.name,
-                    typeExpression = "List<Item>",
+                    typeExpression = "List<Item>".withModelNullability(field.required),
                     sourcePath = field.name,
                     description = field.description,
                 ),
@@ -143,9 +150,19 @@ object ModelDesignProjection {
             listOf(
                 SemanticFieldSnapshot(
                     name = field.name,
-                    typeExpression = expression(model, field.type),
+                    typeExpression = modelValueTypeExpression(field.type).withModelNullability(field.required),
                     sourcePath = field.name,
                     description = field.description,
+                    aggregateIdReference = (field.type as? FieldType.AggregateId)?.let { target ->
+                        val key = "${checkNotNull(operationPath)}.${field.name}.type"
+                        val file = checkNotNull(field.sourceFile)
+                        val table = model.aggregates.getValue(target.aggregate).table
+                            ?: throw ModelException(
+                                ErrorCode.MODEL_SHAPE, file, key,
+                                "聚合 ${target.aggregate} 未声明生成 Strong ID 所需的表",
+                            )
+                        AggregateIdReferenceSnapshot(target.aggregate, table, file, key)
+                    },
                 ),
             )
         }
@@ -155,20 +172,4 @@ object ModelDesignProjection {
         ((type as? FieldType.ListOf)?.element as? FieldType.Named)
             ?.let { named -> model.types[named.name]?.takeIf { it.kind == TypeKind.READ_MODEL } }
 
-    private fun expression(model: KeelModel, type: FieldType): String = when (type) {
-        is FieldType.Named -> scalar(type.name) ?: type.name
-        is FieldType.ListOf -> "List<${expression(model, type.element)}>"
-        is FieldType.MapOf -> "Map<${expression(model, type.key)}, ${expression(model, type.value)}>"
-    }
-
-    private fun scalar(name: String): String? = when (name) {
-        "uuid", "string", "text", "json" -> "String"
-        "int" -> "Int"
-        "long" -> "Long"
-        "boolean" -> "Boolean"
-        "decimal" -> "java.math.BigDecimal"
-        "date" -> "java.time.LocalDate"
-        "datetime" -> "java.time.LocalDateTime"
-        else -> null
-    }
 }

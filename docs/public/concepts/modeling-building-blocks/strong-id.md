@@ -8,6 +8,8 @@ Strong ID 与 Value Object 同属值语义家族，通常位于 domain layer，�
 
 `identifier.uuid7` 是唯一内置的 application-side Strong ID 分配策略。Aggregate Root 或 owned child 正式进入聚合时，已有且有效的显式 UUID7 值会被保留，缺失值由策略生成，Root 的 `onCreate` 可以看到最终 ID。`identifier.assigned` 要求调用方在 admission 前提供值；`identifier.database-identity` 则保持缺失，直到 Hibernate/数据库执行持久化。数据库自增或数据库分配的 identity 只是 persistence policy，不是 application-side 分配策略。UoW 会在写入前重新验证，但不会在 flush 阶段第一次分配应用侧 ID。
 
+模型中，Application 操作的直接 `input` / `output` 字段可写 `demandId: { type: "id<WebsiteDemand>", required: true }`。它引用 `WebsiteDemand` 已生成的 Strong ID，省略 `required: true` 时生成可空类型。普通 `uuid` 仍映射为 `String`；Endpoint、Event、持久化列和容器元素不支持 `id<...>`。在 Endpoint 到 Application 的适配器中显式完成字符串转换。
+
 参考项目入口是 [reference-content-studio.md](../../examples/reference-content-studio.md)。在 `cap4k-reference-content-studio` 中，读者可以沿聚合、命令和事件代码观察 ID 类型如何流动。Strong ID 页面不要求单独运行示例；它的判断应和 Aggregate、Value Object、Repository 页面一起阅读。
 
 设计边界是类型安全的身份，不是给每个普通字段包一层类型。常见误用包括在应用层重新拆回裸 `String`、让两个不同业务身份共用同一个 Strong ID、把外部系统 ID 直接当作内部 Aggregate ID，或为了迁就 adapter payload 放弃领域层 typed identifier。

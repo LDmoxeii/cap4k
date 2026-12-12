@@ -3,6 +3,7 @@ package com.only4.keel.plugin.pipeline.gradle
 import com.only4.keel.plugin.pipeline.json.PipelineJson
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -30,12 +31,12 @@ class KeelAgentSnapshotFunctionalTest {
         assertEquals("keel.agent.manifest.v1", manifest.get("schema").asText())
         assertTrue(manifest.get("keelVersion").asText().isNotBlank())
         assertEquals("partial", manifest.get("status").asText())
-        assertEquals("keel.agent.analysis.v2", analysis.get("schema").asText())
+        assertEquals("keel.agent.analysis.v3", analysis.get("schema").asText())
         assertEquals("partial", analysis.get("status").asText())
         assertEquals("fresh", analysis.requireObjectNode("evidence").get("freshness").asText())
         val partitions = analysis.get("partitions").requireArrayNode()
         assertEquals(
-            setOf("aggregateStructure", "designProjection", "graph"),
+            setOf("drift", "graph"),
             partitions.map { partition -> partition.get("id").asText() }.toSet(),
         )
         val graph = partitions.single { partition -> partition.get("id").asText() == "graph" }
@@ -47,24 +48,20 @@ class KeelAgentSnapshotFunctionalTest {
         val graphSource = graph.get("sources").requireArrayNode().single()
         assertEquals("project:analysis/app/build/cap4k-code-analysis", graphSource.get("id").asText())
         assertEquals("analysis/app/build/cap4k-code-analysis", graphSource.get("path").asText())
-        partitions
-            .filterNot { partition -> partition.get("id").asText() == "graph" }
-            .forEach { partition ->
-                assertTrue(!partition.get("requested").asBoolean())
-                assertEquals("unavailable", partition.get("status").asText())
-                assertEquals("unknown", partition.get("freshness").asText())
-                assertTrue(partition.get("counts").fields().asSequence().all { (_, count) -> count.asInt() == 0 })
-                assertEquals(0, partition.get("sources").requireArrayNode().size())
-                assertEquals(0, partition.get("plannedOutputPaths").requireArrayNode().size())
-                assertEquals(0, partition.get("availableOutputPaths").requireArrayNode().size())
-                assertEquals(0, partition.get("diagnosticIds").requireArrayNode().size())
-                assertTrue(partition.get("nextAction").isNull)
-            }
+        val drift = partitions.single { partition -> partition.get("id").asText() == "drift" }
+        assertFalse(drift.get("requested").asBoolean())
+        assertEquals("unavailable", drift.get("status").asText())
+        assertEquals(0, drift.get("sources").requireArrayNode().size())
 
+        val report = projectDir.resolve("verify.json")
+        report.writeText("""
+            {"drift":[{"path":"contract/Request.kt","line":12,"kind":"type-mismatch","expected":"kotlin.Int","actual":"kotlin.Long"}]}
+        """.trimIndent())
         val generated = FunctionalFixtureSupport.runner(
             projectDir,
             "keelAnalysisGenerate",
             "keelAgentSnapshot",
+            "--verification-report", report.toString(),
         ).build()
 
         assertEquals(TaskOutcome.SUCCESS, generated.task(":keelAnalysisGenerate")?.outcome)
@@ -79,6 +76,12 @@ class KeelAgentSnapshotFunctionalTest {
             generatedGraph.get("availableOutputPaths").requireArrayNode().size(),
         )
         assertTrue(generatedGraph.get("nextAction").isNull)
+        val generatedDrift = generatedAnalysis.get("partitions").requireArrayNode()
+            .single { partition -> partition.get("id").asText() == "drift" }
+        assertTrue(generatedDrift.get("requested").asBoolean())
+        assertEquals("unknown", generatedDrift.get("freshness").asText())
+        assertEquals(1, generatedDrift.get("counts").get("items").asInt())
+        assertEquals(jsonMapper.readTree(report.toFile()).get("drift"), generatedDrift.get("drift"))
     }
 
     @Test

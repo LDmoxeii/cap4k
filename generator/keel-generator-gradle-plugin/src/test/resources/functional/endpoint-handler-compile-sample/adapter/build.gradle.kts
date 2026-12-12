@@ -11,6 +11,5 @@ dependencies {
 
     implementation(project(":contract"))
     implementation(libs.keel.runtime.core)
-    compileOnly(libs.keel.analysis.metadata)
     implementation(libs.spring.context)
 }

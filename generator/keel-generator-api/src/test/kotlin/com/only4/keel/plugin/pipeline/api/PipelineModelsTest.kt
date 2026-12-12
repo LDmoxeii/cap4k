@@ -279,19 +279,16 @@ class PipelineModelsTest {
     }
 
     @Test
-    fun `Analyzer catalog exposes three isolated partitions and deterministic status aggregation`() {
+    fun `Analyzer catalog exposes graph and drift partitions and deterministic status aggregation`() {
         assertEquals(
-            listOf("aggregateStructure", "designProjection", "graph"),
+            listOf("drift", "graph"),
             AnalyzerContractCatalog.partitions.map { partition -> partition.id }.sorted(),
         )
         assertEquals(
             listOf("pipeline.generator.flow"),
             AnalyzerContractCatalog.GRAPH.consumerCapabilityIds,
         )
-        assertEquals(
-            emptyList<String>(),
-            AnalyzerContractCatalog.AGGREGATE_STRUCTURE.outputIds,
-        )
+        assertEquals(emptyList<String>(), AnalyzerContractCatalog.DRIFT.outputIds)
         assertEquals(AgentSnapshotStatus.UNAVAILABLE, analyzerSnapshotStatus(emptyList()))
         assertEquals(
             AgentSnapshotStatus.PARTIAL,

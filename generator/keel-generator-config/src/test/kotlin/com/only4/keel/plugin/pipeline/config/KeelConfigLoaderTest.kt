@@ -1,6 +1,7 @@
 package com.only4.keel.plugin.pipeline.config
 
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
+import com.only4.keel.plugin.pipeline.api.PipelineContributionConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.TypeRegistryConverterKind
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -82,6 +83,13 @@ class KeelConfigLoaderTest {
               identifierDefaultPolicy: identifier.uuid7
               columnPolicyDefaults:
                 createdAt: enrichment.audit-time.created-at
+
+            pipelineExtensions:
+              keel:
+                contributions:
+                  only-engine-validator:
+                    options:
+                      manifestFile: codegen/validators.json
             """.trimIndent(),
         )
 
@@ -163,6 +171,14 @@ class KeelConfigLoaderTest {
         assertEquals(
             "enrichment.audit-time.created-at",
             config.managedFields.columnPolicyDefaults.getValue("createdAt"),
+        )
+        assertEquals(
+            PipelineContributionConfig(
+                id = "only-engine-validator",
+                options = mapOf("manifestFile" to "codegen/validators.json"),
+            ),
+            config.pipelineExtensions.getValue("keel")
+                .contributions.getValue("only-engine-validator"),
         )
     }
 

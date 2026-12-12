@@ -14,6 +14,8 @@ import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.GeneratorConfig
 import com.only4.keel.plugin.pipeline.api.ManagedFieldDefaultsConfig
 import com.only4.keel.plugin.pipeline.api.PackageLayout
+import com.only4.keel.plugin.pipeline.api.PipelineContributionConfig
+import com.only4.keel.plugin.pipeline.api.PipelineExtensionConfig
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
 import com.only4.keel.plugin.pipeline.api.ProjectLayout
 import com.only4.keel.plugin.pipeline.api.RegenerationConfig
@@ -62,6 +64,7 @@ object KeelConfigLoader {
         "templates",
         "artifactLayout",
         "managedFields",
+        "pipelineExtensions",
         "model",
     )
     private val projectKeys = setOf("basePackage", "layout")
@@ -110,16 +113,21 @@ object KeelConfigLoader {
         if (!Files.isRegularFile(file)) {
             throw KeelConfigException("", "期望 存在 $FILE_NAME；实际 未找到 $file")
         }
-        val tree = readTree(file)
-        return KeelProjectConfig(rootDir, buildConfig(tree, rootDir), tree)
-    }
-
-    private fun readTree(file: Path): JsonNode {
         val content = try {
             Files.readString(file, Charsets.UTF_8)
         } catch (failure: IOException) {
             throw KeelConfigException("", "期望 可读取 $FILE_NAME；实际 ${failure.message}", failure)
         }
+        return parse(rootDir, content)
+    }
+
+    fun parse(projectDir: Path, content: String): KeelProjectConfig {
+        val rootDir = projectDir.toAbsolutePath().normalize()
+        val tree = readTree(content)
+        return KeelProjectConfig(rootDir, buildConfig(tree, rootDir), tree)
+    }
+
+    private fun readTree(content: String): JsonNode {
         val parser = try {
             yamlMapper.factory.createParser(content)
         } catch (failure: IOException) {
@@ -317,6 +325,7 @@ object KeelConfigLoader {
         val templates = parseTemplates(root.fieldOrNull("templates"), projectDir)
         val artifactLayout = parseArtifactLayout(root.fieldOrNull("artifactLayout"))
         val managedFields = parseManagedFields(root.fieldOrNull("managedFields"))
+        val pipelineExtensions = parsePipelineExtensions(root.fieldOrNull("pipelineExtensions"))
 
         try {
             ArtifactLayoutResolver(basePackage, artifactLayout)
@@ -340,7 +349,75 @@ object KeelConfigLoader {
             templates = templates,
             artifactLayout = artifactLayout,
             managedFields = managedFields,
+            pipelineExtensions = pipelineExtensions,
         )
+    }
+
+    private fun parsePipelineExtensions(node: JsonNode?): Map<String, PipelineExtensionConfig> {
+        if (node == null) {
+            return emptyMap()
+        }
+        node.requireObject("pipelineExtensions")
+        val extensions = linkedMapOf<String, PipelineExtensionConfig>()
+        node.fields().forEach { (rawExtensionId, value) ->
+            val extensionId = rawExtensionId.trim()
+            val extensionPath = "pipelineExtensions.$rawExtensionId"
+            if (extensionId.isEmpty()) {
+                throw KeelConfigException(extensionPath, "期望 非空 id；实际 空白")
+            }
+            if (extensions.containsKey(extensionId)) {
+                throw KeelConfigException(extensionPath, "期望 extension id 唯一；实际 重复 $extensionId")
+            }
+
+            value.requireObject(extensionPath).rejectUnknownKeys(extensionPath, setOf("contributions"))
+            val contributionsNode = value.fieldOrNull("contributions")
+            val contributions = linkedMapOf<String, PipelineContributionConfig>()
+            if (contributionsNode != null) {
+                val contributionsPath = "$extensionPath.contributions"
+                contributionsNode.requireObject(contributionsPath)
+                contributionsNode.fields().forEach { (rawContributionId, contributionValue) ->
+                    val contributionId = rawContributionId.trim()
+                    val contributionPath = "$contributionsPath.$rawContributionId"
+                    if (contributionId.isEmpty()) {
+                        throw KeelConfigException(contributionPath, "期望 非空 id；实际 空白")
+                    }
+                    if (contributions.containsKey(contributionId)) {
+                        throw KeelConfigException(
+                            contributionPath,
+                            "期望 contribution id 唯一；实际 重复 $contributionId",
+                        )
+                    }
+                    contributionValue.requireObject(contributionPath)
+                        .rejectUnknownKeys(contributionPath, setOf("options"))
+                    val optionsNode = contributionValue.fieldOrNull("options")
+                    val options = linkedMapOf<String, String>()
+                    if (optionsNode != null) {
+                        val optionsPath = "$contributionPath.options"
+                        optionsNode.requireObject(optionsPath)
+                        optionsNode.fields().forEach { (rawOption, optionValue) ->
+                            val option = rawOption.trim()
+                            val optionPath = "$optionsPath.$rawOption"
+                            if (option.isEmpty()) {
+                                throw KeelConfigException(optionPath, "期望 非空 option 名称；实际 空白")
+                            }
+                            if (options.containsKey(option)) {
+                                throw KeelConfigException(optionPath, "期望 option 名称唯一；实际 重复 $option")
+                            }
+                            options[option] = optionValue.requireText(optionPath)
+                        }
+                    }
+                    contributions[contributionId] = PipelineContributionConfig(
+                        id = contributionId,
+                        options = options,
+                    )
+                }
+            }
+            extensions[extensionId] = PipelineExtensionConfig(
+                id = extensionId,
+                contributions = contributions,
+            )
+        }
+        return extensions
     }
 
     /**

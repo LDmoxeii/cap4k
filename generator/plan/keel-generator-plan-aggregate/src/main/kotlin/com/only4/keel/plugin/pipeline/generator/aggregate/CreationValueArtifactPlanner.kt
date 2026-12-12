@@ -1,6 +1,7 @@
 package com.only4.keel.plugin.pipeline.generator.aggregate
 
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
+import com.only4.keel.plugin.pipeline.api.ArtifactOrigin
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.CanonicalModel
 import com.only4.keel.plugin.pipeline.api.CanonicalTypeKind
@@ -11,9 +12,11 @@ import com.only4.keel.plugin.pipeline.api.SemanticValueRole
 internal class CreationValueArtifactPlanner : AggregateArtifactFamilyPlanner {
     override fun plan(config: ProjectConfig, model: CanonicalModel): List<ArtifactPlanItem> {
         val artifactLayout = ArtifactLayoutResolver(config.basePackage, config.artifactLayout)
-        val nodes = model.aggregateCreationGraphs.flatMap { it.ownedNodes }
+        val nodes = model.aggregateCreationGraphs.flatMap { graph ->
+            graph.ownedNodes.map { node -> node to graph.rootTableName }
+        }
         val duplicateIdentity = nodes
-            .groupBy { it.value.identity.fqn }
+            .groupBy { (node, _) -> node.value.identity.fqn }
             .entries
             .sortedBy { it.key }
             .firstOrNull { (_, matchingNodes) -> matchingNodes.size > 1 }
@@ -21,7 +24,7 @@ internal class CreationValueArtifactPlanner : AggregateArtifactFamilyPlanner {
             "duplicate aggregate creation value identity: ${duplicateIdentity?.key}"
         }
 
-        return nodes.sortedBy { it.value.identity.fqn }.map { node ->
+        return nodes.sortedBy { (node, _) -> node.value.identity.fqn }.map { (node, rootTableName) ->
             val definition = node.value
             require(definition.role == SemanticValueRole.OWNED_ENTITY_CREATION) {
                 "aggregate creation value ${definition.identity.fqn} must use OWNED_ENTITY_CREATION role"
@@ -79,6 +82,7 @@ internal class CreationValueArtifactPlanner : AggregateArtifactFamilyPlanner {
                     "imports" to imports,
                 ),
                 conflictPolicy = ConflictPolicy.SKIP,
+                origin = rootTableName?.let { ArtifactOrigin.AggregateTable(it) },
             )
         }
     }

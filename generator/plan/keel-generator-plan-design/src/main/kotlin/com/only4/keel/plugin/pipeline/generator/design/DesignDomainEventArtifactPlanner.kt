@@ -49,6 +49,7 @@ class DesignDomainEventArtifactPlanner : GeneratorProvider {
                     "fields" to renderModel.fields,
                     "nestedTypes" to renderModel.nestedTypes,
                 ),
+                origin = block.artifactOrigin(),
                 conflictPolicy = config.templates.conflictPolicy,
             )
         }

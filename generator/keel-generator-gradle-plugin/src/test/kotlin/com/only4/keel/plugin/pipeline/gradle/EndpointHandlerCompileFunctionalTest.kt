@@ -35,7 +35,7 @@ class EndpointHandlerCompileFunctionalTest {
             val content = Files.readString(path)
             assertTrue(content.contains("EndpointHandler<"), content)
             assertTrue(content.contains("TODO("), content)
-            assertFalse(content.contains("@DesignBlockMetadata"), content)
+            assertFalse(content.contains("analysis.metadata"), content)
             assertFalse(content.contains("Cmd"), content)
             assertFalse(content.contains("Qry"), content)
         }

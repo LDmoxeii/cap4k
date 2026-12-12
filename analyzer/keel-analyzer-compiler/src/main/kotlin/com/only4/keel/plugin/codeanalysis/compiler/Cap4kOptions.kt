@@ -43,8 +43,3 @@ data class Cap4kOptions(
         )
     }
 }
-
-internal const val DESIGN_BLOCK_METADATA_ANNOTATION_FQ =
-    "com.only4.keel.analysis.metadata.DesignBlockMetadata"
-internal const val AGGREGATE_ELEMENT_METADATA_ANNOTATION_FQ =
-    "com.only4.keel.analysis.metadata.AggregateElementMetadata"

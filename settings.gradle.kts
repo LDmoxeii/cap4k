@@ -50,9 +50,9 @@ include(
     "generator:keel-generator-cli",
 )
 include(
-    "analyzer:keel-analyzer-metadata",
     "analyzer:keel-analyzer-core",
     "analyzer:keel-analyzer-compiler",
+    "analyzer:keel-analyzer-observe",
 )
 include(
     "generator:keel-generator-api",

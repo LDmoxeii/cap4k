@@ -63,16 +63,6 @@ class IrAnalysisSourceProvider : SourceProvider {
         ),
     )
 
-    private val removedPublicFields = listOf("desc", "requestFields", "responseFields", "traits", "role", "scope", "entity")
-    private val supportedAggregateElementTypes = setOf(
-        "schema",
-        "entity",
-        "repository",
-        "factory",
-        "strong-id",
-        "projection",
-    )
-
     override fun localInputPaths(config: ProjectConfig): List<String> =
         config.analysis.inputDirs
             .map(String::trim)
@@ -90,29 +80,17 @@ class IrAnalysisSourceProvider : SourceProvider {
         val nodeSources = linkedMapOf<String, String>()
         val edgeKeys = linkedSetOf<EdgeKey>()
         val edgeSources = linkedMapOf<EdgeKey, String>()
-        val designElements = mutableListOf<DesignElementSnapshot>()
-        val rawDesignElements = mutableListOf<RawDesignElement>()
-        val designElementSources = linkedMapOf<String, MutableSet<String>>()
-        val aggregateElementsByCarrier = linkedMapOf<String, AggregateElementSnapshot>()
         val graphDiagnostics = mutableListOf<AnalyzerPartitionDiagnostic>()
-        val designDiagnostics = mutableListOf<AnalyzerPartitionDiagnostic>()
-        val aggregateDiagnostics = mutableListOf<AnalyzerPartitionDiagnostic>()
 
         sources.forEach { source ->
             val dir = File(source.inputDir)
             if (!dir.exists() || !dir.isDirectory) {
-                listOf(
-                    AnalyzerPartitionIdAndDiagnostics("graph", graphDiagnostics),
-                    AnalyzerPartitionIdAndDiagnostics("design-projection", designDiagnostics),
-                    AnalyzerPartitionIdAndDiagnostics("aggregate-structure", aggregateDiagnostics),
-                ).forEach { target ->
-                    target.diagnostics += diagnostic(
-                        partitionId = target.partitionId,
-                        source = source,
-                        code = "input-dir-unavailable",
-                        message = "Analysis input directory is missing or is not a directory.",
-                    )
-                }
+                graphDiagnostics += diagnostic(
+                    partitionId = "graph",
+                    source = source,
+                    code = "input-dir-unavailable",
+                    message = "Analysis input directory is missing or is not a directory.",
+                )
                 return@forEach
             }
 
@@ -135,26 +113,6 @@ class IrAnalysisSourceProvider : SourceProvider {
                 parser = ::parseEdges,
             ).orEmpty()
 
-            val designElementsFile = File(dir, "design-elements.json")
-            val inputDesignElements = parsePartitionFile(
-                partitionId = "design-projection",
-                source = source,
-                file = designElementsFile,
-                required = false,
-                diagnostics = designDiagnostics,
-                parser = ::parseDesignElements,
-            ).orEmpty()
-
-            val aggregateElementsFile = File(dir, "aggregate-elements.json")
-            val inputAggregateElements = parsePartitionFile(
-                partitionId = "aggregate-structure",
-                source = source,
-                file = aggregateElementsFile,
-                required = true,
-                diagnostics = aggregateDiagnostics,
-                parser = ::parseAggregateElements,
-            ).orEmpty()
-
             inputNodes.forEach { node ->
                 val existing = nodesById[node.id]
                 if (existing == null) {
@@ -169,19 +127,7 @@ class IrAnalysisSourceProvider : SourceProvider {
                             message = "Node ${node.id} conflicts with source ${nodeSources[node.id]}.",
                         )
                     }
-                    val metadataOwners = listOfNotNull(existing.metadataOwner, node.metadataOwner).distinct()
-                    if (metadataOwners.size > 1) {
-                        graphDiagnostics += diagnostic(
-                            partitionId = "graph",
-                            source = source,
-                            code = "metadata-owner-conflict",
-                            message = "Node ${node.id} declares conflicting metadata owners: ${metadataOwners.joinToString()}.",
-                        )
-                    }
-                    nodesById[node.id] = existing.copy(
-                        missingMetadata = (existing.missingMetadata + node.missingMetadata).distinct().sorted(),
-                        metadataOwner = metadataOwners.singleOrNull(),
-                    )
+                    nodesById[node.id] = existing
                 }
             }
             inputEdges.forEach { edge ->
@@ -190,80 +136,6 @@ class IrAnalysisSourceProvider : SourceProvider {
                 edgeSources.putIfAbsent(key, source.id)
             }
 
-            val designCandidates = inputNodes.filter { node ->
-                node.type.lowercase() in DESIGN_CANDIDATE_NODE_TYPES
-            }
-            if (!designElementsFile.exists() && designCandidates.isNotEmpty()) {
-                designDiagnostics += diagnostic(
-                    partitionId = "design-projection",
-                    source = source,
-                    code = "missing-design-sidecar",
-                    message = "design-elements.json is missing while ${designCandidates.size} design candidate(s) were observed.",
-                )
-            } else if (inputDesignElements.isEmpty() && designCandidates.isNotEmpty()) {
-                designDiagnostics += diagnostic(
-                    partitionId = "design-projection",
-                    source = source,
-                    code = "empty-design-projection",
-                    message = "Design projection is empty while ${designCandidates.size} design candidate(s) were observed.",
-                )
-            }
-            inputNodes.forEach { node ->
-                if (DESIGN_BLOCK_METADATA_FQ in node.missingMetadata) {
-                    designDiagnostics += diagnostic(
-                        partitionId = "design-projection",
-                        source = source,
-                        code = "missing-design-metadata",
-                        message = "Symbol ${node.metadataOwner ?: node.fullName} is missing $DESIGN_BLOCK_METADATA_FQ. " +
-                            "Restore the generated metadata or keep keel-analyzer-metadata on the owning module compileOnly classpath.",
-                    )
-                }
-                if (AGGREGATE_ELEMENT_METADATA_FQ in node.missingMetadata) {
-                    aggregateDiagnostics += diagnostic(
-                        partitionId = "aggregate-structure",
-                        source = source,
-                        code = "missing-aggregate-metadata",
-                        message = "Symbol ${node.metadataOwner ?: node.fullName} is missing $AGGREGATE_ELEMENT_METADATA_FQ. " +
-                            "Restore the generated metadata or keep keel-analyzer-metadata on the owning module compileOnly classpath.",
-                    )
-                }
-            }
-
-            inputDesignElements.forEach { rawDesignElement ->
-                val designElement = rawDesignElement.snapshot
-                rawDesignElements += rawDesignElement
-                val key = designElementIdentity(designElement)
-                val conflictingFields = designElements
-                    .filter { existing -> designElementIdentity(existing) == key }
-                    .flatMap { existing -> designElementConflictFields(existing, designElement) }
-                    .distinct()
-                    .sorted()
-                if (conflictingFields.isNotEmpty()) {
-                    val relatedSources = designElementSources[key].orEmpty().sorted()
-                    designDiagnostics += diagnostic(
-                        partitionId = "design-projection",
-                        source = source,
-                        code = "design-block-conflict-${stableCodeSuffix(key)}",
-                        message = "Design block $key conflicts on ${conflictingFields.joinToString()} between sources " +
-                            "${(relatedSources + source.id).distinct().sorted().joinToString()}.",
-                    )
-                }
-                designElementSources.getOrPut(key) { linkedSetOf() } += source.id
-                designElements += designElement
-            }
-            inputAggregateElements.forEach { aggregateElement ->
-                val existing = aggregateElementsByCarrier[aggregateElement.carrierQualifiedName]
-                if (existing != null && existing != aggregateElement) {
-                    aggregateDiagnostics += diagnostic(
-                        partitionId = "aggregate-structure",
-                        source = source,
-                        code = "carrier-conflict",
-                        message = "Aggregate carrier ${aggregateElement.carrierQualifiedName} has conflicting metadata.",
-                    )
-                } else {
-                    aggregateElementsByCarrier.putIfAbsent(aggregateElement.carrierQualifiedName, aggregateElement)
-                }
-            }
         }
 
         val invalidEndpointBindingIds = linkedSetOf<String>()
@@ -274,14 +146,7 @@ class IrAnalysisSourceProvider : SourceProvider {
                     ?.removePrefix(ENDPOINT_HTTP_BINDING_NODE_PREFIX)
                     ?.trim()
                     ?.takeIf(String::isNotEmpty)
-                val operationOwner = node.metadataOwner?.trim()?.takeIf(String::isNotEmpty)
-                val hasGeneratedMetadataProvenance = operationName != null && operationOwner != null &&
-                    rawDesignElements.any { element ->
-                        element.carrierQualifiedName == operationOwner &&
-                            element.snapshot.tag == "endpoint" &&
-                            element.snapshot.operationName == operationName
-                    }
-                if (!hasGeneratedMetadataProvenance) {
+                if (operationName == null) {
                     val sourceId = nodeSources[node.id]
                     graphDiagnostics += AnalyzerPartitionDiagnostic(
                         id = diagnosticId(
@@ -290,9 +155,7 @@ class IrAnalysisSourceProvider : SourceProvider {
                             "endpoint-binding-provenance-${stableCodeSuffix(node.id)}",
                         ),
                         sourceId = sourceId,
-                        message = "Endpoint HTTP binding ${node.id} cannot be authenticated against generated endpoint metadata " +
-                            "for carrier ${operationOwner ?: "<missing>"}. Include the owning contract analysis directory " +
-                            "and reference its generated OPERATION_NAME.",
+                        message = "Endpoint HTTP binding ${node.id} does not expose an operation name in its structural identity.",
                     )
                     invalidEndpointBindingIds += node.id
                 }
@@ -332,16 +195,12 @@ class IrAnalysisSourceProvider : SourceProvider {
                 }.sortedWith(compareBy({ it.fromId }, { it.toId }, { it.type }, { it.label.orEmpty() })),
             ),
             designProjection = AnalyzerDesignProjectionPartition(
-                status = partitionStatus(designDiagnostics),
-                sources = sources,
-                diagnostics = designDiagnostics.distinctBy(AnalyzerPartitionDiagnostic::id).sortedBy(AnalyzerPartitionDiagnostic::id),
-                designBlocks = designElements.sortedWith(compareBy({ it.tag }, { it.packageName }, { it.name })),
+                status = AgentSnapshotStatus.UNAVAILABLE,
+                sources = emptyList(),
             ),
             aggregateStructure = AnalyzerAggregateStructurePartition(
-                status = partitionStatus(aggregateDiagnostics),
-                sources = sources,
-                diagnostics = aggregateDiagnostics.distinctBy(AnalyzerPartitionDiagnostic::id).sortedBy(AnalyzerPartitionDiagnostic::id),
-                aggregateElements = aggregateElementsByCarrier.values.sortedBy(AggregateElementSnapshot::carrierQualifiedName),
+                status = AgentSnapshotStatus.UNAVAILABLE,
+                sources = emptyList(),
             ),
         )
     }
@@ -383,39 +242,6 @@ class IrAnalysisSourceProvider : SourceProvider {
     private fun partitionStatus(diagnostics: List<AnalyzerPartitionDiagnostic>): AgentSnapshotStatus =
         if (diagnostics.isEmpty()) AgentSnapshotStatus.OK else AgentSnapshotStatus.INVALID
 
-    private fun designElementIdentity(element: DesignElementSnapshot): String =
-        "${element.tag}|${element.packageName}|${element.name}"
-
-    private fun designElementConflictFields(
-        existing: DesignElementSnapshot,
-        incoming: DesignElementSnapshot,
-    ): List<String> = buildList {
-        if (existing.description.isNotBlank() && incoming.description.isNotBlank() &&
-            existing.description != incoming.description
-        ) add("description")
-        if (existing.aggregates.isNotEmpty() && incoming.aggregates.isNotEmpty() &&
-            existing.aggregates != incoming.aggregates
-        ) add("aggregates")
-        if (existing.eventName?.isNotBlank() == true && incoming.eventName?.isNotBlank() == true &&
-            existing.eventName != incoming.eventName
-        ) add("eventName")
-        if (existing.operationName?.isNotBlank() == true && incoming.operationName?.isNotBlank() == true &&
-            existing.operationName != incoming.operationName
-        ) add("operationName")
-        if (existing.persist != null && incoming.persist != null && existing.persist != incoming.persist) add("persist")
-        if (existing.fields.isNotEmpty() && incoming.fields.isNotEmpty() && existing.fields != incoming.fields) add("fields")
-        if (existing.resultFields.isNotEmpty() && incoming.resultFields.isNotEmpty() &&
-            existing.resultFields != incoming.resultFields
-        ) add("resultFields")
-        val existingVariants = existing.artifacts.groupBy(ArtifactSelectionModel::family)
-        val incomingVariants = incoming.artifacts.groupBy(ArtifactSelectionModel::family)
-        existingVariants.keys.intersect(incomingVariants.keys).sorted().forEach { family ->
-            val first = existingVariants.getValue(family).map(ArtifactSelectionModel::variant).distinct()
-            val second = incomingVariants.getValue(family).map(ArtifactSelectionModel::variant).distinct()
-            if (first.isNotEmpty() && second.isNotEmpty() && first != second) add("artifacts.$family")
-        }
-    }
-
     private fun stableCodeSuffix(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
         .joinToString("") { byte -> "%02x".format(byte) }
@@ -456,105 +282,6 @@ class IrAnalysisSourceProvider : SourceProvider {
         }
     }
 
-    private fun parseDesignElements(file: File): List<RawDesignElement> {
-        val array = parseRequiredArray(file, "design-elements")
-        return array.mapIndexed { index, element ->
-            val obj = element.objectNodeOrNull()
-                ?: throw IllegalArgumentException("design element at index $index must be an object")
-            val tag = obj.requiredString("tag", "design element at index $index")
-            val packageName = obj.optionalString("package", "design element $tag").orEmpty().trim()
-            val name = obj.requiredString("name", "design element at index $index")
-            rejectRemovedFields(obj, name)
-            val context = "design element $tag $packageName $name"
-            RawDesignElement(
-                snapshot = DesignElementSnapshot(
-                    tag = tag,
-                    packageName = packageName,
-                    name = name,
-                    description = obj.optionalString("description", context).orEmpty().trim(),
-                    aggregates = obj.stringList("aggregates", context),
-                    artifacts = parseArtifacts(obj.jsonArrayOrNull("artifacts", context), context),
-                    artifactsDeclared = obj.has("artifacts"),
-                    persist = obj.optionalBoolean("persist", context),
-                    eventName = obj.optionalString("eventName", context),
-                    operationName = obj.optionalString("operationName", context),
-                    fields = parseDesignFields(obj.jsonArrayOrNull("fields", context), context, "fields"),
-                    resultFields = parseDesignFields(obj.jsonArrayOrNull("resultFields", context), context, "resultFields"),
-                ),
-                carrierQualifiedName = obj.optionalString("carrierQualifiedName", context)?.trim()?.takeIf(String::isNotEmpty),
-            )
-        }
-    }
-
-    private fun parseAggregateElements(file: File): List<AggregateElementSnapshot> {
-        val array = parseRequiredArray(file, "aggregate-elements")
-        return array.mapIndexed { index, element ->
-            val context = "aggregate element at index $index"
-            val obj = element.objectNodeOrNull()
-                ?: throw IllegalArgumentException("$context must be an object")
-            val type = obj.requiredString("type", context)
-            require(type in supportedAggregateElementTypes) {
-                "$context has unsupported type: $type"
-            }
-            AggregateElementSnapshot(
-                carrierQualifiedName = obj.requiredString("carrierQualifiedName", context),
-                aggregate = obj.requiredString("aggregate", context),
-                name = obj.optionalString("name", context).orEmpty().trim(),
-                packageName = obj.optionalString("packageName", context).orEmpty().trim(),
-                description = obj.optionalString("description", context).orEmpty().trim(),
-                type = type,
-                root = obj.optionalBoolean("root", context) ?: false,
-            )
-        }
-    }
-
-    private fun rejectRemovedFields(obj: ObjectNode, name: String) {
-        val removed = removedPublicFields.filter { obj.has(it) }
-        require(removed.isEmpty()) {
-            "design element $name uses removed fields: ${removed.joinToString(", ")}"
-        }
-    }
-
-    private fun parseArtifacts(
-        array: ArrayNode?,
-        context: String,
-    ): List<ArtifactSelectionModel> {
-        if (array == null) {
-            return emptyList()
-        }
-        return array.mapIndexed { index, element ->
-            val obj = element.objectNodeOrNull()
-                ?: throw IllegalArgumentException("$context artifacts[$index] must be an object")
-            ArtifactSelectionModel(
-                family = obj.requiredString("family", "$context artifacts[$index]"),
-                variant = obj.optionalString("variant", "$context artifacts[$index]").orEmpty().trim(),
-            )
-        }
-    }
-
-    private fun parseDesignFields(
-        array: ArrayNode?,
-        context: String,
-        fieldName: String,
-    ): List<SemanticFieldSnapshot> {
-        if (array == null) {
-            return emptyList()
-        }
-        return array.mapIndexed { index, element ->
-            val obj = element.objectNodeOrNull()
-                ?: throw IllegalArgumentException("$context $fieldName[$index] must be an object")
-            require(!obj.has("nullable")) {
-                "$context $fieldName[$index] field nullable is removed; encode nullability in type"
-            }
-            SemanticFieldSnapshot(
-                name = obj.requiredString("name", "$context $fieldName[$index]"),
-                typeExpression = obj.requiredString("type", "$context $fieldName[$index]"),
-                defaultValue = obj.optionalString("defaultValue", "$context $fieldName[$index]"),
-                sourcePath = "$context $fieldName[$index]",
-            )
-        }
-    }
-
     private fun parseEdges(file: File): List<IrEdgeSnapshot> {
         val array = parseRequiredArray(file, "rels")
         return array.mapIndexed { index, element ->
@@ -588,25 +315,9 @@ class IrAnalysisSourceProvider : SourceProvider {
     }
 
     private companion object {
-        const val DESIGN_BLOCK_METADATA_FQ = "com.only4.keel.analysis.metadata.DesignBlockMetadata"
-        const val AGGREGATE_ELEMENT_METADATA_FQ = "com.only4.keel.analysis.metadata.AggregateElementMetadata"
         const val FLOW_ANALYSIS_CAPABILITY = "Flow Analysis"
         const val ENDPOINT_HTTP_BINDING_NODE_TYPE = "endpointhttpbinding"
         const val ENDPOINT_HTTP_BINDING_NODE_PREFIX = "endpoint-http:"
-        val DESIGN_CANDIDATE_NODE_TYPES = setOf(
-            "command",
-            "commandhandler",
-            "query",
-            "queryhandler",
-            "capability",
-            "capabilityhandler",
-            "endpoint",
-            "domainevent",
-            "domaineventhandler",
-            "integrationevent",
-            "integrationeventhandler",
-            "domainservice",
-        )
     }
 
     private fun JsonNode.objectNodeOrNull(): ObjectNode? = if (isObject) this as ObjectNode else null
@@ -682,16 +393,6 @@ class IrAnalysisSourceProvider : SourceProvider {
         }
     }
 }
-
-private data class AnalyzerPartitionIdAndDiagnostics(
-    val partitionId: String,
-    val diagnostics: MutableList<AnalyzerPartitionDiagnostic>,
-)
-
-private data class RawDesignElement(
-    val snapshot: DesignElementSnapshot,
-    val carrierQualifiedName: String?,
-)
 
 private data class EdgeKey(
     val fromId: String,

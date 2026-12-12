@@ -11,5 +11,4 @@ dependencies {
 
     api(libs.keel.contract.api)
     api(libs.jackson.databind)
-    compileOnly(libs.keel.analysis.metadata)
 }

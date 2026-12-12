@@ -1,16 +1,8 @@
 package com.acme.endpoint.contract
 
-import com.only4.keel.analysis.metadata.DesignBlockMetadata
 import com.only4.keel.contract.EndpointRequest
 import jakarta.validation.constraints.NotBlank
 
-@DesignBlockMetadata(
-    tag = "endpoint",
-    name = "CreateBooking",
-    packageName = "booking",
-    operationName = "booking.create",
-    family = "endpoint",
-)
 object CreateBookingEndpoint {
     const val OPERATION_NAME: String = "booking.create"
 
@@ -24,13 +16,6 @@ object CreateBookingEndpoint {
     )
 }
 
-@DesignBlockMetadata(
-    tag = "endpoint",
-    name = "GetResource",
-    packageName = "resource",
-    operationName = "resource.get",
-    family = "endpoint",
-)
 object GetResourceEndpoint {
     const val OPERATION_NAME: String = "resource.get"
 

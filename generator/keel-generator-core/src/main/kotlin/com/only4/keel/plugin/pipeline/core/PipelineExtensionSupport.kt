@@ -47,19 +47,25 @@ fun loadPipelineExtensionRuntime(
     extensionLoader: (ClassLoader) -> LoadedPipelineExtensions = PipelineExtensionLoader::load,
     templateClassLoaderFactory: (ArtifactAddonProvider) -> URLClassLoader = PipelineExtensionLoader::templateClassLoader,
 ): PipelineExtensionRuntime {
-    if (files.isEmpty()) {
-        require(config.pipelineExtensions.isEmpty()) {
-            "Configured Pipeline Extensions are not installed: ${config.pipelineExtensions.keys.sorted().joinToString(", ")}"
-        }
-        return emptyPipelineExtensionRuntime()
+    val builtInExtensionConfig = config.pipelineExtensions[KeelBuiltInPipelineExtensionProvider.ID]
+    val externalConfig = config.copy(
+        pipelineExtensions = config.pipelineExtensions - KeelBuiltInPipelineExtensionProvider.ID,
+    )
+    require(files.isNotEmpty() || externalConfig.pipelineExtensions.isEmpty()) {
+        "Configured Pipeline Extensions are not installed: " +
+            externalConfig.pipelineExtensions.keys.sorted().joinToString(", ")
     }
-    val classLoader = classLoaderFactory(files, parent)
+    val classLoader = files.takeIf { it.isNotEmpty() }?.let { classLoaderFactory(it, parent) }
+    val builtInProviders = builtInExtensionConfig?.let {
+        listOf(KeelBuiltInPipelineExtensionProvider(it.contributions.keys))
+    }.orEmpty()
     val loaded = try {
-        extensionLoader(classLoader).also { extensions ->
+        val providers = classLoader?.let(extensionLoader)?.providers.orEmpty() + builtInProviders
+        PipelineExtensionLoader.validateAndBind(providers).also { extensions ->
             validatePipelineExtensionConfiguration(config, extensions)
         }
     } catch (failure: Throwable) {
-        closeAfterLoadFailure(classLoader, failure)
+        classLoader?.let { closeAfterLoadFailure(it, failure) }
         throw when (failure) {
             is IllegalArgumentException -> PipelineExtensionLoadException(failure.message ?: "invalid pipeline extension", failure)
             is java.util.ServiceConfigurationError -> PipelineExtensionLoadException(
@@ -70,7 +76,8 @@ fun loadPipelineExtensionRuntime(
             else -> failure
         }
     }
-    val closeables = mutableListOf<AutoCloseable>(classLoader)
+    val closeables = mutableListOf<AutoCloseable>()
+    classLoader?.let(closeables::add)
     val templateClassLoaders = linkedMapOf<String, ClassLoader>()
     try {
         loaded.artifactAddons.forEach { binding ->

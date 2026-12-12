@@ -10,7 +10,7 @@ The published language MUST live in a dependency-leaf `contract` module so a con
 
 ## Naming boundary
 
-The Design JSON tactical tag MUST be `endpoint`. `actor` identifies the Analyzer/Flow trigger-source family, while `endpoint` identifies the authored invokable operation. The framework MUST NOT use an `actor` tag, because an Actor may enter through HTTP, RPC, CLI, admin or another real binding and is not itself a Request/Response contract.
+The Keel model tactical tag MUST be `endpoint`. `actor` identifies the Analyzer/Flow trigger-source family, while `endpoint` identifies the authored invokable operation. The framework MUST NOT use an `actor` tag, because an Actor may enter through HTTP, RPC, CLI, admin or another real binding and is not itself a Request/Response contract.
 
 The primary artifact family MUST also be `endpoint`.
 
@@ -40,7 +40,7 @@ The framework-owned default artifact MUST generate one Kotlin object per operati
 - own its Response data contract;
 - expose the stable logical operation name as a framework-owned constant;
 - preserve ordered fields, nested DTOs, resolved canonical types, nullability and supported defaults;
-- carry lossless compile-time Design metadata needed for Analyzer/Drawing Board round-trip.
+- expose the generated operation constant and nested Request/Response identities used by typed bindings.
 
 A representative shape is:
 
@@ -186,7 +186,7 @@ One operation MAY have zero or multiple Provider bindings of different kinds. Bi
 
 ## Analyzer and Flow
 
-Analyzer Design Projection MUST recover Endpoint operation identity, Request/Response semantic shapes and selected artifacts from framework-owned Kotlin contract structure and compile-time metadata. Drawing Board MUST emit an ordinary `endpoint` Design JSON block that the Design JSON source accepts directly.
+Compiled Endpoint structure supports typed binding evidence and structural verification. Observed code does not reconstruct the Endpoint model or register a second declaration source.
 
 Analyzer Graph and Flow MUST treat a contract declaration, Provider Handler existence and local Endpoint Mediator dispatch as non-transport-entry evidence. Generating, compiling or locally dispatching an Endpoint Request alone MUST NOT create:
 
@@ -221,7 +221,7 @@ Focused and functional evidence MUST demonstrate:
 10. one operation can exist Handler-only or expose HTTP and RPC independently without changing contract/Handler identity;
 11. Integration Event payload placement in contract and subscriber placement in application;
 12. unchanged event direction, topology and runtime delivery semantics;
-13. Analyzer/Drawing Board semantic round-trip remains unchanged while real HTTP/RPC Provider binding evidence creates only the accepted Graph/Flow Actor entries;
+13. Real HTTP/RPC Provider binding evidence creates only the accepted Graph/Flow Actor entries;
 14. descriptor, registry, AgentFacts, docs and Skill propagation;
 15. unchanged Endpoint contract rendering and unchanged existing domain/application artifact ownership outside the declared RPC generated Provider/client projections.
 

@@ -1,6 +1,5 @@
 package com.only4.keel.plugin.pipeline.source.model
 
-import com.only4.keel.model.loader.FieldType
 import com.only4.keel.model.loader.KeelModel
 import com.only4.keel.model.loader.TypeKind
 import com.only4.keel.model.loader.TypeSpec
@@ -71,25 +70,9 @@ object ModelTypeProjection {
     private fun fieldSnapshot(owner: String, field: ValueFieldSpec): SemanticFieldSnapshot =
         SemanticFieldSnapshot(
             name = field.name,
-            typeExpression = expression(field.type),
+            typeExpression = modelValueTypeExpression(field.type).withModelNullability(field.required),
             sourcePath = "types.$owner.fields.${field.name}",
             description = field.description,
         )
 
-    private fun expression(type: FieldType): String = when (type) {
-        is FieldType.Named -> scalar(type.name) ?: type.name
-        is FieldType.ListOf -> "List<${expression(type.element)}>"
-        is FieldType.MapOf -> "Map<${expression(type.key)}, ${expression(type.value)}>"
-    }
-
-    private fun scalar(name: String): String? = when (name) {
-        "uuid", "string", "text", "json" -> "String"
-        "int" -> "Int"
-        "long" -> "Long"
-        "boolean" -> "Boolean"
-        "decimal" -> "java.math.BigDecimal"
-        "date" -> "java.time.LocalDate"
-        "datetime" -> "java.time.LocalDateTime"
-        else -> null
-    }
 }

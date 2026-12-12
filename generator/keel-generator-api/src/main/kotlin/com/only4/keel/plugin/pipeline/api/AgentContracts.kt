@@ -7,7 +7,7 @@ const val KEEL_AGENT_CAPABILITIES_SCHEMA: String = "keel.agent.capabilities.v1"
 const val KEEL_AGENT_INPUTS_SCHEMA: String = "keel.agent.inputs.v1"
 const val KEEL_AGENT_OWNERSHIP_SCHEMA: String = "keel.agent.ownership.v1"
 const val KEEL_AGENT_RUNTIME_SCHEMA: String = "keel.agent.runtime.v3"
-const val KEEL_AGENT_ANALYSIS_SCHEMA: String = "keel.agent.analysis.v2"
+const val KEEL_AGENT_ANALYSIS_SCHEMA: String = "keel.agent.analysis.v3"
 const val KEEL_AGENT_DIAGNOSTICS_SCHEMA: String = "keel.agent.diagnostics.v1"
 const val KEEL_PLAN_EVIDENCE_SCHEMA: String = "keel.plan-evidence.v1"
 
@@ -352,10 +352,8 @@ data class AgentRuntimeSection(
 
 object AgentAnalysisPartitionIds {
     const val GRAPH: String = "graph"
-    const val DESIGN_PROJECTION: String = "designProjection"
-    const val AGGREGATE_STRUCTURE: String = "aggregateStructure"
-
-    val ALL: List<String> = listOf(GRAPH, DESIGN_PROJECTION, AGGREGATE_STRUCTURE)
+    const val DRIFT: String = "drift"
+    val ALL: List<String> = listOf(GRAPH, DRIFT)
 }
 
 data class AgentAnalysisSource(
@@ -380,10 +378,31 @@ data class AgentAnalysisPartition(
     val diagnosticIds: List<String> = emptyList(),
     val nextAction: String? = null,
     val reason: String? = null,
+    val drift: List<AgentAnalysisDrift> = emptyList(),
+    val conflicts: List<String> = emptyList(),
 ) {
     init {
         require(id in AgentAnalysisPartitionIds.ALL) { "unsupported analysis partition id: $id" }
         require(counts.values.all { it >= 0 }) { "analysis partition counts must not be negative" }
+        require(id == AgentAnalysisPartitionIds.DRIFT || (drift.isEmpty() && conflicts.isEmpty())) {
+            "only the drift partition can contain verification results"
+        }
+    }
+}
+
+data class AgentAnalysisDrift(
+    val path: String,
+    val line: Int,
+    val kind: String,
+    val expected: String,
+    val actual: String,
+) {
+    init {
+        require(path.isNotBlank()) { "analysis drift path must not be blank" }
+        require(line > 0) { "analysis drift line must be positive" }
+        require(kind in setOf("type-mismatch", "extra-element", "missing-element", "signature-mismatch")) {
+            "unsupported analysis drift kind: $kind"
+        }
     }
 }
 
@@ -402,7 +421,7 @@ data class AgentAnalysisSection(
         require(ids.distinct().size == ids.size) { "duplicate agent analysis partition id" }
         if (configured) {
             require(ids.toSet() == AgentAnalysisPartitionIds.ALL.toSet()) {
-                "configured analysis must expose graph, designProjection, and aggregateStructure partitions"
+                "configured analysis must expose graph and drift partitions"
             }
         }
     }

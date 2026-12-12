@@ -1,13 +1,12 @@
 tasks.register("prepareFunctionalRepo") {
     group = "verification"
     description =
-        "Publishes keel runtime modules consumed by pipeline functional fixtures into build/functional-repo."
+        "Publishes modules consumed by pipeline functional fixtures into the local functional repository."
     dependsOn(
         provider {
             subprojects.flatMap { project ->
                 project.tasks.matching { task ->
-                    task.name == "publishFunctionalPublicationToFunctionalRepoRepository" ||
-                        task.name == "publishFunctionalAliasPublicationToFunctionalRepoRepository"
+                    task.name == "publishFunctionalPublicationToFunctionalRepoRepository"
                 }
             }
         }

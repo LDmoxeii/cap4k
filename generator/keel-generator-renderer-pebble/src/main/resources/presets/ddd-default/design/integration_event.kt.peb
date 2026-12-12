@@ -1,8 +1,5 @@
 package {{ packageName }}
 
-{% if buildingBlock is defined -%}
-{{ use("com.only4.keel.analysis.metadata.DesignBlockMetadata") -}}
-{% endif -%}
 {{ use("com.only4.keel.contract.IntegrationEvent") -}}
 {% for import in imports(imports) -%}
 import {{ import }}
@@ -14,18 +11,6 @@ import {{ import }}
 @IntegrationEvent(
     value = {{ eventNameKotlinStringLiteral | raw }}
 )
-{% if buildingBlock is defined -%}
-@DesignBlockMetadata(
-    tag = {{ buildingBlock.tagKotlinStringLiteral | raw }},
-    name = {{ buildingBlock.nameKotlinStringLiteral | raw }},
-    packageName = {{ buildingBlock.packageNameKotlinStringLiteral | raw }},
-    description = {{ buildingBlock.descriptionKotlinStringLiteral | raw }},
-    aggregates = [{% for aggregate in buildingBlock.aggregateKotlinStringLiterals %}{{ aggregate | raw }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if buildingBlock.eventName is not empty %},
-    eventName = {{ buildingBlock.eventNameKotlinStringLiteral | raw }}{% endif %},
-    family = {{ buildingBlock.familyKotlinStringLiteral | raw }}{% if buildingBlock.variant is not empty %},
-    variant = {{ buildingBlock.variantKotlinStringLiteral | raw }}{% endif %}
-)
-{% endif -%}
 data class {{ typeName }}(
 {%- for field in fields %}
 {%- if field.descriptionCommentText is not empty %}

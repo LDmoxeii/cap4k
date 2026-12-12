@@ -44,6 +44,7 @@ class DesignEndpointArtifactPlanner : GeneratorProvider {
                     "operationName" to block.operationName,
                     "operationNameKotlinStringLiteral" to block.operationName.toKotlinStringLiteral(),
                 ),
+                origin = block.artifactOrigin(),
                 conflictPolicy = config.templates.conflictPolicy,
                 ownership = ArtifactOwnership.OWNED,
             )

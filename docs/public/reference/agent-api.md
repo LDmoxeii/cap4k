@@ -15,7 +15,7 @@
 | `inputs.json` | configured input、local path/readability、external-I/O safety、脱敏 identity 与显式 plan task。 |
 | `ownership.json` | 既有 plan 中的 output kind、conflict policy、managed roots 与 freshness。 |
 | `runtime.json` | v3 静态 Runtime capability/provider facts、Event Handler contract、runtime/provider boundaries 与已加载 extension contribution 概要。 |
-| `analysis.json` | v2 Analyzer 分区事实：`graph`、`designProjection`、`aggregateStructure` 各自的 requested/status/count/source/freshness/output/diagnostic。 |
+| `analysis.json` | v3 Analyzer 分区事实：`graph` 与 `drift` 各自的 requested/status/count/source/freshness/output/diagnostic。 |
 | `diagnostics.json` | 稳定 diagnostic identity、level、stage、path、message 与 actionable hint。 |
 <!-- /CAPABILITY_CONTRACT:AGENT_SECTIONS -->
 
@@ -62,9 +62,9 @@ Agent validation 的状态闭集是 `verified`、`unknown`、`failed`。它只�
 
 配置了 DB source 时，Agent task 只报告 source 已配置、所需 task 与脱敏 identity；它不连接数据库，也不声称 live schema 已验证为最新。
 
-`analysis.json` 使用 `keel.agent.analysis.v2`，固定公开 `graph`、`designProjection`、`aggregateStructure` 三个分区。每个分区独立报告 `requested`、`status`、`counts`、`sources`、`freshness`、`plannedOutputPaths`、`availableOutputPaths`、`diagnosticIds`、`nextAction` 与 `reason`。`sources` 的稳定 identity 和本地路径用于解释跨模块合并与冲突证据；读取方不得用另一个分区的成功掩盖当前分区的不完整。
+`analysis.json` 使用 `keel.agent.analysis.v3`，固定公开 `graph` 与 `drift` 两个分区。每个分区独立报告 `requested`、`status`、`counts`、`sources`、`freshness`、`plannedOutputPaths`、`availableOutputPaths`、`diagnosticIds`、`nextAction` 与 `reason`。`drift` 直接复用结构核验结果，不再从源码注解收集第二份声明面。
 
-section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`。当前没有公开 generator 请求 `designProjection` 或 `aggregateStructure`；这两个分区仍保留当前观察事实和诊断，但不会把 section 顶层状态降级。没有任何分区被请求时，section 为 `unavailable`。
+section 顶层 `status` 只聚合本次 generator 配置实际请求的分区：`flow` 请求 `graph`，核验结果请求 `drift`。没有任何分区被请求时，section 为 `unavailable`。
 
 每个分区分别区分 `plannedOutputPaths` 与 `availableOutputPaths`。只运行 `keelAnalysisPlan` 时，fresh plan 可以证明将生成什么，但不能证明 artifacts 已存在；相应 requested 分区为 `partial` 并给出 `keelAnalysisGenerate`。只有该分区的计划输出都存在且不早于当前 plan 时，才把 outputs 报告为 available。
 

@@ -29,22 +29,17 @@ Cap4k application behavior accesses aggregate persistence only through `Mediator
 - Aggregate deletion remains explicit: `RepositorySupervisor.remove` loads matching roots, observes them, and registers delete intent with the current persistence-intent recorder.
 - Query-only reads remain read operations and do not create an alternative save boundary.
 
-## Analyzer and round-trip contract
+## Model and verification boundary
 
-- The provider-private carrier carries `AggregateElementMetadata` with repository artifact identity, aggregate ownership, package, and `type = "repository"`.
-- Analyzer accepts the carrier class shape and recovers the repository aggregate element from compile-time metadata without requiring a public interface.
-- Physical carrier class naming and file naming may differ from the removed interface name, but normalized repository artifact identity remains stable.
-- The DB-driven repository gate runs Project A generation from the DB source and compilation, the real compiler Analyzer, and Drawing Board export of the recovered repository structure. Project B regenerates the DB-driven repository from the same DB source and compiles it; the Design JSON round-trip gate is a separate gate for Design JSON elements and does not treat Repository as a Design JSON input.
-- The DB-driven gate proves the carrier is recoverable from Analyzer evidence, the Drawing Board retains the repository aggregate element as structural evidence, and Project A and Project B generated source contain no public aggregate Spring Data repository interface.
-- A second generation cannot infer or recreate the deleted public interface from stale Analyzer metadata.
+- The model and generation plan carry repository artifact identity and aggregate ownership. The provider-private carrier does not provide a reverse declaration source.
+- Verify checks model-managed generated structure without requiring a public interface or annotation carrier. Physical carrier naming may differ from the retired public interface; stable artifact identity is tracked by the plan.
+- A second model-driven generation must not recreate the deleted public interface.
 
 ## Verification contract
 
 - Planner tests preserve repository artifact planning, entity/ID bindings, target module ownership, and repository metadata.
-- Renderer tests assert the carrier's provider-private shape, cap4k adapter supertype, analysis metadata, and the absence of generated `JpaRepository`/`JpaSpecificationExecutor` interfaces and constructor dependencies.
-- Analyzer tests compile a metadata-bearing repository carrier and assert successful repository-element recovery.
+- Renderer tests assert the carrier's provider-private shape, cap4k adapter supertype, and the absence of generated `JpaRepository`/`JpaSpecificationExecutor` interfaces and constructor dependencies.
 - Runtime integration tests use only `Mediator.repositories` from application behavior and prove query, managed-update persistence, and explicit removal persistence against the real JPA starter.
-- The real DB/JPA generation test asserts repository carrier recovery and rejects the public Spring Data repository shape in both generations. The Design JSON round-trip test remains responsible only for Design JSON elements and must not require a Repository tag or Repository payload.
 - Repository active-surface checks reject stale generated aggregate Spring Data repository templates, tests, fixtures, and machine contracts. Historical archived evidence and superseded design history are not rewritten.
 
 ## Non-goals

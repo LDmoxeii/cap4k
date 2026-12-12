@@ -16,6 +16,7 @@ import com.only4.keel.plugin.pipeline.agent.AgentSnapshotService
 import com.only4.keel.plugin.pipeline.agent.RuntimeAgentFactsCatalog
 import com.only4.keel.plugin.pipeline.api.AgentAnalysisPartition
 import com.only4.keel.plugin.pipeline.api.AgentAnalysisPartitionIds
+import com.only4.keel.plugin.pipeline.api.AgentAnalysisDrift
 import com.only4.keel.plugin.pipeline.api.AgentAnalysisSection
 import com.only4.keel.plugin.pipeline.api.AgentAnalysisSource
 import com.only4.keel.plugin.pipeline.api.AgentCapabilityObservation
@@ -62,10 +63,16 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.FileCollection
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.options.Option
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -82,6 +89,16 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
     @get:Classpath
     val pipelineExtensionClasspath: FileCollection
         get() = pipelineExtensionClasspath(project)
+
+    @get:InputFile
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.ABSOLUTE)
+    abstract val verificationReport: RegularFileProperty
+
+    @Option(option = "verification-report", description = "Read the JSON output of keel verify for the Agent drift partition.")
+    fun setVerificationReportPath(path: String) {
+        verificationReport.fileValue(project.file(path))
+    }
 
     @get:OutputDirectory
     val outputDirectory: File
@@ -635,8 +652,24 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         }
         val taskConfig = analysisTaskConfig(config)
         val resolvedTaskConfig = analysisTaskConfig(resolvedConfig)
-        val configured = taskConfig.analysis.inputDirs.isNotEmpty()
-        if (!configured) {
+        val driftPartition = verificationDriftPartition(redactor, diagnostics)
+        if (taskConfig.analysis.inputDirs.isEmpty()) {
+            if (driftPartition.requested) {
+                return AgentAnalysisSection(
+                    status = driftPartition.status,
+                    configured = true,
+                    partitions = listOf(
+                        AgentAnalysisPartition(
+                            id = AgentAnalysisPartitionIds.GRAPH,
+                            requested = false,
+                            status = AgentSnapshotStatus.UNAVAILABLE,
+                            reason = "analysis.inputDirs is not configured.",
+                        ),
+                        driftPartition,
+                    ),
+                    reason = driftPartition.reason,
+                )
+            }
             return AgentAnalysisSection(
                 status = AgentSnapshotStatus.UNAVAILABLE,
                 configured = false,
@@ -695,7 +728,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         val observedInput = observation.getOrNull()
         val collectFailure = observation.exceptionOrNull()
         if (collectFailure != null) {
-            AgentAnalysisPartitionIds.ALL.forEach { partitionId ->
+            listOf(AgentAnalysisPartitionIds.GRAPH).forEach { partitionId ->
                 diagnostics += diagnostic(
                     id = "analyzer.${analysisPartitionSlug(partitionId)}.collect-failed",
                     level = AgentDiagnosticLevel.ERROR,
@@ -718,14 +751,11 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
                 availableByPartition.getValue(partitionId) += projectRelativePath(outputFile)
             }
         }
-        val requestedPartitions = buildSet {
-            if ("flow" in taskConfig.generators) add(AgentAnalysisPartitionIds.GRAPH)
-        }
+        val requestedPartitions = if ("flow" in taskConfig.generators) setOf(AgentAnalysisPartitionIds.GRAPH) else emptySet()
         val planStatus = evidenceStatus(report, freshness.freshness)
         val sourcePathById = observedInput
             ?.let { snapshot ->
-                (snapshot.graph.sources + snapshot.designProjection.sources + snapshot.aggregateStructure.sources)
-                    .distinctBy { source -> source.id }
+                snapshot.graph.sources
                     .associate { source -> source.id to displayPath(source.inputDir) }
             }
             .orEmpty()
@@ -754,12 +784,6 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         observedInput?.let { snapshot ->
             if (AgentAnalysisPartitionIds.GRAPH in requestedPartitions) {
                 publishDiagnostics(AgentAnalysisPartitionIds.GRAPH, snapshot.graph.diagnostics)
-            }
-            if (AgentAnalysisPartitionIds.DESIGN_PROJECTION in requestedPartitions) {
-                publishDiagnostics(AgentAnalysisPartitionIds.DESIGN_PROJECTION, snapshot.designProjection.diagnostics)
-            }
-            if (AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE in requestedPartitions) {
-                publishDiagnostics(AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE, snapshot.aggregateStructure.diagnostics)
             }
         }
 
@@ -823,20 +847,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
                 sources = sourcesOf(observedInput?.graph?.sources),
                 diagnosticIds = observedInput?.graph?.diagnostics.orEmpty().map { it.id } + fallbackDiagnosticIds.getValue(AgentAnalysisPartitionIds.GRAPH),
             ),
-            partition(
-                id = AgentAnalysisPartitionIds.DESIGN_PROJECTION,
-                rawStatus = observedInput?.designProjection?.status ?: AgentSnapshotStatus.INVALID,
-                counts = mapOf("designBlocks" to observedInput?.designProjection?.designBlocks.orEmpty().size),
-                sources = sourcesOf(observedInput?.designProjection?.sources),
-                diagnosticIds = observedInput?.designProjection?.diagnostics.orEmpty().map { it.id } + fallbackDiagnosticIds.getValue(AgentAnalysisPartitionIds.DESIGN_PROJECTION),
-            ),
-            partition(
-                id = AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
-                rawStatus = observedInput?.aggregateStructure?.status ?: AgentSnapshotStatus.INVALID,
-                counts = mapOf("aggregateElements" to observedInput?.aggregateStructure?.aggregateElements.orEmpty().size),
-                sources = sourcesOf(observedInput?.aggregateStructure?.sources),
-                diagnosticIds = observedInput?.aggregateStructure?.diagnostics.orEmpty().map { it.id } + fallbackDiagnosticIds.getValue(AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE),
-            ),
+            driftPartition,
         )
         val status = analyzerSnapshotStatus(
             partitions.filter(AgentAnalysisPartition::requested).map(AgentAnalysisPartition::status),
@@ -856,6 +867,70 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
         )
     }
 
+    private fun verificationDriftPartition(
+        redactor: AgentCredentialRedactor,
+        diagnostics: MutableList<AgentDiagnostic>,
+    ): AgentAnalysisPartition {
+        val file = verificationReport.asFile.orNull
+            ?: return AgentAnalysisPartition(
+                id = AgentAnalysisPartitionIds.DRIFT,
+                requested = false,
+                status = AgentSnapshotStatus.UNAVAILABLE,
+                reason = "No keel verify report was supplied.",
+            )
+        return try {
+            val report = PipelineJson.newMapper().readTree(file)
+            val items = report.required("drift").also { require(it.isArray) { "drift must be an array" } }
+            val drift = items.map { item ->
+                fun text(key: String): String = item.required(key).also {
+                    require(it.isTextual) { "$key must be a string" }
+                }.asText()
+                val line = item.required("line").also {
+                    require(it.isIntegralNumber && it.canConvertToInt()) { "line must be an integer" }
+                }.asInt()
+                AgentAnalysisDrift(
+                    path = text("path"),
+                    line = line,
+                    kind = text("kind"),
+                    expected = redactor.redact(text("expected")),
+                    actual = redactor.redact(text("actual")),
+                )
+            }
+            val conflicts = report.get("conflicts")?.let { paths ->
+                require(paths.isArray && paths.all { it.isTextual }) { "conflicts must be an array of paths" }
+                paths.map(JsonNode::asText)
+            }.orEmpty()
+            require(conflicts.isEmpty() || drift.isEmpty()) { "conflicted verification cannot also report drift" }
+            AgentAnalysisPartition(
+                id = AgentAnalysisPartitionIds.DRIFT,
+                requested = true,
+                status = if (conflicts.isEmpty()) AgentSnapshotStatus.OK else AgentSnapshotStatus.PARTIAL,
+                sources = listOf(AgentAnalysisSource("keel-verify", displayPath(file.absolutePath))),
+                counts = mapOf("items" to drift.size, "conflicts" to conflicts.size),
+                freshness = AgentEvidenceFreshness.UNKNOWN,
+                reason = if (conflicts.isEmpty()) null else "Verification stopped at unresolved conflict markers.",
+                drift = drift,
+                conflicts = conflicts,
+            )
+        } catch (failure: Exception) {
+            val id = "analyzer.drift.invalid-report"
+            diagnostics += diagnostic(
+                id = id,
+                level = AgentDiagnosticLevel.ERROR,
+                stage = "analysis-source",
+                message = redactor.redact(failure.message ?: failure.javaClass.simpleName),
+                hint = "Pass the JSON output of keel verify with --verification-report.",
+            )
+            AgentAnalysisPartition(
+                id = AgentAnalysisPartitionIds.DRIFT,
+                requested = true,
+                status = AgentSnapshotStatus.INVALID,
+                diagnosticIds = listOf(id),
+                reason = "The supplied keel verify report is invalid.",
+            )
+        }
+    }
+
     private fun analysisPartitionId(generatorId: String): String? = when (generatorId) {
         "flow" -> AgentAnalysisPartitionIds.GRAPH
         else -> null
@@ -863,8 +938,7 @@ abstract class KeelAgentSnapshotTask : DefaultTask() {
 
     private fun analysisPartitionSlug(partitionId: String): String = when (partitionId) {
         AgentAnalysisPartitionIds.GRAPH -> "graph"
-        AgentAnalysisPartitionIds.DESIGN_PROJECTION -> "design-projection"
-        AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE -> "aggregate-structure"
+        AgentAnalysisPartitionIds.DRIFT -> "drift"
         else -> error("unsupported Analyzer partition: $partitionId")
     }
 

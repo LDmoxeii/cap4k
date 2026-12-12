@@ -20,13 +20,19 @@ const val EXIT_INTERNAL_ERROR = 1
 const val EXIT_CONFIG_ERROR = 2
 const val EXIT_CONFLICT = 3
 const val EXIT_PRECONDITION = 4
+const val EXIT_DRIFT = 5
 
-private const val USAGE = """usage: keel render --project <dir> [--out <dir>] [--plugin <jar>]... [--verbose]
+private const val USAGE = """usage: keel new --project <dir> [--group <g>] [--artifact <a>] [--package <p>] [--name <n>]
+       keel render --project <dir> [--out <dir>] [--plugin <jar>]... [--verbose]
        keel update --project <dir> [--plugin <jar>]... [--dry-run] [--verbose]
        keel accept --project <dir> [--plugin <jar>]... [--verbose]
+       keel verify --project <dir> [--plugin <jar>]... [--verbose]
+       keel observe --project <dir> --out <file>
+       keel evidence --project <dir> --layer l0|l1|l2 [--element <id>] [--plugin <jar>] [--stdout]
        keel --version"""
 
-private class KeelUsageException(message: String) : RuntimeException(message)
+internal class KeelUsageException(message: String) : RuntimeException(message)
+private class KeelReleaseRequiredException(message: String) : RuntimeException(message)
 
 fun runCli(args: Array<String>): Int = runCli(args, System.out, System.err)
 
@@ -46,6 +52,9 @@ fun runCli(args: Array<String>, out: PrintStream, err: PrintStream): Int =
         err.println(failure.message)
         EXIT_CONFLICT
     } catch (failure: KeelPreconditionException) {
+        err.println(failure.message)
+        EXIT_PRECONDITION
+    } catch (failure: KeelReleaseRequiredException) {
         err.println(failure.message)
         EXIT_PRECONDITION
     } catch (failure: KeelLockException) {
@@ -70,7 +79,7 @@ private fun execute(args: Array<String>, out: PrintStream, err: PrintStream): In
     }
     when (val command = args.first()) {
         "--version" -> {
-            out.println("keel ${KeelCliVersion.value}")
+            out.println("keel ${KeelCliVersion.require()}")
             return EXIT_SUCCESS
         }
 
@@ -79,9 +88,22 @@ private fun execute(args: Array<String>, out: PrintStream, err: PrintStream): In
             return EXIT_SUCCESS
         }
 
+        "new" -> {
+            KeelCliVersion.require()
+            return scaffold(args.drop(1), out)
+        }
         "render" -> return render(args.drop(1), out)
         "update" -> return update(args.drop(1), out, err)
         "accept" -> return accept(args.drop(1), out, err)
+        "verify" -> return verifyCommand(args.drop(1), KeelCliVersion.require(), out, err)
+        "observe" -> {
+            KeelCliVersion.require()
+            return observeCommand(args.drop(1), out)
+        }
+        "evidence" -> {
+            KeelCliVersion.require()
+            return evidenceCommand(args.drop(1), out)
+        }
         else -> {
             err.println("keel: unknown command: $command")
             err.println(USAGE)
@@ -143,7 +165,7 @@ private fun update(arguments: List<String>, out: PrintStream, err: PrintStream):
     return KeelUpdateEngine(
         projectDir = parsed.projectDir,
         pluginJars = parsed.pluginJars,
-        currentVersion = KeelCliVersion.value,
+        currentVersion = KeelCliVersion.require(),
         dryRun = parsed.dryRun,
         verbose = parsed.verbose,
         out = out,
@@ -156,7 +178,7 @@ private fun accept(arguments: List<String>, out: PrintStream, err: PrintStream):
     return KeelAcceptEngine(
         projectDir = parsed.projectDir,
         pluginJars = parsed.pluginJars,
-        currentVersion = KeelCliVersion.value,
+        currentVersion = KeelCliVersion.require(),
         verbose = parsed.verbose,
         out = out,
         err = err,
@@ -221,7 +243,16 @@ private fun render(arguments: List<String>, out: PrintStream): Int {
 }
 
 private object KeelCliVersion {
-    val value: String = KeelCliVersion::class.java.`package`.implementationVersion
-        ?.takeIf { it.isNotBlank() }
-        ?: "development"
+    private val manifestVersion: String?
+        get() = KeelCliVersion::class.java.`package`.implementationVersion?.takeIf(String::isNotBlank)
+
+    private val expectedVersion: String by lazy {
+        KeelCliVersion::class.java.getResourceAsStream("/keel-cli-build.properties")?.use { input ->
+            java.util.Properties().apply { load(input) }.getProperty("expectedVersion")
+        }?.takeIf(String::isNotBlank) ?: "unknown"
+    }
+
+    fun require(): String = manifestVersion ?: throw KeelReleaseRequiredException(
+        "keel: 当前运行位置不是发行版；期望版本 $expectedVersion。请先执行 installDist，并从发行版 bin/keel 启动。",
+    )
 }
