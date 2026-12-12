@@ -1,14 +1,12 @@
 # Keel
 
-[![CI](https://github.com/LDmoxeii/cap4k/actions/workflows/ci.yml/badge.svg)](https://github.com/LDmoxeii/cap4k/actions/workflows/ci.yml)
+[![CI](https://github.com/LDmoxeii/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/LDmoxeii/keel/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.ldmoxeii/keel-runtime-core)](https://central.sonatype.com/artifact/io.github.ldmoxeii/keel-runtime-core)
-[![GitHub Release](https://img.shields.io/github/v/release/LDmoxeii/cap4k)](https://github.com/LDmoxeii/cap4k/releases)
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/LDmoxeii/cap4k/blob/master/LICENSE)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/LDmoxeii/cap4k)
+[![GitHub Release](https://img.shields.io/github/v/release/LDmoxeii/keel)](https://github.com/LDmoxeii/keel/releases)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/LDmoxeii/keel/blob/master/LICENSE)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/LDmoxeii/keel)
 
-[![使用官方模板](https://img.shields.io/badge/%E4%BD%BF%E7%94%A8%E5%AE%98%E6%96%B9%E6%A8%A1%E6%9D%BF-2ea44f?style=for-the-badge&logo=github)](https://github.com/LDmoxeii/cap4k-template/generate)
-
-点击上方按钮，基于 Keel 官方模板创建你自己的项目仓库。创建完成后，将新仓库克隆到本地，就可以开始设计领域模型。
+用 [`keel new`](docs/public/commands/new.md) 创建新项目。
 
 Keel 是面向后端业务系统的 DDD 战术框架与生成器协作工具，用 Clean Architecture、明确的生成/手写边界和可审阅证据帮助团队把业务模型落成代码。
 
@@ -40,10 +38,10 @@ mental model -> docs/public/index.md -> concepts -> architecture -> cap4k-refere
 Creating new project:
 
 ```text
-official GitHub Template -> architecture -> authoring -> generator inputs/plan/generation
+keel new -> architecture -> authoring -> generator inputs/plan/generation
 ```
 
-先通过页面顶部的官方 GitHub Template 创建四层项目，再确认 [architecture](docs/public/architecture/index.md) 的分层边界，随后进入 [authoring](docs/public/authoring/index.md)，按 generator inputs、plan review、generation 的顺序推进。团队也可以按同一架构合同手工建立项目；项目初始化由官方 GitHub Template 或手工结构负责，pipeline plugin 只提供已声明的 pipeline 任务。
+使用 [`keel new`](docs/public/commands/new.md) 创建项目，再确认 [architecture](docs/public/architecture/index.md) 的分层边界，随后进入 [authoring](docs/public/authoring/index.md)，按 generator inputs、plan review、generation 的顺序推进。也可以按同一架构合同手工建立项目。
 
 ## 文档地图
 

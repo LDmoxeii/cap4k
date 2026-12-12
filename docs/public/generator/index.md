@@ -9,7 +9,7 @@ generator 不是独立于 authoring 的学习入口。第一次学习 Keel 时�
 ## Pages
 
 - [Generator Backed Authoring](generator-backed-authoring.md)：解释 generator 是 architecture control，不是业务判断替代品；它把已明确的设计输入转成稳定 code slots 和 evidence。
-- 新项目结构由 [官方 GitHub Template](https://github.com/LDmoxeii/cap4k-template/generate) 或团队按官方四层合同建立；pipeline plugin 不提供项目初始化任务。
+- 用 [`keel new`](../commands/new.md) 创建新项目，或按四层架构手工创建；项目初始化不属于 pipeline Gradle 任务。
 - [Inputs And Sources](inputs-and-sources.md)：说明 Gradle extension、DB/schema、`design/design.json`、`types.valueObjectManifests`、`types.enumManifests`、source-analysis input 和 reference project examples。
 - [Planning And Ownership Review](planning-and-ownership-review.md)：说明 `keelAgentSnapshot`、`keelPlan`、`plan.json`、`conflictPolicy`、generated-vs-handwritten ownership 和 checked-in first-materialization boundary。
 - [Generation Tasks](generation-tasks.md)：说明 `keelGenerate`、`keelGenerateSources`、checked-in source、generated source/resource、analysis task boundary 和公开 Gradle task sequence。
