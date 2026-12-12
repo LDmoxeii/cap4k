@@ -56,7 +56,7 @@ The stable direction is:
 - Short-name auto resolution must stay conservative.
 - Symbol identity and explicit FQN remain the source of truth for imports.
 - `use()` is design-template-only and must remain a thin explicit-import helper.
-- Bootstrap capability is retired. Do not restore its tasks, DSL, module, root guards, managed markers, slot/merge workflow, aliases, or migration bridge; use the official GitHub Template or manual project setup.
+- Bootstrap capability is retired. Do not restore its tasks, DSL, module, root guards, managed markers, slot/merge workflow, aliases, or migration bridge; use `keel new` or manual project setup.
 - the old monolithic generator module `cap4k-plugin-codegen` has been removed from the active repository. Do not reintroduce it or add new compatibility work around that path; mainline generator work belongs to the pipeline plugin family.
 
 ## Work Classification
@@ -151,7 +151,7 @@ Release safety rules:
 - Maven Central release is driven only by an exact `v<major>.<minor>.<patch>` tag
 - only push release tags for commits that are contained in `origin/master`
 - do not add Aliyun, Central Snapshot, another remote Snapshot channel, or `com.only4` compatibility without a new confirmed design
-- local cap4k/consumer co-development uses an explicitly enabled Gradle Composite Build; the official Template must not contain sibling paths, Snapshot repositories, filesystem repositories, or `mavenLocal()`
+- local cap4k/consumer co-development uses an explicitly enabled Gradle Composite Build; the bundled scaffold must not contain sibling paths, Snapshot repositories, filesystem repositories, or `mavenLocal()`
 - keep the existing `v2.0.1` tag and historical promotion merges unchanged; the single-mainline contract applies to future releases
 - retire historical publish branches, their protection rules, and Aliyun secrets only after the single-mainline workflow is merged and its required smoke checks pass
 - do not use `develop` as the default base branch for new work, release prep, or issue execution
@@ -160,7 +160,7 @@ Release safety rules:
 
 - If the user says "continue the original mainline", use the current GitHub Issues when they exist, active Comet changes, canonical contracts, and latest `origin/master` facts to identify the active slice.
 - If the user says "unblock real project integration", read the relevant integration specs first. Do not silently turn an integration workaround into a new global framework rule.
-- If a request refers to the retired bootstrap capability, do not restore it; redirect project initialization to the official GitHub Template or explicit manual structure work.
+- If a request refers to the retired bootstrap capability, do not restore it; redirect project initialization to `keel new` or explicit manual structure work.
 
 ## Current Planning State
 

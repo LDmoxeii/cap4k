@@ -1,6 +1,10 @@
 # `keel new`
 
-`keel new` 从发行版内置 archetype 创建一个可编译的 Keel 多模块工程。目标目录必须为空；命令不会覆盖已有文件，也不会读取或生成 `cap4k-template` 依赖。
+`keel new` 从发行版内置 archetype 创建一个可编译的 Keel 多模块工程。目标目录必须为空；命令不会覆盖已有文件。
+
+## 获取 CLI
+
+请使用包含 `keel new` 的发行包。如果已发布版本还没有该命令，可在 Keel 源码检出中用 Gradle Wrapper 执行 `:generator:keel-generator-cli:installDist`，然后运行 `generator/keel-generator-cli/build/install/keel/bin/keel`（Windows 为 `keel.bat`）。
 
 ## 用法
 

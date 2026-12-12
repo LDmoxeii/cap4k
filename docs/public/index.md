@@ -20,10 +20,10 @@ README.md -> docs/public/index.md -> concepts -> architecture -> examples/refere
 ### 创建新项目
 
 ```text
-official GitHub Template -> architecture -> authoring -> generator/inputs-and-sources.md -> generator/planning-and-ownership-review.md -> generator/generation-tasks.md
+keel new -> architecture -> authoring -> generator/inputs-and-sources.md -> generator/planning-and-ownership-review.md -> generator/generation-tasks.md
 ```
 
-先通过 [官方 GitHub Template](https://github.com/LDmoxeii/cap4k-template/generate) 建立项目，再从 [architecture](architecture/index.md) 确认目标项目的分层方式。随后用 [authoring](authoring/index.md) 组织业务意图和技术设计，把输入投影到 [inputs-and-sources](generator/inputs-and-sources.md)，先做 [planning-and-ownership-review](generator/planning-and-ownership-review.md)，最后按 [generation-tasks](generator/generation-tasks.md) 执行生成。
+先通过 [`keel new`](commands/new.md) 建立项目，再从 [architecture](architecture/index.md) 确认目标项目的分层方式。随后用 [authoring](authoring/index.md) 组织业务意图和技术设计，把输入投影到 [inputs-and-sources](generator/inputs-and-sources.md)，先做 [planning-and-ownership-review](generator/planning-and-ownership-review.md)，最后按 [generation-tasks](generator/generation-tasks.md) 执行生成。
 
 ### 编写业务功能
 
