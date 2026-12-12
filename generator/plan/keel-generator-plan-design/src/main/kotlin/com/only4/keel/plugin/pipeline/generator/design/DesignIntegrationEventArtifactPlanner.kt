@@ -39,6 +39,7 @@ class DesignIntegrationEventArtifactPlanner : GeneratorProvider {
                 templateId = "design/integration_event.kt.peb",
                 outputPath = artifactLayout.kotlinSourcePath(contractRoot, packageName, typeName),
                 context = renderModel.toIntegrationEventContextMap(block, variant),
+                origin = block.artifactOrigin(),
                 conflictPolicy = config.templates.conflictPolicy,
             )
         }

@@ -12,6 +12,7 @@ import kotlin.io.path.writeText
 object FunctionalFixtureSupport {
 
     private const val FUNCTIONAL_REPO_PLACEHOLDER = "__CAP4K_FUNCTIONAL_REPO__"
+    private const val FUNCTIONAL_ALIAS_REPO_PLACEHOLDER = "__CAP4K_FUNCTIONAL_ALIAS_REPO__"
     private const val PROJECT_DIR_PLACEHOLDER = "__PROJECT_DIR__"
     private const val MEM_DB_PLACEHOLDER = "__MEM_DB__"
 

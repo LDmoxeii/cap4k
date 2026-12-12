@@ -57,9 +57,6 @@ class Cap4kIrGenerationExtension : IrGenerationExtension {
         val filePaths = moduleFragment.files.map { it.fileEntry.name }
         val outDir = resolveOutputDir(filePaths, fallback)
         JsonFileMetadataSink(outDir.toString()).write(collector.nodesAsSequence(), collector.relsAsSequence())
-        val designElements = DesignElementCollector(options).collect(moduleFragment)
-        (outDir / "design-elements.json").writeText(DesignElementJsonWriter().write(designElements))
-        (outDir / "aggregate-elements.json").writeText(AggregateElementJsonWriter().write(index.aggregateElements))
     }
 }
 
@@ -133,7 +130,6 @@ private data class EndpointHandlerInvocation(
 
 private data class ClassIndex(
     val aggregateInfoByClass: Map<String, AggregateInfo>,
-    val aggregateElements: List<AggregateElementRecord>,
     val aggregateRootsByName: Map<String, String>,
     val entityMethodNamesByClass: Map<String, Set<String>>,
     val domainEventClasses: Set<String>,
@@ -293,8 +289,6 @@ private class ClassIndexBuilder(
     private val domainEventClasses = mutableSetOf<String>()
     private val integrationEventClasses = mutableSetOf<String>()
 
-    private val designBlockMetadataAnn = FqName(DESIGN_BLOCK_METADATA_ANNOTATION_FQ)
-    private val aggregateElementMetadataAnn = FqName(AGGREGATE_ELEMENT_METADATA_ANNOTATION_FQ)
     private val domainEventAnn = FqName(options.domainEventAnnFq)
     private val integrationEventAnn = FqName(options.integrationEventAnnFq)
 
@@ -312,7 +306,7 @@ private class ClassIndexBuilder(
             integrationEventClasses.add(fqcn)
         }
 
-        val aggInfo = declaration.readAggregateElementInfo(aggregateElementMetadataAnn)
+        val aggInfo = declaration.inferredAggregateInfo()
         if (aggInfo != null) {
             aggregateInfoByClass[fqcn] = aggInfo
             when (aggInfo.type) {
@@ -333,19 +327,6 @@ private class ClassIndexBuilder(
 
     fun build(): ClassIndex = ClassIndex(
         aggregateInfoByClass = aggregateInfoByClass.toMap(),
-        aggregateElements = aggregateInfoByClass.entries
-            .sortedBy { (carrierQualifiedName, _) -> carrierQualifiedName }
-            .map { (carrierQualifiedName, info) ->
-                AggregateElementRecord(
-                    carrierQualifiedName = carrierQualifiedName,
-                    aggregate = info.aggregateName,
-                    name = info.name,
-                    packageName = info.packageName,
-                    description = info.description,
-                    type = info.type,
-                    root = info.root,
-                )
-            },
         aggregateRootsByName = aggregateRootsByName.toMap(),
         entityMethodNamesByClass = entityMethodNamesByClass.mapValues { it.value.toSet() },
         domainEventClasses = domainEventClasses.toSet(),
@@ -362,8 +343,6 @@ private class GraphCollector(
 ) : IrElementTransformerVoidWithContext() {
     private val nodes = LinkedHashMap<String, Node>()
     private val rels = LinkedHashSet<Relationship>()
-    private val missingMetadataByNodeId = LinkedHashMap<String, LinkedHashSet<String>>()
-    private val metadataOwnerByNodeId = LinkedHashMap<String, String>()
     private val handlerToCommand: MutableMap<String, String> = mutableMapOf()
     private val handlerContext: ArrayDeque<String> = ArrayDeque()
     private val functionContext: ArrayDeque<FunctionCtx> = ArrayDeque()
@@ -388,8 +367,6 @@ private class GraphCollector(
         "org.springframework.web.bind.annotation.PatchMapping"
     ).map(::FqName).toSet()
 
-    private val designBlockMetadataAnn = FqName(DESIGN_BLOCK_METADATA_ANNOTATION_FQ)
-    private val aggregateElementMetadataAnn = FqName(AGGREGATE_ELEMENT_METADATA_ANNOTATION_FQ)
     private val domainEventAnn = FqName(options.domainEventAnnFq)
     private val integrationEventAnn = FqName(options.integrationEventAnnFq)
     private val eventListenerAnn = FqName(options.eventListenerAnnFq)
@@ -422,11 +399,9 @@ private class GraphCollector(
         val classDisplayName = declaration.nestedSimpleName()
         if (index.domainEventClasses.contains(fqcn) || declaration.hasAnnotation(domainEventAnn)) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.domainevent))
-            requireDesignBlockMetadata(fqcn, declaration)
         }
         if (index.integrationEventClasses.contains(fqcn) || declaration.hasAnnotation(integrationEventAnn)) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.integrationevent))
-            requireDesignBlockMetadata(fqcn, declaration)
         }
 
         val aggInfo = index.aggregateInfoByClass[fqcn]
@@ -436,19 +411,16 @@ private class GraphCollector(
             }
         } else if (declaration.hasAnnotation(jakartaEntityAnn) || declaration.hasAnnotation(javaxEntityAnn)) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.aggregate))
-            requireAggregateElementMetadata(fqcn, declaration)
         }
 
-        val isRepositoryMetadataCarrier = declaration.hasAnnotation(springRepositoryAnn) &&
+        val isRepositoryCarrier = declaration.hasAnnotation(springRepositoryAnn) &&
             declaration.isOrImplements(repositoryFq)
-        if (isRepositoryMetadataCarrier && !declaration.hasAnnotation(aggregateElementMetadataAnn)) {
+        if (isRepositoryCarrier) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.repository))
-            requireAggregateElementMetadata(fqcn, declaration)
         }
 
         if (declaration.hasAnnotation(domainServiceAnn)) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.domainservice))
-            requireDesignBlockMetadata(fqcn, declaration)
         }
 
         if (options.scanSpring && declaration.hasAnnotation(restController)) {
@@ -463,7 +435,6 @@ private class GraphCollector(
         }
         if (applicationContractNodeType != null) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = applicationContractNodeType))
-            requireDesignBlockMetadata(fqcn, declaration)
         }
 
         if (declaration.isOrImplements(endpointHandlerFq)) {
@@ -479,33 +450,27 @@ private class GraphCollector(
         val implementsCapabilityHandler = declaration.isOrImplements(capabilityHandlerFq)
         if (implementsCommandHandler) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.commandhandler))
-            requireDesignBlockMetadata(fqcn, declaration)
             val cmdReqClass = resolveRequestClassFromHandlerInterface(declaration, commandHandlerFq)
             val cmdReqFq = cmdReqClass?.fqNameWhenAvailable?.asString()
             if (cmdReqClass != null && cmdReqFq != null) {
                 addNode(Node(id = cmdReqFq, name = cmdReqClass.nestedSimpleName(), fullName = cmdReqFq, type = NodeType.command))
-                requireDesignBlockMetadata(cmdReqFq, cmdReqClass)
                 handlerToCommand[fqcn] = cmdReqFq
                 addRel(Relationship(fromId = cmdReqFq, toId = fqcn, type = RelationshipType.CommandToCommandHandler))
             }
         } else if (implementsQueryHandler) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.queryhandler))
-            requireDesignBlockMetadata(fqcn, declaration)
             val qryReqClass = resolveRequestClassFromHandlerInterface(declaration, queryHandlerFq)
             val qryReqFq = qryReqClass?.fqNameWhenAvailable?.asString()
             if (qryReqClass != null && qryReqFq != null) {
                 addNode(Node(id = qryReqFq, name = qryReqClass.nestedSimpleName(), fullName = qryReqFq, type = NodeType.query))
-                requireDesignBlockMetadata(qryReqFq, qryReqClass)
                 addRel(Relationship(fromId = qryReqFq, toId = fqcn, type = RelationshipType.QueryToQueryHandler))
             }
         } else if (implementsCapabilityHandler) {
             addNode(Node(id = fqcn, name = classDisplayName, fullName = fqcn, type = NodeType.capabilityhandler))
-            requireDesignBlockMetadata(fqcn, declaration)
             val capabilityCallClass = resolveRequestClassFromHandlerInterface(declaration, capabilityHandlerFq)
             val capabilityCallFq = capabilityCallClass?.fqNameWhenAvailable?.asString()
             if (capabilityCallClass != null && capabilityCallFq != null) {
                 addNode(Node(id = capabilityCallFq, name = capabilityCallClass.nestedSimpleName(), fullName = capabilityCallFq, type = NodeType.capability))
-                requireDesignBlockMetadata(capabilityCallFq, capabilityCallClass)
                 addRel(Relationship(fromId = capabilityCallFq, toId = fqcn, type = RelationshipType.CapabilityToCapabilityHandler))
             }
         }
@@ -547,12 +512,10 @@ private class GraphCollector(
         if ((isDomainEventHandler || isIntegrationEventHandler) && eventTypeFq != null) {
             val handlerType = if (isDomainEventHandler) NodeType.domaineventhandler else NodeType.integrationeventhandler
             addNode(Node(id = methodId, name = methodDisplayName, fullName = methodId, type = handlerType))
-            parentClass?.let { requireDesignBlockMetadata(methodId, it) }
             val eventType = eventTypeFq!!
             val eventNodeType = if (isDomainEventHandler) NodeType.domainevent else NodeType.integrationevent
             val eventDisplayName = eventClass?.nestedSimpleName() ?: typeDisplayNameForFqcn(eventType)
             addNode(Node(id = eventType, name = eventDisplayName, fullName = eventType, type = eventNodeType))
-            eventClass?.let { requireDesignBlockMetadata(eventType, it) }
             val relType = if (isDomainEventHandler) RelationshipType.DomainEventToHandler else RelationshipType.IntegrationEventToHandler
             addRel(Relationship(fromId = eventType, toId = methodId, type = relType))
         }
@@ -637,7 +600,6 @@ private class GraphCollector(
                         }
                         val requestDisplayName = requestClass.nestedSimpleName()
                         addNode(Node(id = requestFq, name = requestDisplayName, fullName = requestFq, type = nodeType))
-                        requireDesignBlockMetadata(requestFq, requestClass)
 
                         val endpointRequestFq = parentFqcn?.let(endpointRequestByHandlerClass::get)
                         if (
@@ -754,7 +716,6 @@ private class GraphCollector(
                 val evtFq = evtClass.fqNameWhenAvailable?.asString()
                 if (evtFq != null && isDomainEventClass(evtClass)) {
                     addNode(Node(id = evtFq, name = evtClass.nestedSimpleName(), fullName = evtFq, type = NodeType.domainevent))
-                    requireDesignBlockMetadata(evtFq, evtClass)
                     val eventSourceId = entityMethodRef?.methodId ?: methodId
                     addRel(Relationship(fromId = eventSourceId, toId = evtFq, type = RelationshipType.EntityMethodToDomainEvent))
                 }
@@ -793,21 +754,14 @@ private class GraphCollector(
         if ((responseClass.parent as? IrClass)?.fqNameWhenAvailable?.asString() != operationOwnerFq) return
         if (requestClass.name.asString() != "Request" || responseClass.name.asString() != "Response") return
 
-        val metadata = operationOwner.annotations.firstOrNull {
-            it.symbol.owner.parentAsClass.fqNameWhenAvailable == designBlockMetadataAnn
-        }
-        if (metadata != null) {
-            val endpointResponseType = resolveTypeArgumentInHierarchyFromClass(requestClass, endpointRequestFq, 0)
-                as? IrSimpleType ?: return
-            val endpointResponseClass = endpointResponseType.classifier?.owner as? IrClass ?: return
-            if (endpointResponseClass != responseClass) return
-        }
+        val endpointResponseType = resolveTypeArgumentInHierarchyFromClass(requestClass, endpointRequestFq, 0)
+            as? IrSimpleType ?: return
+        val endpointResponseClass = endpointResponseType.classifier?.owner as? IrClass ?: return
+        if (endpointResponseClass != responseClass) return
 
         val operationArgument = expression.valueArgumentOrNull(0)
-        val operationName = metadata?.getStringArg("operationName")?.trim()?.takeIf(String::isNotEmpty)
-            ?: operationArgument.stringConstant()?.trim()?.takeIf(String::isNotEmpty)
+        val operationName = operationArgument.operationNameConstant(operationOwner)?.trim()?.takeIf(String::isNotEmpty)
             ?: return
-        if (metadata != null && metadata.getStringArg("tag")?.trim() != "endpoint") return
         if (!operationArgument.referencesOperationNameOn(operationOwner, operationName, currentFile?.fileEntry, expression)) return
 
         val method = expression.valueArgumentOrNull(3).enumEntryName() ?: return
@@ -829,7 +783,6 @@ private class GraphCollector(
                     displayName,
                     binding.nodeId,
                     NodeType.endpointhttpbinding,
-                    metadataOwner = binding.operationOwnerFq,
                 )
             )
             endpointHandlerInvocationsByRequest[binding.requestFq].orEmpty()
@@ -844,7 +797,7 @@ private class GraphCollector(
                 }
         }
         endpointRpcBindings.values.sortedWith(compareBy(EndpointRpcBindingEvidence::serviceId, EndpointRpcBindingEvidence::operationName)).forEach { binding ->
-            addNode(Node(binding.nodeId, "${binding.serviceId}:${binding.operationName}", binding.nodeId, NodeType.endpointrpcproviderbinding, metadataOwner = binding.operationOwnerFq))
+            addNode(Node(binding.nodeId, "${binding.serviceId}:${binding.operationName}", binding.nodeId, NodeType.endpointrpcproviderbinding))
             endpointHandlerInvocationsByRequest[binding.requestFq].orEmpty().distinct().forEach { invocation ->
                 val relationshipType = when (invocation.kind) {
                     ApplicationCallKind.COMMAND -> RelationshipType.EndpointRpcProviderBindingToCommand
@@ -884,11 +837,10 @@ private class GraphCollector(
         val operationOwnerFq = operationOwner.fqNameWhenAvailable?.asString() ?: return
         if ((responseClass.parent as? IrClass)?.fqNameWhenAvailable?.asString() != operationOwnerFq) return
         if (requestClass.name.asString() != "Request" || responseClass.name.asString() != "Response") return
-        val metadata = operationOwner.annotations.firstOrNull { it.symbol.owner.parentAsClass.fqNameWhenAvailable == designBlockMetadataAnn } ?: return
-        if (metadata.getStringArg("tag")?.trim() != "endpoint") return
         val endpointResponseType = resolveTypeArgumentInHierarchyFromClass(requestClass, endpointRequestFq, 0) as? IrSimpleType ?: return
         if (endpointResponseType.classifier?.owner as? IrClass != responseClass) return
-        val operationName = metadata.getStringArg("operationName")?.trim()?.takeIf(String::isNotEmpty) ?: return
+        val operationName = argument("operationName").operationNameConstant(operationOwner)?.trim()?.takeIf(String::isNotEmpty)
+            ?: return
         if (!argument("operationName").referencesOperationNameOn(operationOwner, operationName, currentFile?.fileEntry, expression)) return
         val binding = EndpointRpcBindingEvidence(serviceId, operationName, operationOwnerFq, requestFq)
         endpointRpcBindings.putIfAbsent(binding.nodeId, binding)
@@ -1054,62 +1006,18 @@ private class GraphCollector(
         nodes.putIfAbsent(node.id, node)
     }
 
-    private fun requireDesignBlockMetadata(nodeId: String, declaration: IrClass) {
-        if (declaration.findEnclosingAnnotation(designBlockMetadataAnn) == null) {
-            missingMetadataByNodeId
-                .getOrPut(nodeId) { linkedSetOf() }
-                .add(designBlockMetadataAnn.asString())
-            metadataOwnerByNodeId.putIfAbsent(nodeId, declaration.analysisMetadataOwnerSymbol())
-        }
-    }
-
-    private fun requireAggregateElementMetadata(nodeId: String, declaration: IrClass) {
-        if (!declaration.hasAnnotation(aggregateElementMetadataAnn)) {
-            missingMetadataByNodeId
-                .getOrPut(nodeId) { linkedSetOf() }
-                .add(aggregateElementMetadataAnn.asString())
-            metadataOwnerByNodeId.putIfAbsent(nodeId, declaration.analysisMetadataOwnerSymbol())
-        }
-    }
-
-    private fun IrClass.analysisMetadataOwnerSymbol(): String {
-        var current = this
-        while (current.parent is IrClass) {
-            current = current.parent as IrClass
-        }
-        return current.fqNameWhenAvailable?.asString()
-            ?: fqNameWhenAvailable?.asString()
-            ?: name.asString()
-    }
-
-    private fun IrClass.findEnclosingAnnotation(annotation: FqName): IrClass? {
-        var current: IrClass? = this
-        while (current != null) {
-            if (current.hasAnnotation(annotation)) {
-                return current
-            }
-            current = current.parent as? IrClass
-        }
-        return null
-    }
-
     private fun addRel(rel: Relationship) {
         rels.add(rel)
     }
 
-    fun nodesAsSequence(): Sequence<Node> = nodes.values.asSequence().map { node ->
-        node.copy(
-            missingMetadata = (node.missingMetadata + missingMetadataByNodeId[node.id].orEmpty()).distinct(),
-            metadataOwner = metadataOwnerByNodeId[node.id] ?: node.metadataOwner,
-        )
-    }
+    fun nodesAsSequence(): Sequence<Node> = nodes.values.asSequence()
     fun relsAsSequence(): Sequence<Relationship> = rels.asSequence()
 
     private fun IrClass.aggregateInfo(): AggregateInfo? {
         val fq = fqNameWhenAvailable?.asString() ?: return null
         return aggregateInfoCache.getOrPut(fq) {
             index.aggregateInfoByClass[fq]
-                ?: readAggregateElementInfo(aggregateElementMetadataAnn)
+                ?: inferredAggregateInfo()
         }
     }
 }
@@ -1290,32 +1198,27 @@ private fun IrClass.findSuperTypeArgument(fqName: FqName, index: Int): IrType? {
     }
 }
 
-private fun IrClass.readAggregateElementInfo(aggregateElementMetadataAnn: FqName): AggregateInfo? {
-    val ann = annotations.firstOrNull { it.symbol.owner.parentAsClass.fqNameWhenAvailable == aggregateElementMetadataAnn }
-        ?: return null
-    val className = fqNameWhenAvailable?.asString() ?: name.asString()
-    val aggregateName = ann.getStringArg("aggregate").orEmpty().trim()
-    val name = ann.getStringArg("name").orEmpty().trim()
-    val packageName = ann.getStringArg("packageName").orEmpty().trim()
-    val description = ann.getStringArg("description").orEmpty().trim()
-    val type = ann.getStringArg("type").orEmpty().trim()
-    require(aggregateName.isNotEmpty()) {
-        "AggregateElementMetadata annotation on $className must declare non-blank aggregate"
+private fun IrClass.inferredAggregateInfo(): AggregateInfo? {
+    if (!hasAnnotation(FqName("jakarta.persistence.Entity")) &&
+        !hasAnnotation(FqName("javax.persistence.Entity"))
+    ) {
+        return null
     }
-    require(type.isNotEmpty()) {
-        "AggregateElementMetadata annotation on $className must declare non-blank type"
-    }
-    require(type in SUPPORTED_AGGREGATE_ELEMENT_TYPES) {
-        "AggregateElementMetadata annotation on $className has unsupported type: $type"
-    }
-    val root = ann.getBooleanArg("root") ?: false
+    val fqcn = fqNameWhenAvailable?.asString() ?: return null
+    val packageName = fqcn.substringBeforeLast('.', missingDelimiterValue = "")
+    val aggregateName = packageName
+        .substringAfter(".domain.aggregates.", missingDelimiterValue = "")
+        .substringBefore('.')
+        .takeIf(String::isNotBlank)
+        ?.toUpperCamelCase()
+        ?: name.asString()
     return AggregateInfo(
         aggregateName = aggregateName,
-        name = name,
+        name = name.asString(),
         packageName = packageName,
-        description = description,
-        type = type,
-        root = root,
+        description = "",
+        type = AGG_TYPE_ENTITY,
+        root = name.asString() == aggregateName,
     )
 }
 
@@ -1442,6 +1345,25 @@ private fun IrExpression?.referencesOperationNameOn(
     return false
 }
 
+private fun IrExpression?.operationNameConstant(operationOwner: IrClass): String? {
+    val expression = this?.unwrapExpression() ?: return null
+    val direct = (expression as? IrConst)?.value as? String
+    if (direct != null) return direct
+    val field = when (expression) {
+        is IrGetField -> expression.symbol.owner
+        else -> null
+    } ?: return null
+    if (field.name.asString() != "OPERATION_NAME") return null
+    var owner: IrDeclarationParent? = field.parent
+    while (owner is IrClass) {
+        if (owner == operationOwner) {
+            return (field.initializer?.expression as? IrConst)?.value as? String
+        }
+        owner = owner.parent
+    }
+    return null
+}
+
 private fun IrExpression.hasGeneratedOperationNameSourceReference(source: String, ownerName: String): Boolean {
     if (startOffset < 0 || endOffset <= startOffset || endOffset > source.length) return false
     val sourceReference = source.substring(startOffset, endOffset).trim()
@@ -1486,14 +1408,6 @@ private fun IrExpression.unwrapExpression(): IrExpression {
 }
 
 private const val AGG_TYPE_ENTITY = "entity"
-private val SUPPORTED_AGGREGATE_ELEMENT_TYPES = setOf(
-    "schema",
-    AGG_TYPE_ENTITY,
-    "repository",
-    "factory",
-    "strong-id",
-    "projection",
-)
 
 private class JsonFileMetadataSink(private val outputDir: String) : MetadataSink {
     override fun write(nodes: Sequence<Node>, relationships: Sequence<Relationship>) {
@@ -1511,17 +1425,6 @@ private class JsonFileMetadataSink(private val outputDir: String) : MetadataSink
             append("\"name\":\"").append(escape(n.name)).append("\",")
             append("\"fullName\":\"").append(escape(n.fullName)).append("\",")
             append("\"type\":\"").append(n.type.name).append('\"')
-            if (n.missingMetadata.isNotEmpty()) {
-                append(",\"missingMetadata\":[")
-                n.missingMetadata.forEachIndexed { index, metadataFq ->
-                    if (index > 0) append(',')
-                    append('\"').append(escape(metadataFq)).append('\"')
-                }
-                append(']')
-            }
-            n.metadataOwner?.takeIf { owner -> owner.isNotBlank() }?.let { owner ->
-                append(",\"metadataOwner\":\"").append(escape(owner)).append('\"')
-            }
             append('}')
         }
         append(']')

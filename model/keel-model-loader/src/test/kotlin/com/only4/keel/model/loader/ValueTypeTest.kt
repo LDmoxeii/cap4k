@@ -20,6 +20,62 @@ class ValueTypeTest {
     }
 
     @Test
+    fun parsesDirectOperationAggregateIdAndPreservesCanonicalText() {
+        writeAggregateIdOperation("id<WebsiteDemand>")
+        val model = TestModels.loadDir(tempDir)
+        val operation = model.operations.getValue("AcceptDemand")
+        assertEquals(FieldType.AggregateId("WebsiteDemand"), operation.input.getValue("demandId").type)
+        assertEquals("operation.model.yaml", operation.input.getValue("demandId").sourceFile)
+        assertEquals(true, operation.input.getValue("demandId").required)
+        assertEquals(false, operation.output.getValue("demandId").required)
+        assertEquals(FieldType.Named("uuid"), operation.output.getValue("opaqueId").type)
+        assertEquals(true, model.canonicalYaml().contains("id<WebsiteDemand>"))
+    }
+
+    @Test
+    fun reportsUnknownAggregateIdAtOperationField() {
+        writeAggregateIdOperation("id<Missing>")
+        TestModels.assertModelError(
+            ErrorCode.UNRESOLVED_REFERENCE, "operation.model.yaml", "operations.AcceptDemand.input.demandId.type",
+        ) { TestModels.loadDir(tempDir) }
+    }
+
+    @Test
+    fun rejectsAggregateIdInsideContainer() {
+        writeAggregateIdOperation("list<id<WebsiteDemand>>")
+        TestModels.assertModelError(
+            ErrorCode.MODEL_SHAPE, "operation.model.yaml", "operations.AcceptDemand.input.demandId.type",
+        ) { TestModels.loadDir(tempDir) }
+    }
+
+    private fun writeAggregateIdOperation(type: String) {
+        TestModels.write(
+            tempDir, "operation.model.yaml",
+            """
+            project:
+              name: website
+            contexts:
+              website.demand: {}
+            aggregates:
+              WebsiteDemand:
+                context: website.demand
+                table: website_demand
+                fields:
+                  id: { type: uuid, managed: identifier.uuid7 }
+            operations:
+              AcceptDemand:
+                kind: command
+                context: website.demand
+                input:
+                  demandId: { type: "$type", required: true }
+                output:
+                  demandId: { type: "id<WebsiteDemand>" }
+                  opaqueId: { type: uuid }
+            """,
+        )
+    }
+
+    @Test
     fun nestedContainerFails() {
         TestModels.write(
             tempDir, "nested.model.yaml",

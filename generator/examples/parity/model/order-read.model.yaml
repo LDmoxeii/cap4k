@@ -6,6 +6,8 @@ operations:
     input:
       orderId:
         type: long
+        required: true
     output:
       orderId:
         type: long
+        required: true

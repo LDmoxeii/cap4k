@@ -1,8 +1,5 @@
 package {{ packageName }}
 
-{% if aggregateElement is defined -%}
-{{ use("com.only4.keel.analysis.metadata.AggregateElementMetadata") -}}
-{% endif -%}
 {{ use("com.fasterxml.jackson.annotation.JsonCreator") -}}
 {{ use("com.fasterxml.jackson.annotation.JsonValue") -}}
 {{ use("com.fasterxml.jackson.databind.JsonNode") -}}
@@ -18,16 +15,6 @@ package {{ packageName }}
 import {{ import }}
 {% endfor %}
 
-{% if aggregateElement is defined -%}
-@AggregateElementMetadata(
-    aggregate = {{ aggregateElement.aggregateKotlinStringLiteral | raw }},
-    name = {{ aggregateElement.nameKotlinStringLiteral | raw }},
-    packageName = {{ aggregateElement.packageNameKotlinStringLiteral | raw }},
-    description = {{ aggregateElement.descriptionKotlinStringLiteral | raw }},
-    type = {{ aggregateElement.typeKotlinStringLiteral | raw }},
-    root = {{ aggregateElement.root }}
-)
-{% endif -%}
 @Embeddable
 class {{ typeName }} protected constructor() : StrongId<{{ valueType }}>, Serializable {
     @Column(name = "value", nullable = false, updatable = false)

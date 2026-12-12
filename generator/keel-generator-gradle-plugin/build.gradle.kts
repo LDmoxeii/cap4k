@@ -32,7 +32,6 @@ dependencies {
     testImplementation(testFixtures(project(":generator:keel-generator-core")))
     testImplementation(project(":generator:keel-generator-cli"))
     testImplementation(project(":model:keel-model-view"))
-    testImplementation(project(":analyzer:keel-analyzer-metadata"))
     testImplementation(project(":analyzer:keel-analyzer-compiler"))
     testImplementation(project(":analyzer:keel-analyzer-core"))
     testImplementation(project(":runtime:keel-runtime-core"))
@@ -83,7 +82,7 @@ tasks.named<Test>("test") {
     inputs.files(
         fileTree(functionalRepoDir.get().asFile) {
             exclude("**/maven-metadata.xml", "**/maven-metadata.xml.*")
-        }
+        },
     )
     inputs.property("testPostgresUrl", providers.environmentVariable("KEEL_TEST_POSTGRES_URL").orElse(""))
     inputs.property("testPostgresUser", providers.environmentVariable("KEEL_TEST_POSTGRES_USER").orElse(""))

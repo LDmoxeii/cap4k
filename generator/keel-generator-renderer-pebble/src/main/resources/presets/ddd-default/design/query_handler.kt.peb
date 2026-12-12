@@ -1,6 +1,3 @@
-{% if buildingBlock is defined -%}
-{{ use("com.only4.keel.analysis.metadata.DesignBlockMetadata") -}}
-{% endif -%}
 {{ use("org.springframework.stereotype.Service") -}}
 {{ use("com.only4.keel.ddd.core.application.query.QueryHandler") -}}
 package {{ packageName }}
@@ -15,18 +12,6 @@ import {{ import }}
  * 本文件由 keel pipeline 生成
  */
 @Service
-{% if buildingBlock is defined -%}
-@DesignBlockMetadata(
-    tag = {{ buildingBlock.tagKotlinStringLiteral | raw }},
-    name = {{ buildingBlock.nameKotlinStringLiteral | raw }},
-    packageName = {{ buildingBlock.packageNameKotlinStringLiteral | raw }},
-    description = {{ buildingBlock.descriptionKotlinStringLiteral | raw }},
-    aggregates = [{% for aggregate in buildingBlock.aggregateKotlinStringLiterals %}{{ aggregate | raw }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if buildingBlock.eventName is not empty %},
-    eventName = {{ buildingBlock.eventNameKotlinStringLiteral | raw }}{% endif %},
-    family = {{ buildingBlock.familyKotlinStringLiteral | raw }}{% if buildingBlock.variant is not empty %},
-    variant = {{ buildingBlock.variantKotlinStringLiteral | raw }}{% endif %}
-)
-{% endif -%}
 class {{ typeName }} : QueryHandler<{{ queryTypeName }}.Request, {{ queryTypeName }}.Response> {
 
     override fun handle(query: {{ queryTypeName }}.Request): {{ queryTypeName }}.Response {

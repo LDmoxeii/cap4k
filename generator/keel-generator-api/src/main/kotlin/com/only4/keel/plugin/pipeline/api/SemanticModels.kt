@@ -7,6 +7,14 @@ data class SemanticFieldSnapshot(
     val defaultValue: String? = null,
     val sourcePath: String = name,
     val description: String? = null,
+    val aggregateIdReference: AggregateIdReferenceSnapshot? = null,
+)
+
+data class AggregateIdReferenceSnapshot(
+    val aggregateName: String,
+    val tableName: String,
+    val sourceFile: String,
+    val sourceKey: String,
 )
 
 enum class CanonicalTypeKind {
@@ -229,5 +237,6 @@ data class AggregateCreationGraphModel(
     val rootConstructorFieldNames: List<String>,
     val ownedNodes: List<AggregateCreationNodeModel>,
     val relations: List<AggregateCreationRelationModel>,
+    val rootTableName: String? = null,
 )
 

@@ -49,6 +49,7 @@ class DesignEndpointHandlerArtifactPlanner : GeneratorProvider {
                     "endpointType" to endpointType,
                     "descriptionCommentText" to block.description.toKDocCommentText(),
                 ),
+                origin = block.artifactOrigin(),
                 conflictPolicy = config.templates.conflictPolicy,
             )
         }

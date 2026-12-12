@@ -14,6 +14,7 @@ generator 不是独立于 authoring 的学习入口。第一次学习 Keel 时�
 - [Planning And Ownership Review](planning-and-ownership-review.md)：说明 `keelAgentSnapshot`、`keelPlan`、`plan.json`、`conflictPolicy`、generated-vs-handwritten ownership 和 checked-in first-materialization boundary。
 - [Generation Tasks](generation-tasks.md)：说明 `keelGenerate`、`keelGenerateSources`、checked-in source、generated source/resource、analysis task boundary 和公开 Gradle task sequence。
 - [Analysis Evidence](analysis-evidence.md)：说明 `keelAnalysisPlan`、`keelAnalysisGenerate`、Flow JSON、archify candidates 和 verification 中如何使用 analysis evidence。
+- [CLI Commands](../commands/index.md)：说明 `keel new`、`keel verify`、`keel observe` 与 `keel evidence` 的用法和退出码。
 
 ## Reference Lookup
 

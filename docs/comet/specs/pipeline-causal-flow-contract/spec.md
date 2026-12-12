@@ -17,7 +17,7 @@ Flow 只陈述静态连接与可达性，不证明业务正确性、运行时执
 ## 事实输入
 
 - Flow 只消费 `AnalyzerSnapshot.graph` 及其 completeness、freshness、source identity 和 diagnostics。
-- Drawing Board Design Projection 与 Aggregate Structure 不得补造 Flow 节点、边、入口或 process 关系。
+- 结构核验的漂移清单和其他非 Graph 证据不得补造 Flow 节点、边、入口或 process 关系。
 - raw Graph 可以包含默认 Flow 不展示的技术事实，例如 Query、Capability、普通 `validator` observation 和 read-side dependency。
 - `unique-validator` 等已退役 Aggregate Structure 类型不得因 Flow 重新出现。
 - Graph 缺失、不可解析 relationship、identity 冲突或会使投影不可信的完整性问题必须产生可操作诊断；合法零 Flow 与分析不完整必须可区分。
@@ -103,7 +103,7 @@ Command 和 Event 是可见边界，因此路径在这些节点处分段压缩�
 2. 完成可见投影和隐藏路径压缩后，该节点没有上游因果边；
 3. 该节点在最终投影中存在下游因果边。
 
-入度为零只是必要条件，不是入口资格的充分条件。孤立 Command/Event、因 metadata 缺失而失去上游的节点、仅因名称或包路径像入口的节点，都不得自动升级为 root。
+入度为零只是必要条件，不是入口资格的充分条件。孤立 Command/Event、因观测证据缺失而失去上游的节点、仅因名称或包路径像入口的节点，都不得自动升级为 root。
 
 有上游因果边的中间 Integration Event、Command、Temporal Trigger method 或其他节点不得制造重复 Flow。
 

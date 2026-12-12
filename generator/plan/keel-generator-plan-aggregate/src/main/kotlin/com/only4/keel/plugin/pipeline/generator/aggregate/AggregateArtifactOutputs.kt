@@ -2,6 +2,7 @@ package com.only4.keel.plugin.pipeline.generator.aggregate
 
 import com.only4.keel.plugin.pipeline.api.ArtifactLayoutResolver
 import com.only4.keel.plugin.pipeline.api.ArtifactOutputKind
+import com.only4.keel.plugin.pipeline.api.ArtifactOrigin
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.ConflictPolicy
 import com.only4.keel.plugin.pipeline.api.ProjectConfig
@@ -39,6 +40,7 @@ internal fun checkedInKotlinArtifact(
     context: Map<String, Any?>,
     conflictPolicy: ConflictPolicy = config.templates.conflictPolicy,
     generatorId: String = "aggregate",
+    origin: ArtifactOrigin? = null,
 ): ArtifactPlanItem {
     val moduleRoot = requireRelativeModule(config, moduleRole)
     return ArtifactPlanItem(
@@ -50,5 +52,6 @@ internal fun checkedInKotlinArtifact(
         conflictPolicy = conflictPolicy,
         outputKind = ArtifactOutputKind.CHECKED_IN_SOURCE,
         resolvedOutputRoot = artifactLayout.kotlinSourceRoot(moduleRoot),
+        origin = origin,
     )
 }

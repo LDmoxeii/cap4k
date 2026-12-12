@@ -337,14 +337,9 @@ class AgentSnapshotServiceTest {
                     status = AgentSnapshotStatus.PARTIAL,
                 ),
                 AgentAnalysisPartition(
-                    id = AgentAnalysisPartitionIds.DESIGN_PROJECTION,
+                    id = AgentAnalysisPartitionIds.DRIFT,
                     requested = false,
                     status = AgentSnapshotStatus.INVALID,
-                ),
-                AgentAnalysisPartition(
-                    id = AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
-                    requested = false,
-                    status = AgentSnapshotStatus.OK,
                 ),
             ),
         )
@@ -372,7 +367,7 @@ class AgentSnapshotServiceTest {
         assertEquals(AgentSnapshotStatus.OK, okay.analysis.status)
         assertEquals(null, okay.analysis.reason)
         assertEquals(AgentSnapshotStatus.INVALID, okay.analysis.partitions.single {
-            it.id == AgentAnalysisPartitionIds.DESIGN_PROJECTION
+            it.id == AgentAnalysisPartitionIds.DRIFT
         }.status)
     }
 

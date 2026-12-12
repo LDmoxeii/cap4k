@@ -1,8 +1,5 @@
 package {{ packageName }}
 
-{% if aggregateElement is defined -%}
-{{ use("com.only4.keel.analysis.metadata.AggregateElementMetadata") -}}
-{% endif -%}
 {% if entityJpa.entityEnabled -%}
 {{ use("jakarta.persistence.Column") -}}
 {{ use("jakarta.persistence.Entity") -}}
@@ -30,16 +27,6 @@ package {{ packageName }}
 {% for import in imports(imports) -%}
 import {{ import }}
 {% endfor %}
-{% if aggregateElement is defined -%}
-@AggregateElementMetadata(
-    aggregate = {{ aggregateElement.aggregateKotlinStringLiteral | raw }},
-    name = {{ aggregateElement.nameKotlinStringLiteral | raw }},
-    packageName = {{ aggregateElement.packageNameKotlinStringLiteral | raw }},
-    description = {{ aggregateElement.descriptionKotlinStringLiteral | raw }},
-    type = {{ aggregateElement.typeKotlinStringLiteral | raw }},
-    root = {{ aggregateElement.root }}
-)
-{% endif -%}
 {% if entityJpa.entityEnabled %}
 @Entity
 @Table(name = "{{ entityJpa.tableName }}")

@@ -6,7 +6,7 @@ Keep the live cap4k generator descriptor, canonical model, planner registry, ren
 ## Requirements
 
 ### Scheduled Reaction boundary
-- The Design JSON descriptor MUST NOT list Scheduled Reaction.
+- The model descriptor MUST NOT list Scheduled Reaction.
 - Normal tags are `command`, `query`, `capability`, `endpoint`, `domain_event`, `integration_event`, and `domain_service`.
 - Canonical default artifacts and built-in planners MUST contain no Scheduled Reaction, Job, or generic validator carrier.
 - `scheduled_reaction` and `job` MUST fail as unsupported normal tags.
@@ -14,7 +14,7 @@ Keep the live cap4k generator descriptor, canonical model, planner registry, ren
 - Agent API and current public docs MUST project this boundary truthfully.
 
 ### API Payload capability retirement
-- The Design JSON descriptor, Pipeline API, canonical assembler, planner registry, renderer presets, Gradle DSL/layout projection, Drawing Board and Analyzer MUST expose no `api_payload`, `api-payload`, `API Payload`, `designApiPayload`, API Payload semantic role, planner, template or tactical node.
+- The model descriptor, Pipeline API, canonical assembler, planner registry, renderer presets, Gradle DSL/layout projection and Analyzer MUST expose no `api_payload`, `api-payload`, `API Payload`, `designApiPayload`, API Payload semantic role, planner, template or tactical node.
 - The former API Payload generator, template, dedicated fixtures and unannotated Request/Response wrapper heuristic MUST be deleted rather than disabled or retained as compatibility surfaces.
 - Published external API structure belongs to Endpoint Request/Response. Adapter-private intermediate DTOs remain ordinary handwritten implementation types and MUST NOT become generated or analyzed tactical carriers.
 - Query retains its `page` variant. No replacement API-payload or generic transport-payload family is introduced.
@@ -44,7 +44,7 @@ Keep the live cap4k generator descriptor, canonical model, planner registry, ren
 - Plan tests MUST precisely assert checked-in and generated-source path/root shapes relevant to this contract.
 
 ## Non-goals
-Strong ID MVC binding, analyzer round trip, analysis metadata migration, H2 isolation, optional projection extensions, diagnostics improvements, or runtime event-boundary changes.
+Strong ID MVC binding, H2 isolation, optional projection extensions, diagnostics improvements, or runtime event-boundary changes.
 
 ## Compatibility
 This is breaking cleanup. Old generator ids, validator commands, aliases, deprecated wrappers, and migration entry points MUST NOT be retained.

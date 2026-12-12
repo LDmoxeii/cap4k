@@ -11,6 +11,10 @@ sealed interface FieldType {
         override val text: String get() = name
     }
 
+    data class AggregateId(val aggregate: String) : FieldType {
+        override val text: String get() = "id<$aggregate>"
+    }
+
     data class ListOf(val element: FieldType) : FieldType {
         override val text: String get() = "list<${element.text}>"
     }
@@ -30,6 +34,11 @@ internal object FieldTypeParser {
         val text = raw.trim()
         require(text.isNotEmpty()) { "类型不能为空" }
         return when {
+            text.startsWith("id<") -> {
+                require(text.endsWith(">")) { "聚合 ID 类型缺少 `>`：$raw" }
+                FieldType.AggregateId(atomic(text.substring(3, text.length - 1), raw).name)
+            }
+
             text.startsWith("list<") -> {
                 require(text.endsWith(">")) { "容器类型缺少 `>`：$raw" }
                 FieldType.ListOf(atomic(text.substring(5, text.length - 1), raw))
@@ -52,7 +61,7 @@ internal object FieldTypeParser {
         }
     }
 
-    private fun atomic(raw: String, whole: String): FieldType {
+    private fun atomic(raw: String, whole: String): FieldType.Named {
         val name = raw.trim()
         require(name.isNotEmpty()) { "容器内类型不能为空：$whole" }
         require('<' !in name && '>' !in name && ',' !in name) {

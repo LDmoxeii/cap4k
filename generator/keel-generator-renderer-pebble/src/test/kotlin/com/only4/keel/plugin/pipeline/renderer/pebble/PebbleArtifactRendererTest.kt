@@ -323,22 +323,8 @@ class PebbleArtifactRendererTest {
         aggregates: List<String> = listOf("Order"),
         eventName: String = "",
     ) {
-        assertTrue(content.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
-        assertTrue(content.contains("@DesignBlockMetadata("))
-        assertTrue(content.contains("tag = \"$tag\""))
-        assertTrue(content.contains("name = \"$name\""))
-        assertTrue(content.contains("aggregates = [${aggregates.joinToString(", ") { "\"$it\"" }}]"))
-        assertTrue(content.contains("family = \"$family\""))
-        if (eventName.isBlank()) {
-            assertFalse(content.contains("eventName = "))
-        } else {
-            assertTrue(content.contains("eventName = ${eventName.toTestKotlinStringLiteral()}"))
-        }
-        if (variant.isBlank()) {
-            assertFalse(content.contains("variant = \"\""))
-        } else {
-            assertTrue(content.contains("variant = \"$variant\""))
-        }
+        assertFalse(content.contains("analysis.metadata"))
+        assertFalse(content.contains("Design annotation"))
     }
 
     private fun String.toTestKotlinStringLiteral(): String {
@@ -402,18 +388,9 @@ class PebbleArtifactRendererTest {
         assertFalse(content.contains("jakarta.persistence"))
         assertFalse(content.contains("ObjectMapper"))
         assertFalse(content.contains("AttributeConverter"))
-        assertTrue(content.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
         assertTrue(content.contains("import com.acme.demo.domain.shared.types.CurrencyCode"))
         assertTrue(content.contains("import java.math.BigDecimal"))
-        assertTrue(content.contains("@DesignBlockMetadata("))
-        assertTrue(content.contains("tag = \"value_object\""))
-        assertTrue(content.contains("name = \"Money\""))
-        assertTrue(content.contains("packageName = \"com.acme.demo.domain.shared.values\""))
-        assertTrue(content.contains("description = \"money */ \\\"amount\\\" \\\\value \\${'$'}currency\""))
-        assertTrue(content.contains("aggregates = [\"Order\"]"))
-        assertFalse(content.contains("eventName = "))
-        assertTrue(content.contains("family = \"value-object\""))
-        assertFalse(content.contains("variant = \"\""))
+        assertFalse(content.contains("analysis.metadata"))
         assertTrue(content.contains("data class Money("))
         assertTrue(content.contains("val amount: BigDecimal,"))
         assertTrue(content.contains("val currency: CurrencyCode? = null"))
@@ -490,7 +467,7 @@ class PebbleArtifactRendererTest {
         assertTrue(content.contains("class MoneyJsonAttributeConverter : AttributeConverter<Money, String>"))
         assertTrue(content.contains("mapper.writeValueAsString(attribute)"))
         assertTrue(content.contains("mapper.readValue<Money>(it)"))
-        assertFalse(content.contains("DesignBlockMetadata"))
+        assertFalse(content.contains("analysis.metadata"))
     }
 
     @Test
@@ -602,14 +579,8 @@ class PebbleArtifactRendererTest {
             ),
         )
 
-        assertTrue(entityContent.contains("import com.only4.keel.analysis.metadata.AggregateElementMetadata"))
-        assertTrue(entityContent.contains("@AggregateElementMetadata("))
-        assertTrue(entityContent.contains("""aggregate = "VideoPost""""))
-        assertTrue(entityContent.contains("""packageName = "video_post""""))
-        assertTrue(entityContent.contains("""type = "entity""""))
-        assertTrue(entityContent.contains("root = true"))
-        assertTrue(factoryContent.contains("@AggregateElementMetadata("))
-        assertTrue(factoryContent.contains("""type = "factory""""))
+        assertFalse(entityContent.contains("analysis.metadata"))
+        assertFalse(factoryContent.contains("analysis.metadata"))
         assertFalse(factoryContent.contains("""name = "VideoPostPayload""""))
         assertFalse(factoryContent.contains("factory-payload"))
         assertFalse(entityContent.contains(legacyAggregateCall))
@@ -1534,7 +1505,6 @@ class PebbleArtifactRendererTest {
         assertTrue(content.contains(") : EndpointRequest<Response>"))
         assertTrue(content.contains("data class Details("))
         assertTrue(content.contains("data class Response("))
-        assertTrue(content.contains("operationName = \"booking.create\""))
         assertBuildingBlockAnnotation(
             content = content,
             tag = "endpoint",
@@ -2323,7 +2293,7 @@ class PebbleArtifactRendererTest {
         )
 
         assertTrue(content.contains("@Entity"))
-        assertFalse(content.contains("@AggregateElementMetadata("))
+        assertFalse(content.contains("analysis.metadata"))
         assertFalse(content.contains(legacyAggregateCall))
     }
 
@@ -7462,7 +7432,7 @@ class PebbleArtifactRendererTest {
                 "@DomainEvent(value = ${"order.\"created\"\\${'$'}event".toTestKotlinStringLiteral()}, persist = true)",
             ),
         )
-        assertFalse(content.contains("@DesignBlockMetadata("))
+        assertFalse(content.contains("analysis.metadata"))
         assertFalse(content.contains(legacyAggregateCall))
         assertTrue(content.contains("* order * / \"created\" event"))
         assertFalse(content.contains("* order */ \"created\" event"))
@@ -7629,21 +7599,12 @@ class PebbleArtifactRendererTest {
         )
 
         val content = rendered.single().content
-        assertTrue(content.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
-        assertTrue(content.contains("@DesignBlockMetadata("))
-        assertTrue(content.contains("tag = \"domain_event\""))
-        assertTrue(content.contains("name = \"OrderCreatedDomainEvent\""))
-        assertTrue(content.contains("packageName = ${"or\"der\\pkg ${'$'}status".toTestKotlinStringLiteral()}"))
-        assertTrue(content.contains("description = \"order */ \\\"created\\\" \\\\event \\${'$'}status\""))
-        assertTrue(content.contains("aggregates = [${"Or\"der\\${'$'}status".toTestKotlinStringLiteral()}]"))
-        assertTrue(content.contains("eventName = ${"order.\"created\"\\${'$'}event".toTestKotlinStringLiteral()}"))
+        assertFalse(content.contains("analysis.metadata"))
         assertTrue(
             content.contains(
                 "@DomainEvent(value = ${"order.\"created\"\\${'$'}event".toTestKotlinStringLiteral()}, persist = true)",
             ),
         )
-        assertTrue(content.contains("family = \"domain-event\""))
-        assertFalse(content.contains("variant = \"\""))
         assertFalse(content.contains("&quot;"))
     }
 
@@ -7681,8 +7642,7 @@ class PebbleArtifactRendererTest {
                 "items" to listOf(mapOf("value" to 0, "name" to "HIDDEN", "description" to "Hidden")),
             ),
         )
-        assertFalse(dbDerivedEnum.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
-        assertFalse(dbDerivedEnum.contains("@DesignBlockMetadata("))
+        assertFalse(dbDerivedEnum.contains("analysis.metadata"))
     }
 
     @Test
@@ -7740,7 +7700,7 @@ class PebbleArtifactRendererTest {
                 "imports" to emptyList<String>(),
                 "properties" to listOf(
                     mapOf("name" to "converter", "renderedType" to "com.vendor.persistence.AttributeConverter"),
-                    mapOf("name" to "metadata", "renderedType" to "com.vendor.metadata.DesignBlockMetadata"),
+                    mapOf("name" to "metadata", "renderedType" to "com.vendor.metadata.DesignMetadata"),
                     mapOf("name" to "units", "renderedType" to "java.math.BigInteger"),
                     mapOf("name" to "sameName", "renderedType" to "com.vendor.status.Disposition"),
                 ),
@@ -7751,7 +7711,7 @@ class PebbleArtifactRendererTest {
                         "descriptionKotlinExpression" to "\"only\"",
                         "propertyExpressions" to listOf(
                             "com.vendor.persistence.AttributeConverter.VALUE",
-                            "com.vendor.metadata.DesignBlockMetadata.VALUE",
+                            "com.vendor.metadata.DesignMetadata.VALUE",
                             "java.math.BigInteger(\"1\")",
                             "com.vendor.status.Disposition.VALUE",
                         ),
@@ -7766,17 +7726,16 @@ class PebbleArtifactRendererTest {
             ),
         )
 
-        assertTrue(content.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
         assertTrue(content.contains("import jakarta.persistence.AttributeConverter"))
         assertFalse(content.contains("import com.vendor.persistence.AttributeConverter"))
-        assertFalse(content.contains("import com.vendor.metadata.DesignBlockMetadata"))
+        assertFalse(content.contains("import com.vendor.metadata.DesignMetadata"))
         assertFalse(content.contains("import java.math.BigInteger"))
         assertTrue(content.contains("val converter: com.vendor.persistence.AttributeConverter,"))
-        assertTrue(content.contains("val metadata: com.vendor.metadata.DesignBlockMetadata,"))
+        assertTrue(content.contains("val metadata: com.vendor.metadata.DesignMetadata,"))
         assertTrue(content.contains("val units: java.math.BigInteger,"))
         assertTrue(content.contains("val sameName: com.vendor.status.Disposition"))
         assertTrue(content.contains("com.vendor.persistence.AttributeConverter.VALUE"))
-        assertTrue(content.contains("com.vendor.metadata.DesignBlockMetadata.VALUE"))
+        assertTrue(content.contains("com.vendor.metadata.DesignMetadata.VALUE"))
         assertTrue(content.contains("java.math.BigInteger(\"1\")"))
         assertTrue(content.contains("com.vendor.status.Disposition.VALUE"))
     }
@@ -7885,7 +7844,6 @@ class PebbleArtifactRendererTest {
 
         val inboundContent = rendered[0].content
         assertTrue(inboundContent.contains("import com.only4.keel.contract.IntegrationEvent"))
-        assertTrue(inboundContent.contains("import com.only4.keel.analysis.metadata.DesignBlockMetadata"))
         assertTrue(inboundContent.contains("import java.util.UUID"))
         assertTrue(inboundContent.contains("@IntegrationEvent("))
         assertTrue(inboundContent.contains("value = \"order.created\""))
@@ -7895,7 +7853,6 @@ class PebbleArtifactRendererTest {
         assertTrue(inboundContent.contains("data class OrderCreatedIntegrationEvent("))
         assertTrue(inboundContent.contains("val orderId: UUID = UUID(0L, 0L)"))
         assertTrue(inboundContent.contains("val source: String = \"api\""))
-        assertTrue(inboundContent.contains("eventName = \"order.created\""))
 
         val outboundContent = rendered[1].content
         assertTrue(outboundContent.contains("import com.only4.keel.contract.IntegrationEvent"))

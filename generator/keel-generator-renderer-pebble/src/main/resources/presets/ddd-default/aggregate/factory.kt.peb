@@ -2,25 +2,12 @@ package {{ packageName }}
 
 {{ use("com.only4.keel.ddd.core.domain.aggregate.AggregateFactory") -}}
 {{ use("com.only4.keel.ddd.core.domain.aggregate.AggregatePayload") -}}
-{% if aggregateElement is defined -%}
-{{ use("com.only4.keel.analysis.metadata.AggregateElementMetadata") -}}
-{% endif -%}
 {{ use("org.springframework.stereotype.Service") -}}
 {% for import in imports(imports) -%}
 import {{ import }}
 {% endfor %}
 
 @Service
-{% if aggregateElement is defined -%}
-@AggregateElementMetadata(
-    aggregate = {{ aggregateElement.aggregateKotlinStringLiteral | raw }},
-    name = {{ aggregateElement.nameKotlinStringLiteral | raw }},
-    packageName = {{ aggregateElement.packageNameKotlinStringLiteral | raw }},
-    description = {{ aggregateElement.descriptionKotlinStringLiteral | raw }},
-    type = {{ aggregateElement.typeKotlinStringLiteral | raw }},
-    root = {{ aggregateElement.root }}
-)
-{% endif -%}
 class {{ typeName }} : AggregateFactory<{{ typeName }}.{{ payloadTypeName }}, {{ entityName }}> {
 
 {{ "    " }}override fun create(entityPayload: {{ payloadTypeName }}): {{ entityName }} =

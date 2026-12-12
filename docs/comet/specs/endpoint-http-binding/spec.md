@@ -76,7 +76,7 @@ The effective binding set MUST be validated before route activation without intr
 - the operation has not already selected another HTTP binding;
 - normalized method plus route does not collide with another effective registration.
 
-A missing/mismatched operation owner or `OPERATION_NAME`, incoherent Request/Response types, malformed method/path, duplicate operation binding or route collision MUST fail before activation with deterministic actionable diagnostics. Compile-time Analyzer evidence MUST additionally validate generated Endpoint metadata/provenance; Runtime structural validation and Analyzer provenance validation are complementary and MUST NOT require Generator changes.
+A missing/mismatched operation owner or `OPERATION_NAME`, incoherent Request/Response types, malformed method/path, duplicate operation binding or route collision MUST fail before activation with deterministic actionable diagnostics. Compile-time Analyzer evidence MUST additionally validate generated Endpoint operation/type provenance; Runtime structural validation and Analyzer provenance validation are complementary and MUST NOT require Generator changes.
 
 ## Spring MVC route materialization
 
@@ -107,7 +107,7 @@ The first version MUST provide:
 
 Path, query and header sources used by a special mapper MUST be explicitly named in authored typed code. The mapper MUST construct the published Request directly and MUST NOT assign target fields through string property names, infer field copies or dispatch Command, Query, Capability or Endpoint operations.
 
-A special HTTP body MAY use an adapter-private handwritten intermediate type only when the actual wire shape cannot directly reuse the published Request. Such a type MUST remain an implementation detail; it MUST NOT become a Design JSON tag, canonical role, generated artifact, Analyzer node, AgentFact or competing published schema.
+A special HTTP body MAY use an adapter-private handwritten intermediate type only when the actual wire shape cannot directly reuse the published Request. Such a type MUST remain an implementation detail; it MUST NOT become a model tag, canonical role, generated artifact, Analyzer node, AgentFact or competing published schema.
 
 Protocol parsing and conversion MUST complete before construction of the published Request. Missing required values, malformed bodies and conversion failures MUST produce deterministic HTTP 400 binding failures. The framework MUST NOT rely on Spring implicit parameter-name binding or route-template coincidence.
 
@@ -176,13 +176,13 @@ For a real HTTP binding:
 - one binding MUST NOT be double-counted by the generic annotated Spring Controller detector and the Endpoint-specific detector;
 - ordinary handwritten Controllers MUST retain their existing behavior.
 
-Analyzer MUST validate generated Endpoint metadata and operation/type provenance at compile time. It MUST emit stable Endpoint HTTP binding nodes and explicit binding-to-Command / binding-to-Query relationship types rather than reusing Controller identities or guessing from method/class names.
+Analyzer MUST validate generated Endpoint operation/type provenance at compile time. It MUST emit stable Endpoint HTTP binding nodes and explicit binding-to-Command / binding-to-Query relationship types rather than reusing Controller identities or guessing from method/class names.
 
 ## Generator and API Payload boundary
 
-This capability MUST NOT add a custom manifest, Pipeline source, canonical binding family, planner, renderer, generated binding source, per-operation Controller or operation catalog. Existing generated `OPERATION_NAME`, nested Request/Response structure and compile-time metadata are sufficient; Generator, Renderer, Design JSON and Design Projection MUST remain unchanged unless Build proves a target-contract impossibility and returns to Shape.
+This capability MUST NOT add a custom manifest, Pipeline source, canonical binding family, planner, renderer, generated binding source, per-operation Controller or operation catalog. Existing generated `OPERATION_NAME` and nested Request/Response structure are sufficient; HTTP binding does not introduce a second Generator declaration source.
 
-Framework-level API Payload remains retired. `NodeType.apipayload` and the separator-free IR Drawing Board candidate `apipayload` MUST be removed as Analyzer residue. Ordinary bindings reuse published Endpoint types; exceptional transport-local DTOs remain private handwritten implementation details.
+Framework-level API Payload remains retired. `NodeType.apipayload` MUST be removed as Analyzer residue. Ordinary bindings reuse published Endpoint types; exceptional transport-local DTOs remain private handwritten implementation details.
 
 OpenAPI is neither the authoring source nor an output of this capability. A future projection MAY derive OpenAPI from the same production binding registry and generated Endpoint model, but MUST NOT create a second unmanaged schema authority.
 

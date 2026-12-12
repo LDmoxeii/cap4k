@@ -1,8 +1,5 @@
 package {{ packageName }}
 
-{% if aggregateElement is defined -%}
-{{ use("com.only4.keel.analysis.metadata.AggregateElementMetadata") -}}
-{% endif -%}
 {{ use("org.springframework.data.jpa.domain.Specification") -}}
 {{ use("jakarta.persistence.criteria.CriteriaBuilder") -}}
 {{ use("jakarta.persistence.criteria.CriteriaQuery") -}}
@@ -36,16 +33,6 @@ package {{ packageName }}
 import {{ import }}
 {% endfor %}
 
-{% if aggregateElement is defined -%}
-@AggregateElementMetadata(
-    aggregate = {{ aggregateElement.aggregateKotlinStringLiteral | raw }},
-    name = {{ aggregateElement.nameKotlinStringLiteral | raw }},
-    packageName = {{ aggregateElement.packageNameKotlinStringLiteral | raw }},
-    description = {{ aggregateElement.descriptionKotlinStringLiteral | raw }},
-    type = {{ aggregateElement.typeKotlinStringLiteral | raw }},
-    root = {{ aggregateElement.root }}
-)
-{% endif -%}
 class {{ typeName }}(
     private val root: From<*, {{ entityName }}>,
     private val criteriaBuilder: CriteriaBuilder,

@@ -8,7 +8,6 @@ val cap4kAnalysisCompiler by configurations.creating
 dependencies {
     implementation("io.github.ldmoxeii:keel-contract-api:0.6.0-dev")
     implementation("io.github.ldmoxeii:keel-runtime-core:0.6.0-dev")
-    compileOnly("io.github.ldmoxeii:keel-analyzer-metadata:0.6.0-dev")
     cap4kAnalysisCompiler("io.github.ldmoxeii:keel-analyzer-compiler:0.6.0-dev")
 }
 tasks.withType<KotlinCompile>().configureEach {

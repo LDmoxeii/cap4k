@@ -117,6 +117,7 @@ data class ValueFieldSpec(
     val max: Int? = null,
     val precision: Int? = null,
     val scale: Int? = null,
+    val sourceFile: String? = null,
 )
 
 data class UniqueSpec(

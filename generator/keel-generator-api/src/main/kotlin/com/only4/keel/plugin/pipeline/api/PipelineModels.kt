@@ -88,6 +88,7 @@ data class DesignSpecEntry(
     val resultFields: List<SemanticFieldSnapshot> = emptyList(),
     val eventName: String? = null,
     val operationName: String? = null,
+    val modelElementId: String? = null,
 )
 
 data class ArtifactSelectionModel(
@@ -108,6 +109,7 @@ data class DesignBlockModel(
     val artifactsDeclared: Boolean = true,
     val request: SemanticValueDefinition? = null,
     val response: SemanticValueDefinition? = null,
+    val modelElementId: String? = null,
 ) {
     val fields: List<SemanticValueField>
         get() = request?.fields.orEmpty()
@@ -230,6 +232,7 @@ data class DesignSpecSnapshot(
 
 enum class AnalyzerPartitionId {
     GRAPH,
+    DRIFT,
     DESIGN_PROJECTION,
     AGGREGATE_STRUCTURE,
 }
@@ -250,22 +253,15 @@ object AnalyzerContractCatalog {
         consumerCapabilityIds = listOf("pipeline.generator.flow"),
         outputIds = listOf("flow"),
     )
-    val DESIGN_PROJECTION = AnalyzerPartitionContract(
-        id = AgentAnalysisPartitionIds.DESIGN_PROJECTION,
-        nodeId = "analyzer.partition.design-projection",
-        sourceCapabilityId = "pipeline.source.ir-analysis",
-        consumerCapabilityIds = emptyList(),
-        outputIds = emptyList(),
-    )
-    val AGGREGATE_STRUCTURE = AnalyzerPartitionContract(
-        id = AgentAnalysisPartitionIds.AGGREGATE_STRUCTURE,
-        nodeId = "analyzer.partition.aggregate-structure",
+    val DRIFT = AnalyzerPartitionContract(
+        id = AgentAnalysisPartitionIds.DRIFT,
+        nodeId = "analyzer.partition.drift",
         sourceCapabilityId = "pipeline.source.ir-analysis",
         consumerCapabilityIds = emptyList(),
         outputIds = emptyList(),
     )
 
-    val partitions: List<AnalyzerPartitionContract> = listOf(GRAPH, DESIGN_PROJECTION, AGGREGATE_STRUCTURE)
+    val partitions: List<AnalyzerPartitionContract> = listOf(GRAPH, DRIFT)
 }
 
 data class AnalyzerSourceIdentity(
@@ -673,6 +669,11 @@ enum class ArtifactOwnership {
     SHARED,
 }
 
+sealed interface ArtifactOrigin {
+    data class ModelElement(val id: String) : ArtifactOrigin
+    data class AggregateTable(val tableName: String) : ArtifactOrigin
+}
+
 data class ArtifactPlanItem(
     val generatorId: String,
     val moduleRole: String,
@@ -683,6 +684,7 @@ data class ArtifactPlanItem(
     val outputKind: ArtifactOutputKind = ArtifactOutputKind.CHECKED_IN_SOURCE,
     val resolvedOutputRoot: String = "",
     val ownership: ArtifactOwnership = ArtifactOwnership.SHARED,
+    val origin: ArtifactOrigin? = null,
 )
 
 data class ArtifactAddonContext(

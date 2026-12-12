@@ -375,8 +375,8 @@ object KeelModelLoader {
                 context = contextName,
                 description = optionalText(node, "description"),
                 paging = paging,
-                input = buildValueFields(node.get("input"), "$path.input", file, typeKinds),
-                output = buildValueFields(node.get("output"), "$path.output", file, typeKinds),
+                input = buildValueFields(node.get("input"), "$path.input", file, typeKinds, aggregateNames),
+                output = buildValueFields(node.get("output"), "$path.output", file, typeKinds, aggregateNames),
             )
         }
 
@@ -616,9 +616,16 @@ object KeelModelLoader {
         path: String,
         file: String,
         typeKinds: Map<String, TypeKind>,
+        operationAggregates: Collection<String>? = null,
     ): ValueFieldSpec {
         val type = parseType(node.get("type").asText(), "$path.type", file)
-        resolveValueType(type, "$path.type", file, typeKinds)
+        if (type is FieldType.AggregateId && operationAggregates != null) {
+            if (type.aggregate !in operationAggregates) {
+                throw unresolved(file, "$path.type", "aggregates", type.aggregate, operationAggregates)
+            }
+        } else {
+            resolveValueType(type, "$path.type", file, typeKinds)
+        }
         if (type == FieldType.Named("decimal") && (node.get("precision") == null || node.get("scale") == null)) {
             throw ModelException(
                 ErrorCode.MODEL_SHAPE, file, path,
@@ -633,6 +640,7 @@ object KeelModelLoader {
             max = node.get("max")?.asInt(),
             precision = node.get("precision")?.asInt(),
             scale = node.get("scale")?.asInt(),
+            sourceFile = if (type is FieldType.AggregateId) file else null,
         )
     }
 
@@ -641,11 +649,12 @@ object KeelModelLoader {
         path: String,
         file: String,
         typeKinds: Map<String, TypeKind>,
+        operationAggregates: Collection<String>? = null,
     ): Map<String, ValueFieldSpec> {
         if (node == null) return emptyMap()
         val fields = linkedMapOf<String, ValueFieldSpec>()
         for (name in node.fieldNames().asSequence().toList()) {
-            fields[name] = buildValueField(name, node.get(name), "$path.$name", file, typeKinds)
+            fields[name] = buildValueField(name, node.get(name), "$path.$name", file, typeKinds, operationAggregates)
         }
         return fields
     }
@@ -675,7 +684,7 @@ object KeelModelLoader {
         typeKinds: Map<String, TypeKind>,
     ) {
         when (type) {
-            is FieldType.ListOf, is FieldType.MapOf -> throw ModelException(
+            is FieldType.ListOf, is FieldType.MapOf, is FieldType.AggregateId -> throw ModelException(
                 ErrorCode.MODEL_SHAPE, file, path,
                 "期望 物理列类型为标量或 types 中的 enum / value-object；实际 ${type.text}",
             )
@@ -701,6 +710,10 @@ object KeelModelLoader {
         typeKinds: Map<String, TypeKind>,
     ) {
         when (type) {
+            is FieldType.AggregateId -> throw ModelException(
+                ErrorCode.MODEL_SHAPE, file, path,
+                "${type.text} 仅用于 Application 操作的直接输入或输出字段",
+            )
             is FieldType.ListOf -> resolveValueType(type.element, path, file, typeKinds)
             is FieldType.MapOf -> {
                 resolveValueType(type.key, path, file, typeKinds)

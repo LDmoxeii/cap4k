@@ -1,5 +1,7 @@
 package com.only4.keel.plugin.pipeline.generator.aggregate
 
+import com.only4.keel.plugin.pipeline.api.ArtifactOrigin
+
 import com.only4.keel.plugin.pipeline.api.ArtifactPlanItem
 import com.only4.keel.plugin.pipeline.api.AggregateCreationGraphModel
 import com.only4.keel.plugin.pipeline.api.AggregateCreationNodeModel
@@ -134,6 +136,7 @@ internal class FactoryArtifactPlanner : AggregateArtifactFamilyPlanner {
                         "imports" to imports,
                     ),
                     conflictPolicy = ConflictPolicy.SKIP,
+                    origin = ArtifactOrigin.AggregateTable(rootEntity.tableName),
                 )
             }
     }

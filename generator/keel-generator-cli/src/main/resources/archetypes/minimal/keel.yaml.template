@@ -1,0 +1,21 @@
+project:
+  basePackage: {{ basePackage }}
+  layout: multi-module
+
+modules:
+  contract: contract
+  domain: domain
+  application: application
+  adapter: adapter
+  start: start
+
+model:
+  dir: model
+  include: ["*.model.yaml"]
+
+regeneration:
+  lockFile: keel.lock
+
+templates:
+  preset: ddd-default
+  conflictPolicy: skip

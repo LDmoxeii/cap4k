@@ -10,6 +10,11 @@ class Cap4kCodeAnalysisCompilerRegistrar : CompilerPluginRegistrar() {
     override val supportsK2: Boolean = true
 
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
-        IrGenerationExtension.registerExtension(Cap4kIrGenerationExtension())
+        val structuralOutput = configuration.get(STRUCTURAL_VERIFICATION_OUTPUT)
+        if (structuralOutput != null) {
+            IrGenerationExtension.registerExtension(StructuralVerificationIrExtension(structuralOutput))
+        } else {
+            IrGenerationExtension.registerExtension(Cap4kIrGenerationExtension())
+        }
     }
 }

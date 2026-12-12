@@ -99,7 +99,6 @@ class PipelinePlugin : Plugin<Project> {
             }
             ensureAggregateDomainJpaDependency(project, config)
             ensureAggregateProjectionAdapterJpaDependency(project, config)
-            ensureAnalysisMetadataCompileOnlyDependencies(project, config)
             val inferredSourceDependencies = inferSourceDependencies(project, config)
             if (inferredSourceDependencies.isNotEmpty()) {
                 planTask.configure { task -> task.dependsOn(inferredSourceDependencies) }
@@ -131,8 +130,6 @@ internal fun shouldInferPipelineDependencies(config: ProjectConfig): Boolean =
         config.basePackage.isNotBlank() ||
         config.modules.isNotEmpty()
 
-private const val KEEL_ANALYSIS_METADATA_GROUP = "io.github.ldmoxeii"
-private const val KEEL_ANALYSIS_METADATA_NAME = "keel-analyzer-metadata"
 private const val JAKARTA_PERSISTENCE_GROUP = "jakarta.persistence"
 private const val JAKARTA_PERSISTENCE_NAME = "jakarta.persistence-api"
 private const val JAKARTA_PERSISTENCE_COORDINATE = "$JAKARTA_PERSISTENCE_GROUP:$JAKARTA_PERSISTENCE_NAME:3.1.0"
@@ -179,32 +176,6 @@ internal fun ensureAggregateProjectionAdapterJpaDependency(project: Project, con
     ensureJpaDependency(project, config, moduleRole = "adapter")
 }
 
-internal fun ensureAnalysisMetadataCompileOnlyDependencies(project: Project, config: ProjectConfig) {
-    val moduleRoles = analysisMetadataModuleRoles(config)
-    if (moduleRoles.isEmpty()) {
-        return
-    }
-    val coordinate = analysisMetadataCoordinate()
-    moduleRoles.forEach { moduleRole ->
-        ensureCompileOnlyModuleDependency(
-            project = project,
-            config = config,
-            moduleRole = moduleRole,
-            group = KEEL_ANALYSIS_METADATA_GROUP,
-            name = KEEL_ANALYSIS_METADATA_NAME,
-            coordinate = coordinate,
-        )
-    }
-}
-
-internal fun analysisMetadataModuleRoles(config: ProjectConfig): Set<String> {
-    // 模型驱动的生成产物横跨三类业务模块（value object / enum 落 domain，
-    // command / query / capability 落 application，handler / repository 落 adapter），
-    // 声明面统一带 @DesignBlockMetadata，因此三类模块都需要 compileOnly 元数据依赖。
-    val roles = listOf("domain", "application", "adapter")
-    return roles.filterTo(linkedSetOf()) { role -> config.moduleRootOrNull(role) != null }
-}
-
 private fun ensureJpaDependency(project: Project, config: ProjectConfig, moduleRole: String) {
     ensureImplementationDependency(
         project = project,
@@ -247,13 +218,6 @@ private fun ensureJacksonModuleKotlinDependency(project: Project, config: Projec
         name = JACKSON_MODULE_KOTLIN_NAME,
         coordinate = JACKSON_MODULE_KOTLIN_COORDINATE,
     )
-}
-
-private fun analysisMetadataCoordinate(): String {
-    val version = PipelinePlugin::class.java.`package`.implementationVersion
-        ?.takeIf { value -> value.isNotBlank() }
-        ?: "development"
-    return "$KEEL_ANALYSIS_METADATA_GROUP:$KEEL_ANALYSIS_METADATA_NAME:$version"
 }
 
 private fun ensureCompileOnlyModuleDependency(

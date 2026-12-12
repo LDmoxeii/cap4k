@@ -1,5 +1,7 @@
 package com.only4.keel.plugin.pipeline.core
 
+import com.only4.keel.model.loader.ErrorCode
+import com.only4.keel.model.loader.ModelException
 import com.only4.keel.plugin.pipeline.api.AnalysisEdgeModel
 import com.only4.keel.plugin.pipeline.api.AnalysisGraphModel
 import com.only4.keel.plugin.pipeline.api.AnalysisNodeModel
@@ -112,8 +114,8 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                 }
             }
         }
-        val designEntries = designSnapshot?.entries.orEmpty()
-        designEntries.forEach { entry ->
+        val rawDesignEntries = designSnapshot?.entries.orEmpty()
+        rawDesignEntries.forEach { entry ->
             require(entry.tag in SupportedDesignBlockTags) {
                 "Unsupported design tag: ${entry.tag}"
             }
@@ -194,7 +196,7 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                 }
             }
             .toMap()
-        val aggregateRootIdsByName = supportedTables
+        val aggregateRootIdsByTable = supportedTables
             .filter { it.aggregateRoot }
             .mapNotNull { table ->
                 generatedOwnStrongIdsByTableName[table.tableName.lowercase(Locale.ROOT)]
@@ -202,13 +204,34 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                         val idPackage = artifactLayout.aggregateEntityPackage(
                             AggregateNaming.tableSegment(table.tableName)
                         )
-                        AggregateNaming.entityName(table.tableName) to AggregateRootStrongId(
+                        table.tableName.lowercase(Locale.ROOT) to AggregateRootStrongId(
                             qualifiedTypeName = "$idPackage.${strongId.typeName}",
                             generated = strongId,
                         )
                     }
             }
             .toMap()
+        val aggregateRootIdsByName = aggregateRootIdsByTable.mapKeys { (tableName, _) ->
+            AggregateNaming.entityName(supportedTablesByName.getValue(tableName).tableName)
+        }
+        fun resolveAggregateId(field: SemanticFieldSnapshot): SemanticFieldSnapshot {
+            val reference = field.aggregateIdReference ?: return field
+            val id = aggregateRootIdsByTable[reference.tableName.lowercase(Locale.ROOT)]
+                ?: throw ModelException(
+                    ErrorCode.MODEL_SHAPE, reference.sourceFile, reference.sourceKey,
+                    "聚合 ${reference.aggregateName} 不生成 Strong ID",
+                )
+            return field.copy(
+                typeExpression = id.qualifiedTypeName + if (field.typeExpression.endsWith("?")) "?" else "",
+                aggregateIdReference = null,
+            )
+        }
+        val designEntries = rawDesignEntries.map { entry ->
+            entry.copy(
+                fields = entry.fields.map(::resolveAggregateId),
+                resultFields = entry.resultFields.map(::resolveAggregateId),
+            )
+        }
 
         val aggregateModels = supportedTables.map { table ->
 
@@ -816,6 +839,7 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
             artifactsDeclared = artifacts != null,
             request = request,
             response = response,
+            modelElementId = modelElementId,
         )
     }
 
@@ -1761,6 +1785,7 @@ class DefaultCanonicalAssembler : CanonicalAssembler {
                 rootConstructorFieldNames = scalarCreationFieldNames(root, policiesByEntity.getValue(rootFqn)),
                 ownedNodes = ownedNodes,
                 relations = graphRelations,
+                rootTableName = root.tableName,
             )
         }
     }

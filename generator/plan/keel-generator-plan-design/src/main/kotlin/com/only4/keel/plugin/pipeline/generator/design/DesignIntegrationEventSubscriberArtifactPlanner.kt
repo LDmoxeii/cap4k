@@ -45,6 +45,7 @@ class DesignIntegrationEventSubscriberArtifactPlanner : GeneratorProvider {
                         block = block,
                         variant = variant,
                     ).toContextMap() + mapOf("buildingBlock" to block.buildingBlockContext(id)),
+                    origin = block.artifactOrigin(),
                     conflictPolicy = config.templates.conflictPolicy,
                 )
             }
